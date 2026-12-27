@@ -1,0 +1,24 @@
+{
+ "name": "Kurze Imperium",
+ "short_name": "Kurze Imperium",
+ "lang": "pl",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "background_color": "#2c1a12",
+ "theme_color": "#2c1a12",
+ "icons": [
+  {
+   "src": "ikona.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "ikona.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
