@@ -99,6 +99,15 @@ header{top:8px;left:8px;right:8px}#task{left:8px}#money{font-size:24px}#task{top
 @media(max-width:600px) and (max-height:600px) and (max-aspect-ratio:1/1){#home{padding-top:10px;gap:10px}#logo svg{width:60px}#logo h1{font-size:44px;-webkit-text-stroke-width:9px}}
 .cegg{width:74px;flex:none}#stampInfo{display:flex;gap:12px;align-items:center;margin-top:10px}#stampInfo p{margin:0}.codes .cegg{justify-self:end}
 #move textarea{width:100%;font:13px/1.35 monospace;border:2px solid #d9c4a0;border-radius:12px;padding:8px;background:#fff;color:var(--ink);resize:none;word-break:break-all}#move p{margin:4px 0 8px}
+
+#vrbar{display:none}
+body.vr header{position:fixed;left:12px;top:12px;right:auto;width:416px}body.vr #help,body.vr #look{display:none}
+body.vr #task{position:fixed;left:12px;top:96px;width:416px;max-width:none}body.vr #msg{position:fixed;left:12px;top:142px;bottom:auto;width:416px;max-width:none;transform:none}body.vr #msg:empty{display:none}
+body.vr #vrbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:fixed;left:12px;top:232px;width:416px}body.vr #vrbar button{min-height:48px;border-radius:14px;background:var(--card);font-size:16px}body.vr #vrExit{grid-column:1/-1}
+body.vr #side{position:fixed;top:12px;left:200px;right:auto}
+body.vr footer{position:fixed;left:12px;top:418px;bottom:auto;width:416px;transform:none}
+body.vr dialog[open]{position:fixed;inset:auto;left:0;top:0;margin:0;width:440px;max-width:none;max-height:640px;transform:none;animation:none;transition:none;border-radius:20px}
+body.vr dialog .top{position:sticky;top:-20px;z-index:2;background:var(--card);margin:-20px -20px 0;padding:16px 20px 8px}
 </style>
 </head>
 <body>
@@ -116,6 +125,7 @@ header{top:8px;left:8px;right:8px}#task{left:8px}#money{font-size:24px}#task{top
 </header>
 <div id="side"><b id="debt" hidden></b><button id="look" hidden></button><button id="sleep" hidden>Prześpij noc</button></div>
 <div id="task" role="status"></div>
+<div id="vrbar"><button id="vrModel">Makieta farmy</button><button id="vrHand">Zamień ręce</button><button id="vrSet">Ustawienia</button><button id="vrHelp">Sterowanie</button><button id="vrExit">Wyjdź z gogli</button></div>
 <p id="msg" role="status"></p>
 <footer>
   <button id="townLine"><span id="townTxt"></span><i><u id="townBar"></u></i></button>
@@ -126,9 +136,10 @@ header{top:8px;left:8px;right:8px}#task{left:8px}#money{font-size:24px}#task{top
 <div id="night"><b></b><span></span></div>
 <div id="home">
   <div id="logo"><svg viewBox="0 0 80 96" aria-hidden="true"><path fill="#2c1a12" d="M40 2c20 0 38 32 38 56a38 36 0 0 1-76 0C2 34 20 2 40 2z"/><path fill="#ffe3b3" d="M40 8c17 0 32 29 32 50a32 31 0 0 1-64 0C8 37 23 8 40 8z"/><path fill="#fffaf0" d="M30 20c8-8 17-4 13 3S29 41 24 43s-3-14 6-23z"/><path fill="#cf3324" d="M26 60c0-8 8-9 10-2 1-9 11-9 11 0 3-6 10-4 9 3l-2 13H28z"/><path fill="#ffb71f" d="M26 72h30v7H26z"/></svg><h1>Kurze<br>Imperium</h1></div>
-  <div id="homeBtns"><button id="play" class="go"><span id="playTxt"></span><small id="playSub"></small></button><button id="fresh">Nowa gra</button><div class="two"><button id="toSet">Ustawienia</button><button id="toHelp">Jak grać</button></div></div>
+  <div id="homeBtns"><button id="vr" hidden>Wejdź w gogle</button><button id="play" class="go"><span id="playTxt"></span><small id="playSub"></small></button><button id="fresh">Nowa gra</button><div class="two"><button id="toSet">Ustawienia</button><button id="toHelp">Jak grać</button></div></div>
 </div>
 <dialog id="settings"><h2>Ustawienia</h2><h3>Dźwięk</h3><div class="pick" id="snd" role="group" aria-label="Dźwięk"></div><h3>Czas</h3><div class="pick" id="clock1" role="group" aria-label="Czas"></div><p id="clock1T"></p><div id="lenBox"><h3>Długość dnia</h3><div class="pick" id="len" role="group" aria-label="Długość dnia"></div></div><h3>Grafika</h3><div class="pick" id="gfx" role="group" aria-label="Grafika"></div><p>Jeśli obraz się tnie albo telefon się grzeje, wybierz oszczędną.</p><h3>Przenieś farmę</h3><p>Zapis jest osobny na każdym urządzeniu i pod każdym adresem. Kodem przeniesiesz farmę dalej.</p><button id="toMove">Przenieś farmę</button><button class="shut go">Gotowe</button></dialog>
+<dialog id="vrInfo"><h2>Sterowanie w goglach</h2><ul><li><b>Jajko, gniazdo, kura:</b> dotknij dłonią albo wskaż promieniem i naciśnij spust.</li><li><b>Ziarno:</b> wskaż trawę i naciśnij spust.</li><li><b>Tablet:</b> wskaż przycisk i naciśnij spust. Listę przewiniesz prawą gałką albo przeciągając.</li><li><b>Chodzenie:</b> lewa gałka. Prawa w bok obraca, prawa do przodu przenosi tam, gdzie wskazujesz.</li><li><b>A:</b> makieta całej farmy. <b>B:</b> zamyka okienko. <b>X:</b> chowa tablet.</li><li><b>Bez kontrolerów:</b> złącz kciuk z palcem wskazującym, żeby nacisnąć.</li></ul><button class="shut go">Jasne</button></dialog>
 <dialog id="move"><h2>Przenieś farmę</h2><h3>1. Tutaj, na starej</h3><p>Skopiuj kod i wyślij go sobie, na przykład w wiadomości.</p><textarea id="codeOut" readonly rows="3" aria-label="Kod Twojej farmy"></textarea><button id="copyCode">Skopiuj kod</button><h3>2. Na nowym urządzeniu</h3><p>Otwórz to samo okienko i wklej kod.</p><textarea id="codeIn" rows="3" aria-label="Wklej kod farmy" placeholder="KI1…" autocomplete="off" spellcheck="false"></textarea><p id="codeMsg" role="status"></p><button id="loadCode" class="go">Sprawdź kod</button></dialog>
 <dialog id="hatch"><h2>Inkubator</h2><p id="hatchInfo"></p><div id="nestgrid"></div><p id="hatchNext"></p><p id="hatchNote"></p><div class="two"><button id="put1"></button><button id="putAll"></button></div><button id="putEco"></button><div id="firstBox"><h3>Kto pierwszy dostaje jajka?</h3><div class="pick" id="first" role="group" aria-label="Kto pierwszy dostaje jajka"></div><p id="firstNote"></p></div><button id="buyInc"></button><button class="shut go">Wróć na podwórko</button></dialog>
 <dialog id="stado"><h2>Stado</h2><div id="flockInfo"></div><p id="spaceInfo"></p><button id="buyCoop"></button><h3>Zadowolenie</h3><p id="moodInfo"></p><div class="bar"><u id="moodBar"></u></div><h3>Wybieg</h3><p id="runInfo"></p><div class="bar"><u id="runBar"></u></div><button id="buyYard"></button><h3>Dokup kury</h3><div id="breeds"></div><h3>Koguty</h3><p id="cockInfo"></p><button id="sellCock"></button><button class="shut go">Wróć na podwórko</button></dialog>
@@ -1117,9 +1128,10 @@ function makeHouse() {
   const m = solid(p); m.add(glowing([.55, 2.1].map(x => [box(1, 1.12, .06), 0xffffff, M(x, 1.65, D / 2 + .015)]))); return m;
 }
 // Drzewo: pień, gałęzie i kępy prawdziwych liści z przezroczystością
+const LEAF_FADE = { value: 1 };   // 0 w goglach
 function leafMat(t) {   // liście tuż przed kamerą znikają, żeby drzewo nie zasłoniło widoku
   const m = seasonal(new THREE.MeshStandardMaterial({ map: t, alphaTest: .42, side: THREE.DoubleSide, vertexColors: true, roughness: .7 })), base = m.onBeforeCompile;
-  m.onBeforeCompile = sh => { base(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n float nr = length(vViewPosition); if (nr < 9. && fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.99, 78.23))) * 43758.5) > smoothstep(4., 9., nr)) discard;'); }; m.customProgramCacheKey = () => 'lisc'; return m;
+  m.onBeforeCompile = sh => { base(sh); sh.uniforms.uFade = LEAF_FADE; sh.fragmentShader = 'uniform float uFade;\n' + sh.fragmentShader.replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n float nr = length(vViewPosition); if (uFade > .5 && nr < 9. && fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.99, 78.23))) * 43758.5) > smoothstep(4., 9., nr)) discard;'); }; m.customProgramCacheKey = () => 'lisc'; return m;
 }
 const LEAF = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); let sd = 5; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
@@ -1186,7 +1198,7 @@ function sowGrass(farm) {
 }
 // Światło odbite z nieba, odświeżane kilka razy dziennie
 function skyLight(farm, key) {
-  if (farm.envKey === key) return; farm.envKey = key; const P = farm.pm ??= new THREE.PMREMGenerator(farm.r), sc = farm.envS ??= (() => { const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), SKY)); return s; })(); const old = farm.envT; farm.envT = P.fromScene(sc, .02, .1, 100); farm.s.environment = farm.envT.texture; old?.dispose();
+  if (farm.envKey === key) return; farm.envKey = key; const P = farm.pm ??= new THREE.PMREMGenerator(farm.r), sc = farm.envS ??= (() => { const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), SKY)); return s; })(); const old = farm.envT; const xr = farm.r.xr.enabled; farm.r.xr.enabled = false; farm.envT = P.fromScene(sc, .02, .1, 100); farm.r.xr.enabled = xr; farm.s.environment = farm.envT.texture; old?.dispose();
 }
 </script>
 <script>
@@ -1454,6 +1466,7 @@ class Farm {
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.06; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     const s = this.s = new THREE.Scene(); s.fog = new THREE.Fog(0xdcecec, 26, 95);
     this.cam = new THREE.PerspectiveCamera(38, 1, .1, 320);
+    this.eye = this.cam.position;   // skąd patrzymy: kamera albo głowa w goglach
     this.view = { az: .32, el: .64, zoom: 1, x: 0, z: .55 };
     this.hemi = new THREE.HemisphereLight(0xcfe8ff, 0x8fa860, 1.5); this.sun = new THREE.DirectionalLight(0xfff0d0, 2.6);
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -.0006; this.sun.shadow.normalBias = .02;
@@ -1573,7 +1586,7 @@ class Farm {
   turn(p, to, dt) { const a = to - p.yaw; p.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 8); }
   // Człowiek albo pojazd: jedno wywołanie na klatkę
   actor(p, k, clip, dt, rate, c, y = 0) {
-    animate(p, clip, dt, rate, BIRD.kinds[k].clips); const px = this.h / (2 * Math.tan(this.cam.fov * Math.PI / 360)) * 1.8 / this.cam.position.distanceTo(this.v.set(p.x, 1, p.z));
+    animate(p, clip, dt, rate, BIRD.kinds[k].clips); const px = this.perMeter * 1.8 / this.eye.distanceTo(this.v.set(p.x, 1, p.z));
     this.folk[k].put({ x: p.x, y, z: p.z, yaw: p.yaw, f1: p.f1, f2: p.f2, mix: p.mix }, 1, c || [1, 1, 1], !!c, px > 150 && !this.low ? 0 : px > 50 ? 1 : 2);
   }
   // Stawia kurnik i inkubator w aktualnej wielkości
@@ -1676,7 +1689,7 @@ class Farm {
   factory(dt, egg) {
     const st = this.st, o = this.tmp, T = this.clock = (this.clock || 0) + dt; let n = 0; if (st.dark === undefined) BELT_TEX.offset.y = -(T * 2.2 % 1);
     st.halls.forEach((h, i) => {
-      const c = HALL_AT(i), m = Math.min(st.halls.length > 3 ? 30 : 36, Math.ceil(h.n / 3.4));
+      const c = HALL_AT(i), m = Math.min(this.vr ? 16 : st.halls.length > 3 ? 30 : 36, Math.ceil(h.n / 3.4));
       if (this.nf < .25) for (let k = 0; k < m; k++) { const s = k * 12.9898 + i * 78, f = v => { const q = Math.sin(v) * 43758.5; return q - Math.floor(q); }, bx = -6 + f(s) * 12, bz = 1.9 + f(s + 1) * 2.1, w = .25 + f(s + 2) * .3, x = bx + Math.sin(T * w + s) * .7, z = clamp(bz + Math.cos(T * w * .8 + s) * .4, 1.7, 4.1), peck = Math.max(0, Math.sin(T * 1.3 + s * 3) - .35) * .9;
         const out = h.eco && k % 4 ? (i < 3 ? 1 : -1) * (8 + f(s + 3) * 38.4) : 0; o.position.set(c.x + (out ? out + (x - bx) : Math.max(-6.2, Math.min(6.2, x))), .05, c.z + (out ? -2.8 + f(s + 4) * 6.6 : z)); if (!out && Math.abs(x + 2.6) < 1 && z > 2.8) o.position.z = c.z + 2.5; o.rotation.set(peck * Math.abs(Math.sin(T * 5 + s)), Math.atan2(Math.cos(T * w + s), -Math.sin(T * w * .8 + s) * .5), 0, 'YXZ'); o.scale.setScalar(1.05); o.updateMatrix(); { const C = BIRD.meta.clips, cl = Math.sin(T * w + s) > .2 ? 'Walk' : 'Eat', q = C[cl], lk = this.look({ b: h.eco ? (k % 3 ? 'z' : 'm') : 'w', tint: k % 5 === 2 ? 0 : k }); this.kinds[lk.k].put({ x: o.position.x, y: .01, z: o.position.z, yaw: o.rotation.y, f1: q[0] + Math.floor((T * 30 + s * 7) % q[1]), f2: 0, mix: 0 }, 1, lk.c, lk.leg, this.view.zoom < 1.4 ? 1 : 2); } }
       if (h.n && !st.stop && st.dark === undefined) { const lk = this.linkM?.ways?.[i], B = this.halls[i].belt; if (lk) {   // jajko jedzie kolejno po wszystkich odcinkach swojej drogi
@@ -1690,7 +1703,9 @@ class Farm {
   }
   // Oszczędna grafika: mniej punktów obrazu i bez cieni
   // Gdy urządzenie nie nadąża, obraz robi się odrobinę mniej ostry, ale ruch zostaje płynny
+  get perMeter() { return this.vr ? 640 : this.h / (2 * Math.tan(this.cam.fov * Math.PI / 360)); }   // ile pikseli ma metr z odległości metra
   pace(real) {
+    if (this.vr) return;
     if (real > 1.5) return; const p = this.pc ??= { t: 0, n: 0, s: 0, bad: -1 }; p.t += real; p.n++; if (p.t < 2.5) return; const fps = p.n / p.t; p.t = p.n = 0;
     p.bad = fps < 34 ? p.bad + 1 : Math.min(p.bad, 0); if (p.bad < 2 || p.s > 3) return; p.bad = 0; p.s++; const base = this.low ? 1 : Math.min(devicePixelRatio || 1, 2); this.r.setPixelRatio(Math.max(.6, base * [1, .8, .65, .5, .5][p.s])); if (p.s > 1) this.tufts.count = Math.min(this.tufts.count, [0, 0, 9000, 5000, 3000][p.s]); this.resize();
   }
@@ -1723,7 +1738,7 @@ class Farm {
     if (on) { const a = F.geometry.attributes.position, v = this.view, w = 7 * Math.max(1, v.zoom); F.material.color.setHex(k === 3 ? 0xffffff : 0xe07a26); F.material.size = k === 3 ? .07 * Math.max(1, v.zoom) : .13; const n = k === 3 ? 260 : 46; F.geometry.setDrawRange(0, n);
       for (let i = 0; i < n; i++) { const sp = k === 3 ? .7 : .55, y = 7 - (T * sp + i * .618 * 7) % 7; a.setXYZ(i, v.x + ((i * 7.31) % 2 - 1) * w + Math.sin(T * .8 + i) * .5, y, v.z + ((i * 3.77) % 2 - 1) * w + Math.cos(T * .6 + i * 2) * .4); } a.needsUpdate = true; }
     const o = this.tmp; let n = 0;   // dym z komina
-    for (let i = 0; i < 14; i++) { const q = (T * .11 + i / 14) % 1; o.position.set(this.chim.x + q * q * 2.6 + Math.sin(T + i) * .1, this.chim.y + q * 4.2, this.chim.z + Math.sin(i * 3 + T * .4) * .25 * q); o.quaternion.copy(this.cam.quaternion); o.scale.setScalar((.16 + q * .75) * Math.sin(Math.PI * Math.min(1, q * 1.02)) + .001); o.updateMatrix(); this.smoke.setMatrixAt(n++, o.matrix); } this.smoke.instanceMatrix.needsUpdate = true;
+    for (let i = 0; i < 14; i++) { const q = (T * .11 + i / 14) % 1; o.position.set(this.chim.x + q * q * 2.6 + Math.sin(T + i) * .1, this.chim.y + q * 4.2, this.chim.z + Math.sin(i * 3 + T * .4) * .25 * q); o.quaternion.copy(this.vr ? this.cam.getWorldQuaternion(this.wq ??= new THREE.Quaternion()) : this.cam.quaternion); o.scale.setScalar((.16 + q * .75) * Math.sin(Math.PI * Math.min(1, q * 1.02)) + .001); o.updateMatrix(); this.smoke.setMatrixAt(n++, o.matrix); } this.smoke.instanceMatrix.needsUpdate = true;
     this.flies.visible = k < 2 && !this.low && this.st.t < .85; if (this.flies.visible) { let m = 0; for (let i = 0; i < 7; i++) { const c = T * (.32 + i * .03) + i * 9, x = -1 + ((i * 2.9) % (YARD.r + 2)) + Math.sin(c) * 1.6, z = 1 + Math.sin(c * 1.7 + i) * 2.4, y = .55 + Math.sin(c * 3.1) * .25, yaw = Math.atan2(Math.cos(c), Math.cos(c * 1.7 + i) * 2); for (const q of [-1, 1]) { o.position.set(x, y, z); o.rotation.set(0, yaw, q * (.25 + Math.abs(Math.sin(T * 13 + i)) * 1.1), 'YXZ'); o.scale.set(q * .7, 1, .7); o.updateMatrix(); this.flies.setMatrixAt(m, o.matrix); this.flies.setColorAt(m++, this.farC.setHex([0xffffff, 0xffb71f, 0x7fc4e8, 0xf28ab2][i % 4])); } } o.rotation.order = 'XYZ'; this.flies.instanceMatrix.needsUpdate = true; if (this.flies.instanceColor) this.flies.instanceColor.needsUpdate = true; }
   }
   light() {
@@ -1741,6 +1756,7 @@ class Farm {
     const u = this.sky.material.uniforms; u.a.value.setHex(0x3f7fc0).lerp(new THREE.Color(0x6f7fc0), warm * .7); u.b.value.setHex(0xc9dbe6).lerp(new THREE.Color(0xffc48a), warm); if (dusk) { u.a.value.lerp(new THREE.Color(0x2b2f6b), dusk * .8); u.b.value.lerp(new THREE.Color(0xd9786a), dusk * .55); } if (ns) { u.a.value.lerp(NIGHT.top, ns); u.b.value.lerp(NIGHT.low, ns); } this.s.fog.color.copy(u.b.value).lerp(u.a.value, .18); u.sd.value.copy(this.sun.position).sub(this.sun.target.position).normalize(); u.sc.value.copy(this.sun.color).multiplyScalar((1 - dusk * .6) * (1 - ns * .62)); u.cov.value = snow > .5 ? .3 : .46; WIND.value = performance.now() / 1000; skyLight(this, Math.floor(t * 9) + '|' + Math.round(ns * 4) + '|' + seasonOf(this.st) + (snow > .5 ? 's' : ''));
   }
   resize() {
+    if (this.vr) return;
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight; this.w = w; this.h = h; this.r.setSize(w, h, false); this.cam.aspect = w / h;
     // w pionie obraz przesuwamy w górę, żeby dolny panel nie zasłaniał furtki
     this.cam.setViewOffset(w, h, 0, h > w ? h * .035 : h * .04, w, h); this.cam.updateProjectionMatrix();
@@ -1764,29 +1780,29 @@ class Farm {
     if (this.bedAll) { this.bedAll = false; const on = st.dark !== undefined; for (const b of this.birds.values()) { b.bed = on ? 'in' : null; b.wake = rnd(0, 6); b.y = 0; } }
     if (move) { const n = Math.ceil(dt / .05); for (let i = 0; i < n; i++) for (const b of this.birds.values()) this.bird(b, dt / n); }
     // wybór ruchu i poziomu szczegółów: duże tylko te, które naprawdę widać z bliska
-    for (const k in this.kinds) this.kinds[k].begin(); const pm = this.h / (2 * Math.tan(this.cam.fov * Math.PI / 360)), big = all.filter(a => a.k).map(a => { a.px = pm * (a.k === 'chick' ? .26 : .45) * a.size / this.cam.position.distanceTo(this.v.set(a.b.x, .2, a.b.z)); return a; }).sort((p, q) => q.px - p.px), ad = move ? dt : 0;
+    for (const k in this.kinds) this.kinds[k].begin(); const pm = this.perMeter, big = all.filter(a => a.k).map(a => { a.px = pm * (a.k === 'chick' ? .26 : .45) * a.size / this.eye.distanceTo(this.v.set(a.b.x, .2, a.b.z)); return a; }).sort((p, q) => q.px - p.px), ad = move ? dt : 0;
     let cn = 0; big.forEach((a, i) => { const b = a.b; if (b.bed === 'in') return; if (b.hop > .97 && !(b.jt > 0)) b.jt = .66; b.jt = Math.max(0, (b.jt || 0) - ad); if (b.s === 'idle' && b.ls !== 'idle') b.lk = Math.random() < .5 ? 'LookAround' : 'Idle'; b.ls = b.s; const run = b.s === 'grain' && b.moving && !b.bed && st.dark === undefined;
       const clip = b.jt > 0 ? 'Jump' : !b.h.id && st.t < .05 ? 'Call' : run ? 'Run' : b.moving ? 'Walk' : b.bed || st.dark !== undefined ? 'Idle' : b.s === 'grain' || b.s === 'peck' ? 'Eat' : b.s === 'eat' ? (a.k === 'chick' ? 'Eat' : 'Feed') : b.lk || 'Idle'; animate(b, clip, ad, clip === 'Walk' ? 1.05 : clip === 'Run' ? 1.15 : clip === 'Eat' && b.s === 'grain' ? 1.8 : 1); if (!b.bed) b.y = 0;
-      if (PUFF(a.k)) return this.kinds[a.k].put(b, a.size, a.c, a.leg, a.px > 26 && cn++ < 8 && !this.low ? 0 : a.px > 7 ? 1 : 2);   // puch widać też z daleka
-      this.kinds[a.k].put(b, a.size, a.c, a.leg, a.px > 70 && i < 9 && !this.low ? 0 : a.px > 26 ? 1 : 2); });
+      if (PUFF(a.k)) return this.kinds[a.k].put(b, a.size, a.c, a.leg, a.px > 26 && cn++ < (this.vr ? 3 : 8) && !this.low ? 0 : a.px > 7 ? 1 : 2);   // puch widać też z daleka
+      this.kinds[a.k].put(b, a.size, a.c, a.leg, a.px > (this.vr ? 150 : 70) && i < (this.vr ? 4 : 9) && !this.low ? 0 : a.px > 26 ? 1 : 2); });
     let n = 0; const cream = this.v2 ??= new THREE.Color(0xf0c79c), dark = this.v3 ??= new THREE.Color(0xa8623a); let nc = 0; const egg = (x, y, z, ry, e, big = 1, code) => { if (code && nc < 80) { o.position.set(x, y, z); o.rotation.set(1.45, 0, ry); o.scale.setScalar(big); o.updateMatrix(); this.codeM.setMatrixAt(nc++, o.matrix); return; } o.position.set(x, y, z); o.rotation.set(1.45, 0, ry); o.scale.setScalar(big); o.updateMatrix(); this.eggM.setMatrixAt(n, o.matrix); this.eggM.setColorAt(n++, e ? dark : cream); };
     for (let i = 0; i < Math.min(nestAll(st), 15); i++) { const c = i % 3, k = i / 3 | 0; egg(NEST.x + .02 + Math.cos(k * 1.9) * .037, (st.belt ? .632 : .534) + (k > 3 ? .034 : 0), COOP.z - .26 + c * .405 + Math.sin(k * 1.9) * .037, k, i >= st.nest); }
     st.inc.forEach((e, i) => { const w = st.incLevel > 1 ? 6 : 3, c = i % w, r = i / w | 0, X = (c - (w - 1) / 2) * .13, Z = r * .13 - .03, a = -.35; egg(this.incM.position.x + X * Math.cos(a) + Z * Math.sin(a), .494, HATCHERY.z - X * Math.sin(a) + Z * Math.cos(a), i + (e.k > .85 ? Math.sin(performance.now() / 60 + i) * .3 : 0), BREEDS[e.b].eco); });
     this.factory(dt, (...a) => { if (n < 396) egg(...a); });
     const L = this.lay ??= (() => { const S = [], g = []; for (let i = 0; i < 46; i++) { const a = i * 2.4, r = .055 + (i % 5) * .011; g.push([box(.003, .003, .075 + (i % 3) * .02), i % 3 ? 0xc9a65a : 0xa98544, M(Math.cos(a) * r, .008 + (i % 4) * .005, Math.sin(a) * r, (i % 3 - 1) * .12, -a + (i % 2 ? .4 : -.4))]); } const m = new THREE.InstancedMesh(merge(g), MAT, 60); m.frustumCulled = false; m.receiveShadow = true; this.s.add(m); return m; })();
-    L.count = Math.min(60, st.grass.length); st.grass.forEach((e, i) => { const far = clamp(this.cam.position.distanceTo(this.v.set(e.x, 0, e.z)) / 7, 1, 1.7); egg(e.x, .03 * far, e.z, i, e.e, far); if (i < 60) { o.position.set(e.x, .012, e.z); o.rotation.set(0, i, 0); o.scale.setScalar(1.1 * far); o.updateMatrix(); L.setMatrixAt(i, o.matrix); } }); L.instanceMatrix.needsUpdate = true; if (this.botM && this.bot) { const p = this.bot, c = Math.cos(p.yaw), q = Math.sin(p.yaw); for (let i = 0; i < p.n; i++) { const u = (i % 3 - 1) * .06, v = -.12 + (i / 3 | 0) * .07; egg(p.x + u * c + v * q, .33, p.z - u * q + v * c, i); } } this.codeM.count = nc; this.codeM.instanceMatrix.needsUpdate = true; this.eggM.count = n; this.eggM.instanceMatrix.needsUpdate = true; if (this.eggM.instanceColor) this.eggM.instanceColor.needsUpdate = true;
+    L.count = Math.min(60, st.grass.length); st.grass.forEach((e, i) => { const far = clamp(this.eye.distanceTo(this.v.set(e.x, 0, e.z)) / 7, 1, 1.7); egg(e.x, .03 * far, e.z, i, e.e, far); if (i < 60) { o.position.set(e.x, .012, e.z); o.rotation.set(0, i, 0); o.scale.setScalar(1.1 * far); o.updateMatrix(); L.setMatrixAt(i, o.matrix); } }); L.instanceMatrix.needsUpdate = true; if (this.botM && this.bot) { const p = this.bot, c = Math.cos(p.yaw), q = Math.sin(p.yaw); for (let i = 0; i < p.n; i++) { const u = (i % 3 - 1) * .06, v = -.12 + (i / 3 | 0) * .07; egg(p.x + u * c + v * q, .33, p.z - u * q + v * c, i); } } this.codeM.count = nc; this.codeM.instanceMatrix.needsUpdate = true; this.eggM.count = n; this.eggM.instanceMatrix.needsUpdate = true; if (this.eggM.instanceColor) this.eggM.instanceColor.needsUpdate = true;
     this.grains = this.grains.filter(g => (g.life -= dt) > 0); this.grains.forEach((g, i) => { if (g.y > .015) g.y = Math.max(.015, g.y - dt * 3); o.position.set(g.x, g.y, g.z); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrix(); this.grainM.setMatrixAt(i, o.matrix); }); this.grainM.count = this.grains.length; this.grainM.instanceMatrix.needsUpdate = true;
     const f = st.trough / FEED.trough; this.food.visible = f > .01; this.food.scale.y = (.3 + f) * .72; this.food.position.y = .09 + f * .035;
     for (const k in this.folk) this.folk[k].begin(); this.staff(move ? dt : 0); this.robot(move ? dt : 0); this.drive(move ? dt : 0); for (const c of st.cust) this.person(c, move ? dt : 0); for (const k in this.folk) this.folk[k].end();
     for (const [id, p] of this.people) if (!st.cust.some(c => c.id === id)) this.people.delete(id);
     if (this.trip) { const t = this.trip; const q = performance.now(); t.k = Math.min(1, t.k + Math.min(120, q - (t.q || q)) / 1600); t.q = q; const e = t.k * t.k * (3 - 2 * t.k); for (const k in t.to) this.view[k] = t.from[k] + (t.to[k] - t.from[k]) * e; if (t.k >= 1) this.trip = null; }
-    this.clouds.visible = this.view.zoom < 1.7; this.clouds.rotation.y += dt * .003; this.weather(dt); this.light(); this.place(); this.r.render(this.s, this.cam);
+    this.clouds.visible = this.view.zoom < 1.7; this.clouds.rotation.y += dt * .003; this.weather(dt); this.light(); if (!this.vr) this.place(); this.r.render(this.s, this.cam);
   }
   toScreen(x, y, z) { const v = this.v.set(x, y, z).project(this.cam); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h, v.z < 1]; }
   ground(px, py) { this.ray.setFromCamera({ x: px / this.w * 2 - 1, y: 1 - py / this.h * 2 }, this.cam); const p = this.ray.ray.intersectPlane(this.plane, new V3()); return p && onGrass(p.x, p.z) ? p : null; }
   // Co jest pod palcem? Szuka najbliższej rzeczy, z zapasem na grubość palca.
   pick(px, py) {
-    const g = this.ground(px, py), v = this.view, ppm = this.h / (2 * Math.tan(this.cam.fov * Math.PI / 360) * this.cam.position.distanceTo(this.v.set(v.x, 0, v.z)));   // piksele na metr
+    const g = this.ground(px, py), v = this.view, ppm = this.h / (2 * Math.tan(this.cam.fov * Math.PI / 360) * this.eye.distanceTo(this.v.set(v.x, 0, v.z)));   // piksele na metr
     let best = null, bd = 1; const test = (x, y, z, r, hit) => { const [a, b, ok] = this.toScreen(x, y, z), d = Math.hypot(a - px, b - py) / r; if (ok && d < bd) { bd = d; best = hit; } }, size = (m, lo, hi) => Math.max(lo, Math.min(hi, m * ppm));
     for (const c of this.st.cust) if (c.s === 'wait') { const p = this.people.get(c.id); if (p) test(p.position.x, 1, p.position.z, size(.9, 18, 46), { k: 'guest', id: c.id }); }
     this.st.grass.forEach((e, i) => test(e.x, .06, e.z, size(.4, 16, 32), { k: 'egg', i }));
@@ -1803,6 +1819,147 @@ class Farm {
 }
 </script>
 <script>
+// GOGLE (WebXR): ta sama farma w prawdziwej skali. Zasady gry się nie zmieniają, ręce wywołują te same czynności co palec.
+const PAD = { w: 440, h: 640 };   // tablet w ręce: rozmiar w pikselach strony
+// Tablet: przerysowuje okienka gry ze strony na płótno, a dotknięcie promieniem naciska prawdziwy przycisk
+class Tablet {
+  constructor() {
+    this.c = document.createElement('canvas'); this.c.width = PAD.w * 2; this.c.height = PAD.h * 2; this.x = this.c.getContext('2d'); this.pics = new Map(); this.dirty = true; this.at = 0;
+    this.tex = new THREE.CanvasTexture(this.c); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.generateMipmaps = false; this.tex.minFilter = THREE.LinearFilter; this.tex.anisotropy = 4;
+    this.eye = new MutationObserver(() => this.dirty = true);
+  }
+  watch(on) { this.eye.disconnect(); if (on) for (const e of document.querySelectorAll('header,footer,#task,#msg,#vrbar,#side,dialog')) this.eye.observe(e, { childList: true, subtree: true, characterData: true, attributes: true }); this.dirty = true; }
+  get dialog() { return [...document.querySelectorAll('dialog[open]')].pop(); }
+  roots() { const d = this.dialog; return d ? [d] : ['header', '#task', '#sleep', '#msg', '#vrbar', 'footer'].map(q => document.querySelector(q)).filter(Boolean); }
+  paint(now) {
+    if (!this.dirty || now - this.at < 280) return; this.at = now; this.dirty = false; const x = this.x; x.setTransform(2, 0, 0, 2, 0, 0); x.globalAlpha = 1; x.fillStyle = '#6b4a35'; x.fillRect(0, 0, PAD.w, PAD.h);
+    for (const r of this.roots()) { x.save(); if (r.tagName === 'DIALOG') { const b = r.getBoundingClientRect(); x.beginPath(); x.roundRect(b.x, b.y, b.width, b.height, 20); x.clip(); } this.draw(r, 1); x.restore(); } this.tex.needsUpdate = true;
+  }
+  draw(el, alpha) {
+    const s = getComputedStyle(el); if (s.display === 'none' || s.visibility === 'hidden') return; const r = el.getBoundingClientRect(), x = this.x; if (r.bottom < 0 || r.top > PAD.h || r.width === 0) return; const a = alpha * s.opacity; if (a < .02) return; x.globalAlpha = a;
+    if (s.backgroundColor !== 'rgba(0, 0, 0, 0)' && r.height) { x.fillStyle = s.backgroundColor; x.beginPath(); x.roundRect(r.x, r.y, r.width, r.height, Math.min(parseFloat(s.borderTopLeftRadius) || 0, r.height / 2, r.width / 2)); x.fill(); }
+    const bw = parseFloat(s.borderTopWidth); if (bw) { x.strokeStyle = s.borderTopColor; x.lineWidth = bw; if (parseFloat(s.borderLeftWidth)) { x.beginPath(); x.roundRect(r.x + bw / 2, r.y + bw / 2, r.width - bw, r.height - bw, parseFloat(s.borderTopLeftRadius) || 0); x.stroke(); } else { x.beginPath(); x.moveTo(r.x, r.y + bw / 2); x.lineTo(r.right, r.y + bw / 2); x.stroke(); } }
+    const bb = parseFloat(s.borderBottomWidth); if (bb && !bw) { x.strokeStyle = s.borderBottomColor; x.lineWidth = bb; x.beginPath(); x.moveTo(r.x, r.bottom - bb / 2); x.lineTo(r.right, r.bottom - bb / 2); x.stroke(); }
+    if (el.tagName === 'svg') return this.pic(el, r, s);
+    if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') { x.fillStyle = s.color; x.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillText(el.value || el.placeholder || '', r.x + 12, r.y + r.height / 2, r.width - 20); return; }
+    const kids = [...el.childNodes].sort((p, q) => !!p.classList?.contains('top') - !!q.classList?.contains('top'));   // przyklejony nagłówek na wierzch
+    for (const n of kids) if (n.nodeType === 1) { this.draw(n, a); x.globalAlpha = a; } else if (n.nodeType === 3 && n.data.trim()) this.text(n, s);
+    if (el.classList.contains('call')) { x.fillStyle = '#ffb71f'; x.beginPath(); x.arc(r.x + 10, r.y + 9, 6, 0, 7); x.fill(); }
+  }
+  text(n, s) {   // przeglądarka już złamała tekst na wiersze, więc tylko odczytujemy, gdzie stoi każdy z nich
+    const x = this.x, R = this.range ??= document.createRange(), L = []; for (const m of n.data.matchAll(/\S+/g)) { R.setStart(n, m.index); R.setEnd(n, m.index + m[0].length); const q = R.getClientRects()[0]; if (!q) continue; const l = L.at(-1); if (l && Math.abs(l.y - q.y) < 3) { l.t += ' ' + m[0]; l.r = q.right; } else L.push({ t: m[0], x: q.x, y: q.y, h: q.height, r: q.right }); }
+    x.fillStyle = s.color; x.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; x.textBaseline = 'middle'; x.textAlign = 'left'; const up = s.textTransform === 'uppercase'; for (const l of L) if (l.y < PAD.h && l.y + l.h > 0) x.fillText(up ? l.t.toUpperCase() : l.t, l.x, l.y + l.h * .53, l.r - l.x + 1);
+  }
+  pic(el, r, s) {
+    const src = new XMLSerializer().serializeToString(el).replace(/currentColor/g, s.color), f = s.fill, key = src + f; let p = this.pics.get(key);
+    if (!p) { p = new Image(); p.onload = () => { p.ok = true; this.dirty = true; }; const vb = el.viewBox.baseVal; p.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src.replace('<svg', `<svg width="${(vb?.width || 24) * 4}" height="${(vb?.height || 24) * 4}" fill="${f}" color="${s.color}"`)); if (this.pics.size > 90) this.pics.clear(); this.pics.set(key, p); }
+    if (p.ok) this.x.drawImage(p, r.x, r.y, r.width, r.height);
+  }
+  find(px, py) {
+    for (const r of this.roots().reverse()) { const b = r.getBoundingClientRect(); if (r.tagName === 'DIALOG' && (py < b.top || py > b.bottom)) continue; const all = [...(r.matches('button') ? [r] : []), ...r.querySelectorAll('button')].reverse(); for (const e of all) { const q = e.getBoundingClientRect(); if (px >= q.left && px <= q.right && py >= q.top && py <= q.bottom && q.width && getComputedStyle(e).visibility !== 'hidden') return e.disabled ? null : e; } } return null;
+  }
+}
+// Napisy w przestrzeni: dymki sąsiadów, „+3” nad gniazdem, podpowiedź przy celowniku
+const PILLS = new Map();
+function pill(t, bg, fg) {
+  const key = t + bg; if (PILLS.has(key)) return PILLS.get(key); if (PILLS.size > 120) { for (const p of PILLS.values()) p.dispose(); PILLS.clear(); }
+  const c = document.createElement('canvas'), x = c.getContext('2d'), F = '600 44px Fredoka, system-ui, sans-serif'; x.font = F; c.width = Math.ceil(x.measureText(t).width) + 56; c.height = 76; x.font = F; if (bg) { x.fillStyle = bg; x.beginPath(); x.roundRect(0, 0, c.width, 76, 38); x.fill(); } x.textAlign = 'center'; x.textBaseline = 'middle'; if (!bg) { x.lineWidth = 12; x.lineJoin = 'round'; x.strokeStyle = '#2c1a12'; x.strokeText(t, c.width / 2, 40); } x.fillStyle = fg; x.fillText(t, c.width / 2, 40);
+  const m = new THREE.CanvasTexture(c); m.colorSpace = THREE.SRGBColorSpace; m.ratio = c.width / 76; PILLS.set(key, m); return m;
+}
+class Note {
+  constructor(parent, z = 9) { this.m = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); this.m.renderOrder = z; this.m.visible = false; parent.add(this.m); }
+  show(t, h, bg = '#fffaf0', fg = '#2c1a12', a = 1) { const k = t + bg; if (this.k !== k || !PILLS.has(k)) { this.k = k; this.m.material.map = pill(t, bg, fg); this.m.material.needsUpdate = true; } this.m.material.opacity = a; h /= Note.S; this.m.scale.set(h * this.m.material.map.ratio, h, 1); this.m.visible = true; return this.m.position; }
+  hide() { this.m.visible = false; }
+}
+Note.S = 1;   // napis liczy rozmiar w oczach gracza, więc przy makiecie trzeba go zmniejszyć tyle razy, ile razy większy jest gracz
+function makeGlove(s) {   // rękawica robocza, s: 1 prawa, -1 lewa
+  const c = 0xc79a5b, d = 0xb0854a, r = 0xb5352a, p = [[ball(.043, 16, 12), c, M(0, 0, 0, 0, 0, 0, .95, .5, 1.12), 'matte'], [cyl(.036, .046, .075, 18), r, M(0, 0, .072, Math.PI / 2), 'matte'], [cyl(.048, .048, .012, 18), 0x8f261d, M(0, 0, .108, Math.PI / 2), 'matte']];
+  for (let i = 0; i < 4; i++) { const x = (i - 1.5) * .0195, l = [.062, .072, .069, .054][s > 0 ? i : 3 - i]; p.push(rod([x, 0, -.034], [x * 1.1, -.004, -.034 - l * .55], .0098, c, 'matte', 10), rod([x * 1.1, -.004, -.034 - l * .55], [x * 1.12, -.022, -.034 - l], .0092, d, 'matte', 10), [ball(.0094, 10, 8), d, M(x * 1.12, -.022, -.034 - l), 'matte']); }
+  p.push(rod([-s * .034, -.004, .004], [-s * .058, -.012, -.034], .0115, c, 'matte', 10), [ball(.0112, 10, 8), d, M(-s * .058, -.012, -.034), 'matte']); return solid(p);
+}
+const VR_NAME = { guest: 'Sprzedaj jajka', egg: 'Podnieś jajko', nest: 'Zbierz jajka', trough: 'Dosyp paszy', inc: 'Inkubator', bird: 'Pogłaszcz', ride: 'Miasteczko', sorter: 'Marka', hall: 'Hale', grain: 'Rzuć ziarno', go: 'Idź tutaj' };
+class Goggles {
+  constructor(api) { this.api = api; this.farm = api.farm; this.pad = new Tablet(); this.main = 'right'; try { this.main = localStorage.getItem('kurze-reka') || 'right'; } catch {} }
+  async enter() {
+    const f = this.farm, X = f.r.xr, ses = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['hand-tracking', 'bounded-floor'] });
+    this.keep = { view: { ...f.view }, tufts: f.tufts.count, ratio: f.r.getPixelRatio(), shadow: f.sun.castShadow }; X.enabled = true; X.setReferenceSpaceType('local-floor'); await X.setSession(ses); X.setFoveation(1); this.ses = ses; try { ses.updateTargetFrameRate?.(72)?.catch?.(() => {}); } catch {}
+    if (!this.rig) this.make(); const cam = f.cam; cam.position.set(0, 0, 0); cam.quaternion.identity(); cam.scale.set(1, 1, 1); cam.clearViewOffset(); cam.near = .06; cam.far = 320; cam.updateProjectionMatrix(); this.rig.add(cam); f.s.add(this.rig); f.vr = this; f.trip = null; LEAF_FADE.value = 0; this.model = false; this.rig.scale.setScalar(1); this.rig.rotation.set(0, 0, 0); this.rig.position.set(.1, 0, 2.7);
+    f.eye = new V3(0, 1.6, 2.7); f.tufts.count = f.low ? 1800 : 3800; this.thin = f.s.children.filter(m => m.isInstancedMesh && m !== f.tufts && m.count > 200 && (m.geometry.index?.count || m.geometry.attributes.position.count) > 600).map(m => [m, m.count]); for (const [m, n] of this.thin) m.count = n >> 1; this.shadow(1024); f.r.shadowMap.autoUpdate = false; this.fps = { t: 0, n: 0, s: 0 }; document.body.classList.add('vr'); if (this.api.home()) this.api.leaveHome(); this.pad.watch(true); this.show = true; Sound.wake();
+    ses.addEventListener('end', () => this.leave());
+  }
+  shadow(n) { const s = this.farm.sun.shadow; s.mapSize.set(n, n); s.map?.dispose(); s.map = null; }
+  leave() {
+    const f = this.farm, c = f.cam; f.vr = null; f.r.xr.enabled = false; this.rig.remove(c); f.s.remove(this.rig); for (const t of this.tags.values()) t.hide(); f.eye = c.position; c.scale.set(1, 1, 1); c.fov = 38; f.r.shadowMap.autoUpdate = true; f.sun.castShadow = this.keep.shadow; this.shadow(2048); LEAF_FADE.value = 1; f.tufts.count = this.keep.tufts; for (const t of f.trees || []) if (t.position.z > 6) t.visible = true; for (const [m, n] of this.thin) m.count = n; f.r.setPixelRatio(this.keep.ratio); Object.assign(f.view, this.keep.view); this.pad.watch(false); document.body.classList.remove('vr'); document.querySelectorAll('dialog[open]').forEach(d => d.close()); f.resize(); this.api.goHome();
+  }
+  make() {
+    const f = this.farm, X = f.r.xr, R = this.rig = new THREE.Group(); this.hands = [0, 1].map(i => { const ray = X.getController(i), grip = X.getControllerGrip(i), h = { ray, grip, gloves: {}, hold: null }; R.add(ray, grip); for (const s of ['left', 'right']) { const g = h.gloves[s] = makeGlove(s === 'right' ? 1 : -1); g.visible = false; g.castShadow = false; grip.add(g); }
+      ray.addEventListener('connected', e => { h.src = e.data; h.side = e.data.handedness; for (const s in h.gloves) h.gloves[s].visible = s === h.side; }); ray.addEventListener('disconnected', () => { h.src = null; h.side = ''; for (const s in h.gloves) h.gloves[s].visible = false; });
+      ray.addEventListener('selectstart', () => this.press(h)); ray.addEventListener('selectend', () => this.release(h)); ray.addEventListener('squeezestart', () => this.press(h)); ray.addEventListener('squeezeend', () => this.release(h)); return h; });
+    const t = this.slab = new THREE.Group(), W = .3, H = W * PAD.h / PAD.w; t.add(solid([[box(W + .022, H + .022, .012), 0x2c1a12, M(0, 0, -.0075)], [box(W + .03, .012, .016), 0xffb71f, M(0, H / 2 + .012, -.0075)]])); this.glass = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: this.pad.tex, side: THREE.DoubleSide, toneMapped: false, fog: false })); t.add(this.glass); t.position.set(0, .25, -.1); t.rotation.x = -.55; t.traverse(m => m.castShadow = false);
+    this.beam = new THREE.Mesh(new THREE.CylinderGeometry(.0018, .0032, 1, 8, 1, true).translate(0, -.5, 0).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: .55, fog: false, toneMapped: false, depthWrite: false })); this.dot = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffb71f, fog: false, toneMapped: false, depthTest: false, transparent: true })); this.dot.renderOrder = 8;
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(.22, .3, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb71f, transparent: true, opacity: .85, fog: false, toneMapped: false, depthTest: false })); this.ring.renderOrder = 8; this.ring.visible = false;
+    this.veil = new THREE.Mesh(new THREE.SphereGeometry(.2, 12, 8), new THREE.MeshBasicMaterial({ color: 0x1a100b, side: THREE.BackSide, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false })); this.veil.renderOrder = 20; f.cam.add(this.veil); R.add(this.beam, this.dot, this.ring); this.tip = new Note(f.s, 10); this.toast = new Note(f.cam, 11); this.tags = new Map(); this.floats = []; this.q = new THREE.Quaternion(); this.o = new V3(); this.d = new V3(); this.head = new V3(); this.hit = new THREE.Raycaster();
+  }
+  // Cele: to samo co pod palcem, tylko w metrach
+  targets() {
+    const st = this.api.st(), f = this.farm, T = [], add = (x, y, z, r, hit) => T.push({ x, y, z, r, hit }); for (const c of st.cust) if (c.s === 'wait') { const p = f.people.get(c.id); if (p) add(p.position.x, 1.2, p.position.z, .5, { k: 'guest', id: c.id }); }
+    st.grass.forEach((e, i) => add(e.x, .04, e.z, .16, { k: 'egg', i })); if (nestAll(st)) add(NEST.x, .72, NEST.z, .42, { k: 'nest' }); if (st.trough < FEED.trough - .3) add(TROUGH.x, .15, TROUGH.z, .42, { k: 'trough' }); if (st.incLevel) add(HATCHERY.x, .65, HATCHERY.z, .42, { k: 'inc' });
+    for (const b of f.birds.values()) if (b.bed !== 'in' && !b.h.pet) add(b.x, .24, b.z, .22, { k: 'bird', b }); if (st.ride && !st.trip) add(f.parkX(), .8, 5.3, 1, { k: 'ride' }); if (st.sorter) add(SORTER_AT.x, 1.6, SORTER_AT.z, 2.6, { k: 'sorter' }); st.halls.forEach((h, i) => { const c = HALL_AT(i); add(c.x, 1.5, c.z, 2.6, { k: 'hall' }); }); return T;
+  }
+  aim(h) {   // na co wskazuje ręka
+    h.ray.getWorldPosition(this.o); this.d.set(0, 0, -1).applyQuaternion(h.ray.getWorldQuaternion(this.q)).normalize(); const S = this.rig.scale.x, o = this.o, d = this.d;
+    if (this.slab.visible && this.slab.parent && this.slab.parent !== h.ray) { this.hit.set(o, d); const g = this.hit.intersectObject(this.glass)[0]; if (g) return { pad: true, px: g.uv.x * PAD.w, py: (1 - g.uv.y) * PAD.h, at: g.point.clone(), l: g.distance }; }
+    let best = null, bd = 1; for (const t of this.targets()) { const x = t.x - o.x, y = t.y - o.y, z = t.z - o.z, l = x * d.x + y * d.y + z * d.z; if (l < .02) continue; const m = Math.hypot(x - d.x * l, y - d.y * l, z - d.z * l) / Math.max(t.r, l * .022); if (m < bd) { bd = m; best = { t, l }; } }
+    if (best) return { hit: best.t.hit, at: new V3(best.t.x, best.t.y, best.t.z), l: best.l }; if (d.y > -.03) return null; const l = -o.y / d.y; if (l > 45 * Math.max(1, S)) return null; const at = o.clone().addScaledVector(d, l); return onGrass(at.x, at.z) ? { hit: { k: 'grain', x: at.x, z: at.z }, at, l } : this.model ? null : { go: true, at, l };
+  }
+  buzz(h, v = .4, ms = 25) { try { h.src?.gamepad?.hapticActuators?.[0]?.pulse?.(v, ms); } catch {} }
+  press(h) {
+    if (h.side !== this.main) { this.show = !this.show; return; } const a = this.aim(h); if (!a) return; if (a.pad) { h.hold = { y: a.py, x: a.px, y0: a.py, moved: 0 }; return; } this.buzz(h); if (a.go) return this.jump(a.at); this.api.did(a.hit);
+  }
+  release(h) { const k = h.hold; h.hold = null; if (!k || k.moved > 14) return; const b = this.pad.find(k.x, k.y0); if (b) { this.buzz(h, .5, 30); b.click(); this.pad.dirty = true; this.pad.at = 0; } }
+  jump(p) { this.goal = { x: clamp(p.x, -26, 26), z: clamp(p.z, -46, 13) }; this.fade = 1; }
+  put(x, z) { this.farm.cam.getWorldPosition(this.head); this.rig.position.x += x - this.head.x; this.rig.position.z += z - this.head.z; }
+  spin(a) { this.farm.cam.getWorldPosition(this.head); const h = this.head.clone(); this.rig.position.sub(h).applyAxisAngle(V3.UP ??= new V3(0, 1, 0), a).add(h); this.rig.rotation.y += a; this.rig.updateMatrixWorld(true); }
+  toggleModel() {   // makieta: cała farma mieści się przed Tobą na wysokości stołu
+    const R = this.rig, L = this.api.st().halls.length; if (this.model) { this.model = false; R.scale.setScalar(1); R.rotation.set(0, 0, 0); R.position.copy(this.was); } else { this.was = R.position.clone(); this.model = true; const S = L > 3 ? 28 : L ? 21 : 9; R.scale.setScalar(S); R.rotation.set(0, 0, 0); R.position.set(0, -.8 * S, 0); R.updateMatrixWorld(true); this.put(L > 3 ? -4 : L ? 0 : 1.5, (L ? 4 : 3) + .34 * S); } this.farm.r.shadowMap.needsUpdate = true;
+  }
+  frame(dt, real) {
+    const f = this.farm, st = this.api.st(), R = this.rig, S = Note.S = R.scale.x, now = performance.now(); R.updateMatrixWorld(true); f.cam.getWorldPosition(f.eye); f.trip = null; const e = f.eye;
+    if (this.goal && this.fade > .98) { this.put(this.goal.x, this.goal.z); this.goal = null; R.updateMatrixWorld(true); f.cam.getWorldPosition(e); } this.fade = Math.max(0, (this.fade || 0) - real * 4); this.veil.material.opacity = Math.min(1, this.fade * 1.4); this.veil.visible = this.fade > 0;
+    if (this.model) Object.assign(f.view, { zoom: 3, x: 0, z: -8 }); else Object.assign(f.view, { zoom: e.z < (f.view.zoom > 1.75 ? -5 : -6.5) ? 2 : 1, x: e.x, z: e.z }); f.s.fog.near = this.model ? 160 : 26; f.s.fog.far = this.model ? 420 : 105; if ((this.tick = (this.tick || 0) + 1) % 3 === 0) f.r.shadowMap.needsUpdate = true;
+    let main = this.hands.find(h => h.src && h.side === this.main), other = this.hands.find(h => h.src && h !== main); if (!main && other) { main = other; other = null; }
+    for (const h of this.hands) if (h.src) this.sticks(h, h === main, real, S); this.touch(st);
+    const holder = other?.ray; if (holder && this.slab.parent !== holder) holder.add(this.slab); this.slab.visible = !!holder && (this.show || !!this.pad.dialog); if (this.pad.dialog) this.show = true; if (this.slab.visible) this.pad.paint(now);
+    for (const t of f.trees || []) if (t.position.z > 6) t.visible = !this.model;   // drzewa przed farmą zasłaniałyby makietę
+    // promień, celownik i podpowiedź
+    const a = main && this.aim(main); this.beam.visible = !!main; this.dot.visible = !!a; this.tip.hide(); if (main) { const l = Math.min(a ? a.l / S : 3, 40); R.worldToLocal(this.beam.position.copy(this.o)); this.beam.quaternion.copy(main.ray.quaternion); this.beam.scale.set(1, 1, l); }
+    if (a) { R.worldToLocal(this.dot.position.copy(a.at)); this.dot.scale.setScalar(clamp(a.l / S * .006, .003, .05)); const n = a.go ? 'go' : a.hit?.k, k = a.pad ? this.pad.find(a.px, a.py) : n === 'bird' ? a.hit.b : n; if (k !== this.lastK) { this.lastK = k; if (k && n !== 'grain' && n !== 'go') this.buzz(main, .15, 10); } if (n && (n !== 'go' || a.l < 14)) { const h = Math.max(.035 * S, a.l * .045); this.tip.show(VR_NAME[n], h).copy(a.at).y += h * 1.6 + (n === 'bird' ? .25 : 0); }
+      if (main.hold && a.pad) { const k = main.hold, d = a.py - k.y; k.moved = Math.max(k.moved, Math.abs(a.py - k.y0)); if (k.moved > 14 && this.pad.dialog) { this.pad.dialog.scrollTop -= d; this.pad.dirty = true; } k.y = a.py; } }
+    this.words(S); this.pace(real);
+  }
+  sticks(h, main, dt, S) {
+    const g = h.src.gamepad; if (!g || h.src.hand) return; const x = g.axes[2] || 0, y = g.axes[3] || 0, a = !!g.buttons[4]?.pressed, b = !!g.buttons[5]?.pressed;
+    if (a && !h.a) { if (main) this.toggleModel(); else this.show = !this.show; } if (b && !h.b && main) { const d = this.pad.dialog; if (d) d.close(); } h.a = a; h.b = b;
+    if (!main) { const l = Math.hypot(x, y); if (l > .15) { const c = this.farm.cam, d = this.d.set(0, 0, -1).applyQuaternion(c.getWorldQuaternion(this.q)), yaw = Math.atan2(-d.x, -d.z), v = 1.9 * dt * (S > 1 ? S * .35 : 1); this.rig.position.x += (x * Math.cos(yaw) + y * Math.sin(yaw)) * v; this.rig.position.z += (y * Math.cos(yaw) - x * Math.sin(yaw)) * v; if (S === 1) { this.rig.updateMatrixWorld(true); c.getWorldPosition(this.head); const X = clamp(this.head.x, -26, 26), Z = clamp(this.head.z, -46, 13); if (X !== this.head.x || Z !== this.head.z) this.put(X, Z); } } return; }
+    const A = this.pad.dialog && this.aim(h)?.pad; if (A && Math.abs(y) > .2) { this.pad.dialog.scrollTop += y * 620 * dt; this.pad.dirty = true; return; }
+    if (Math.abs(x) > .7 && !h.turn) { h.turn = true; this.spin(-Math.sign(x) * Math.PI / 6); } else if (Math.abs(x) < .3) h.turn = false;
+    if (y < -.7 && !this.model) { h.jump = true; const t = this.aim(h), p = t?.at; this.ring.visible = !!p && !t.pad; if (this.ring.visible) { this.rig.worldToLocal(this.ring.position.set(p.x, .03, p.z)); h.to = p.clone(); } else h.to = null; } else if (h.jump) { h.jump = false; this.ring.visible = false; if (h.to) this.jump(h.to); }
+  }
+  touch(st) {   // jajko, gniazdo i kura reagują na samą dłoń
+    if (this.model) return; const now = performance.now(); for (const h of this.hands) if (h.src && !(h.wait > now)) { const p = h.tip ??= new V3(); h.grip.localToWorld(p.set(0, -.01, -.07)); const act = (hit, ms) => { h.wait = now + ms; this.buzz(h, .7, 40); this.api.did(hit); };
+      const i = st.grass.findIndex(e => Math.hypot(e.x - p.x, p.y - .04, e.z - p.z) < .13); if (i >= 0) { act({ k: 'egg', i }, 350); continue; } if (nestAll(st) && Math.abs(p.x - NEST.x) < .3 && Math.abs(p.z - NEST.z) < .6 && Math.abs(p.y - .66) < .16) { act({ k: 'nest' }, 1200); continue; }
+      for (const b of this.farm.birds.values()) if (b.bed !== 'in' && !b.h.pet && p.y < .62 && Math.hypot(b.x - p.x, b.z - p.z) < .2) { act({ k: 'bird', b }, 900); break; } }
+  }
+  words(S) {
+    const f = this.farm, seen = new Set(), at = (n, x, y, z, t, bg, fg, a = 1, k = 1) => { const d = f.eye.distanceTo(this.o.set(x, y, z)); n.show(t, Math.max(.055 * S, d * .042) * k, bg, fg, a).set(x, y, z); };
+    f.vrTags(this, (k, pos, t, cls) => { seen.add(k); let n = this.tags.get(k); if (!n) this.tags.set(k, n = new Note(f.s)); at(n, pos[0], pos[1] + .12, pos[2], t, cls.includes('bad') ? '#cf3324' : cls.includes('want') ? '#ffb71f' : '#fffaf0', cls.includes('bad') ? '#fff' : '#2c1a12'); }, p => { let n = this.floats.find(q => !q.m.visible || q.p === p); if (!n) this.floats.push(n = new Note(f.s)); n.p = p; n.on = true; at(n, p.x, p.y + .35 + p.k * .35, p.z, p.e.textContent, '', '#fff', 1 - p.k * p.k, 1.15); });
+    for (const [k, n] of this.tags) if (!seen.has(k)) { n.hide(); f.s.remove(n.m); this.tags.delete(k); } for (const n of this.floats) { if (!n.on) { n.hide(); n.p = null; } n.on = false; }
+    const m = document.getElementById('msg').textContent; if (m) { const L = m.length > 46 ? m.slice(0, 44).replace(/\s+\S*$/, '') + '…' : m; this.toast.show(L, .042, '#2c1a12', '#fffaf0').set(0, -.3, -1.05); } else this.toast.hide();
+  }
+  pace(real) { const p = this.fps, f = this.farm; if (real > .5) return; p.t += real; p.n++; if (p.t < 3) return; const v = this.rate = p.n / p.t; p.t = p.n = 0; if (v > 62 || p.s > 3) return; p.s++; if (p.s < 4) f.tufts.count = Math.min(f.tufts.count, [0, 2400, 1300, 600][p.s]); if (p.s === 3) this.shadow(512); if (p.s === 4) f.sun.castShadow = false; }
+}
+</script>
+<script>
 { // STEROWANIE, PRZYCISKI I ZAPIS
 const KEY = 'kurze-realizm-1',   // nazwa zapisu musi zostać, bo pod nią jest farma gracza
   $ = id => document.getElementById(id), kg = v => v.toLocaleString('pl-PL', { maximumFractionDigits: v < 100 ? 1 : 0 }) + ' kg';
@@ -1812,7 +1969,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catc
 const say = t => { $('msg').textContent = t; clearTimeout(hush); hush = setTimeout(() => $('msg').textContent = '', 2600 + t.length * 45); };
 const put = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
 function pop(x, y, z, t) { const e = document.createElement('div'); e.className = 'pop'; e.textContent = t; $('labels').append(e); pops.push({ e, x, y, z, k: 0 }); }
-const pops = [], tags = new Map();
+const pops = [], tags = new Map(); let hintAt = null;
 function ui() {
   const h = st.dark === undefined ? 5 + st.t * 16 : (21 + Math.min(.999, st.dark) * 8) % 24, k = TASKS[st.task]; $('sleep').hidden = st.live || st.dark === undefined || home;
   put('money', st.money >= 1000 ? Math.floor(st.money).toLocaleString('pl-PL') + '\u00a0zł' : zl(st.money)); $('money').classList.toggle('long', st.money >= 1e4);
@@ -1832,7 +1989,7 @@ function ui() {
 // Dymki nad gniazdem, karmidłem i sąsiadami
 function label(key, cls, html, pos, act, lift = 0) {
   let t = tags.get(key); if (!t) { t = document.createElement('button'); t.onclick = () => t.act(); $('labels').append(t); tags.set(key, t); }
-  t.act = act; t.live = true; const c = 'tag ' + cls; if (t.className !== c) t.className = c; if (t.src !== html) t.innerHTML = t.src = html;
+  t.act = act; t.live = true; t.pos = pos; const c = 'tag ' + cls; if (t.className !== c) t.className = c; if (t.src !== html) t.innerHTML = t.src = html;
   let [x, y, ok] = farm.toScreen(...pos); const w = t.offsetWidth / 2 + 6; if (ok && t.classList.contains('want') && y > -farm.h * .4 && y < farm.h ) { const q = $('task'), b = (q.offsetHeight ? q.offsetTop + q.offsetHeight : 90) + 8; y = Math.max(y, b + t.offsetHeight + lift); }   // sąsiad nigdy nie chowa się pod górnym paskiem
   if (!t.classList.contains('want')) { const q = $('task'); t.style.visibility = y - lift < q.offsetTop + q.offsetHeight + 34 && x < q.offsetLeft + q.offsetWidth + w || y - lift < 100 ? 'hidden' : ''; }   // inne dymki znikają, zamiast wystawać spod paska
   t.style.transform = `translate(${Math.max(w, Math.min(farm.w - w, x))}px,${y - lift}px) translate(-50%,-100%)`;
@@ -1845,7 +2002,7 @@ function labels(dt) {
   for (const c of st.cust) if (c.s === 'wait') { const p = farm.people.get(c.id); if (p) label('c' + c.id, 'want', `${NEIGHBOURS[c.who].name}: ${eggs(c.want)}<i><u style="width:${Math.round((1 - c.k) * 25) * 4}%"></u></i>`, [p.position.x, 2.1, p.position.z], () => did({ k: 'guest', id: c.id }), row++ * 46); }
   st.halls.forEach((h, i) => { const c = HALL_AT(i); if (!h.n) label('h' + i, 'want', 'Pusta hala: kup kury', [c.x, 4.6, c.z], () => did({ k: 'hall' })); else if (st.stop) label('h' + i, 'bad', st.stop === 'pasza' ? 'Brak paszy' : 'Pełny magazyn', [c.x, 4.6, c.z], openBuild); });
   const g = !home && st.task < 4 && st.day < 6 && !document.querySelector('dialog[open]') && [nestAll(st) && ['Dotknij gniazda', NEST.x, 1.85, NEST.z], null, ['Dotknij trawy', 0, .35, 2.4], st.trough < FEED.trough - .1 && ['Dotknij karmidła', TROUGH.x, .55, TROUGH.z]][st.task], H = $('hint');
-  H.hidden = !g; if (g) { if (H.textContent !== g[0]) H.textContent = g[0]; const [x, y] = farm.toScreen(g[1], g[2], g[3]), w = H.offsetWidth / 2 + 8; H.style.left = Math.max(w, Math.min(farm.w - w, x)) + 'px'; H.style.top = y + 'px'; }
+  H.hidden = !g; hintAt = g && g.slice(1); if (g) { if (H.textContent !== g[0]) H.textContent = g[0]; const [x, y] = farm.toScreen(g[1], g[2], g[3]), w = H.offsetWidth / 2 + 8; H.style.left = Math.max(w, Math.min(farm.w - w, x)) + 'px'; H.style.top = y + 'px'; }
   tags.forEach((t, k) => { if (!t.live) { t.remove(); tags.delete(k); } });
   for (let i = pops.length; i--;) { const p = pops[i]; p.k += dt / 1.1; if (p.k >= 1) { p.e.remove(); pops.splice(i, 1); continue; } const [x, y] = farm.toScreen(p.x, p.y, p.z); p.e.style.transform = `translate(${x}px,${y - p.k * 46}px) translate(-50%,-100%)`; p.e.style.opacity = 1 - p.k * p.k; }
 }
@@ -2046,7 +2203,7 @@ $('loadCode').onclick = async () => {
   if (!found) { found = await readCode($('codeIn').value); return found ? codeState(`Znaleziona farma: ${dateTxt(found)}, ${zl(found.money)}, kur: ${found.hens.length + hallHens(found)}. Zastąpi farmę, którą masz tutaj.`, 'Wczytaj tę farmę') : codeState('To nie jest pełny kod farmy. Skopiuj go jeszcze raz w całości, od KI1 do końca.', 'Sprawdź kod'); }
   st = farm.st = found; found = null; st.seen = Date.now(); back = null; clockPick(); farm.grains = []; farm.rolling = []; farm.bot = null; farm.bedAll = true; farm.birds.clear(); farm.build(); seen = { zoom: 1, x: 0, z: .55, el: .64, az: .32 }; save(); ui(); $('move').close(); if (home) goHome(); say('Farma przeniesiona!');
 };
-let home = false, seen = null;
+let home = false, seen = null, vr = null;
 const untouched = () => st.day === 1 && !st.stats.collected;
 function goHome() {
   save(); home = true; armed = false; document.body.classList.add('home'); farm.trip = null; seen = { ...farm.view }; $('fresh').textContent = 'Nowa gra'; $('fresh').hidden = untouched();
@@ -2054,6 +2211,8 @@ function goHome() {
   const L = st.halls.length; Object.assign(farm.view, L ? { zoom: farm.h > farm.w ? 2.3 : 2, x: 1.5, z: -5, el: .42, az: .1 } : { zoom: .85, x: 0, z: 0, el: .34, az: .1 });
 }
 function leaveHome() { home = false; document.body.classList.remove('home'); const v = farm.view, turn = Math.PI * 2; v.az = ((v.az + Math.PI) % turn + turn) % turn - Math.PI; farm.fly(seen); if (untouched()) { clockPick(); $('hello').showModal(); } }
+$('vr').onclick = async () => { try { await vr.enter(); } catch (e) { console.error(e); farm.vr = null; farm.r.xr.enabled = false; $('vr').textContent = 'Gogle nie odpowiadają. Spróbuj jeszcze raz'; } };
+$('vrModel').onclick = () => { vr.toggleModel(); $('vrModel').textContent = vr.model ? 'Wróć na podwórko' : 'Makieta farmy'; }; $('vrHand').onclick = () => { vr.main = vr.main === 'right' ? 'left' : 'right'; try { localStorage.setItem('kurze-reka', vr.main); } catch {} }; $('vrSet').onclick = () => $('toSet').click(); $('vrHelp').onclick = () => $('vrInfo').showModal(); $('vrExit').onclick = () => vr.ses.end();
 $('help').onclick = goHome; $('play').onclick = leaveHome;
 $('fresh').onclick = () => {
   if (!armed) { armed = true; $('fresh').textContent = 'Obecna farma przepadnie. Na pewno?'; return; }
@@ -2070,14 +2229,16 @@ async function start(d) {
   farm.bedAll = true; controls($('view')); setSpeed(1); clockPick(); ui(); const ro = new ResizeObserver(() => farm.resize()); ro.observe($('view'));
   let last = performance.now(), fc = 0, ft = last;
   const loop = now => {
-    requestAnimationFrame(loop);   // najpierw następna klatka, żeby żaden błąd nie zatrzymał gry
     const real = Math.max(0, (now - last) / 1000), dt = Math.min(.25, real); last = now; farm.pace(real); const run = st.live ? 1 : home || document.querySelector('dialog[open]') ? 0 : speed; if (home) farm.view.az += dt * .05;
     if (st.live) { const t = Date.now(), gap = Math.max(0, (t - st.seen) / 1000); st.seen = t; if (gap > 5) catchUp(gap); else if (gap) step(st, gap, ev, h => farm.spot(h)); showBack(); }
     else for (let i = 0; i < run; i++) step(st, dt, ev, h => farm.spot(h));
-    farm.update(dt * (run || 1), run > 0 || home); labels(dt); ui(); if (now - saveAt > 4000) { saveAt = now; save(); }
+    if (farm.vr) farm.vr.frame(dt, dt); farm.update(dt * (run || 1), run > 0 || home); labels(dt); ui(); if (now - saveAt > 4000) { saveAt = now; save(); }
   };
   addEventListener('pointerdown', () => Sound.wake(), { once: true }); farm.quality(gfx); if (!d?.playing) goHome();
-  requestAnimationFrame(loop); window.KI = { get st() { return st; }, farm };
+  farm.vrTags = (g, tag, float) => { tags.forEach((t, k) => tag(k, t.pos, t.textContent, t.className)); if (!$('hint').hidden && hintAt) tag('hint', hintAt, $('hint').textContent, 'want'); pops.forEach(float); };
+  vr = new Goggles({ farm, st: () => st, did, home: () => home, leaveHome, goHome }); navigator.xr?.isSessionSupported?.('immersive-vr').then(ok => $('vr').hidden = !ok).catch(() => {});
+  // Tę samą pętlę napędza ekran albo gogle, a błąd w jednej klatce nie zatrzymuje gry
+  farm.r.setAnimationLoop(() => { try { loop(performance.now()); } catch (e) { console.error(e); } }); window.KI = { vr, get st() { return st; }, farm };
 }
 addEventListener('visibilitychange', () => { if (document.hidden && st) save(); });
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ st, playing: !home })); hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
