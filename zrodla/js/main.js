@@ -1,0 +1,285 @@
+{ // STEROWANIE, PRZYCISKI I ZAPIS
+const KEY = 'kurze-realizm-1',   // nazwa zapisu musi zostać, bo pod nią jest farma gracza
+  $ = id => document.getElementById(id), kg = v => v.toLocaleString('pl-PL', { maximumFractionDigits: v < 100 ? 1 : 0 }) + ' kg';
+let st, farm, speed = 1, armed = false, hush, saveAt = 0;
+const loadGame = () => { try { return validSave(JSON.parse(localStorage.getItem(KEY))); } catch { return null; } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
+const say = t => { $('msg').textContent = t; clearTimeout(hush); hush = setTimeout(() => $('msg').textContent = '', 2600 + t.length * 45); };
+const put = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
+function pop(x, y, z, t) { const e = document.createElement('div'); e.className = 'pop'; e.textContent = t; $('labels').append(e); pops.push({ e, x, y, z, k: 0 }); }
+const pops = [], tags = new Map(); let hintAt = null;
+function ui() {
+  const h = st.dark === undefined ? 5 + st.t * 16 : (21 + Math.min(.999, st.dark) * 8) % 24, k = TASKS[st.task]; $('sleep').hidden = st.live || st.dark === undefined || home;
+  put('money', st.money >= 1000 ? Math.floor(st.money).toLocaleString('pl-PL') + '\u00a0zł' : zl(st.money)); $('money').classList.toggle('long', st.money >= 1e4);
+  $('debt').hidden = !st.debt; put('debt', 'Kredyt ' + zl(Math.round(st.debt))); $('look').hidden = !st.halls.length; put('look', farm && farm.view.zoom > 1.75 ? 'Podwórko' : 'Cała farma'); put('buildTxt', st.halls.length ? `Hale ${st.halls.length}/${hallMax(st)}` : 'Buduj'); put('day', `${dateTxt(st.dark > .375 ? { y0: st.y0, day: st.day + 1 } : st)}, ${String(h | 0).padStart(2, '0')}:${String((h % 1 * 6 | 0) * 10).padStart(2, '0')}`);
+  put('basketL', st.ecoB || st.stats.eco ? `W tym eko: ${st.ecoB}` : 'Jajka'); put('basket', `${stock(st)}/${CRATES[st.crates].cap}`); put('hens', `${flock(st)}/${capOf(st)}`); put('sack', kg(st.sack));
+  { const e = `${stock(st)}/${CRATES[st.crates].cap}`, full = room(st) < 1; put('cityVal', e.length > 6 ? stock(st) : e); $('cityVal').classList.toggle('full', full); put('flockVal', `${flock(st)}/${capOf(st)}`); put('feedVal', st.sack < 100 ? kg(Math.round(st.sack)) : Math.round(st.sack) + ' kg'); }
+  put('flockTxt', 'Stado'); put('cityTxt', 'Miasto'); put('incTxt', st.incLevel ? `Wylęg ${st.inc.length}/${INC[st.incLevel].slots}` : 'Inkubator');
+  $('basket').classList.toggle('long', $('basket').textContent.length > 7);
+  const fp = st.halls.length ? BULK.price : FEED.price; put('feedTxt', zl(fp)); $('buyFeed').setAttribute('aria-label', 'Kup paszę za ' + zl(fp)); $('buyFeed').disabled = st.money < fp;
+  // Pasek zbytu: pokazuje to, co najpilniejsze
+  const soon = [...st.deals].sort((a, b) => a.due - b.due).find(d => open(st, d) && !shop(d.id).pickup), T = $('townBtn');
+  const line = st.trip && st.trip.k < 0 ? `Stemplujesz jajka, zostało ${Math.ceil(st.trip.raw * st.trip.k / st.trip.k0)}` : st.trip ? 'W drodze. Zarobek po powrocie: ' + zl(st.trip.pay) : !st.ride ? 'Miasteczko: szukaj nowych kupców' : soon ? `${shop(soon.id).name}: ${eggs(shop(soon.id).n)}, ${left(soon.due)}` : st.deals.length ? 'Miasteczko: dostawy na razie zrobione' : 'Miasteczko: targ i umowy';
+  put('townTxt', line); $('townLine').hidden = !st.trip && !soon; T.classList.toggle('call', !st.trip && suggest(st).length > 0); $('incBtn').classList.toggle('call', slots(st) > 0 && space(st) > 0 && st.basket > (st.incFirst && st.staff.includes('jadzia') ? 0 : 3) && !st.staff.includes('zosia')); $('flockBtn').classList.toggle('call', (perHen(st) < RUN.perHen && !!YARDS[st.yard + 1] && st.money >= YARDS[st.yard + 1].price) || st.cocks.length + 1 > cocksNeeded(st) && !st.staff.includes('zosia')); $('buyFeed').classList.toggle('call', st.sack < eatPerDay(st) + hallHens(st) * HALL.eat && !st.autoBuy); $('townLine').classList.toggle('urgent', !st.trip && !!soon && soon.due - now(st) < .6); $('townBar').style.width = $('tripBar').style.width = (st.trip ? (st.trip.k < 0 ? 1 - st.trip.k / st.trip.k0 : st.trip.k) * 100 : 0) + '%'; $('tripLine').hidden = !st.trip;
+  const key = k ? st.task + ':' + Math.min(k.goal, k.now(st)) : 'end';
+  if ($('task').dataset.k !== key) { $('task').dataset.k = key; $('task').innerHTML = k ? `${k.text}${k.goal > 1 ? ` (${Math.min(k.goal, k.now(st))} z ${k.goal})` : ''} <b>+${zl(k.pay)}</b>` : 'Masz imperium! Możesz grać dalej, ile chcesz.'; }
+}
+// Dymki nad gniazdem, karmidłem i sąsiadami
+function label(key, cls, html, pos, act, lift = 0) {
+  let t = tags.get(key); if (!t) { t = document.createElement('button'); t.onclick = () => t.act(); $('labels').append(t); tags.set(key, t); }
+  t.act = act; t.live = true; t.pos = pos; const c = 'tag ' + cls; if (t.className !== c) t.className = c; if (t.src !== html) t.innerHTML = t.src = html;
+  let [x, y, ok] = farm.toScreen(...pos); const w = t.offsetWidth / 2 + 6; if (ok && t.classList.contains('want') && y > -farm.h * .4 && y < farm.h ) { const q = $('task'), b = (q.offsetHeight ? q.offsetTop + q.offsetHeight : 90) + 8; y = Math.max(y, b + t.offsetHeight + lift); }   // sąsiad nigdy nie chowa się pod górnym paskiem
+  if (!t.classList.contains('want')) { const q = $('task'); t.style.visibility = y - lift < q.offsetTop + q.offsetHeight + 34 && x < q.offsetLeft + q.offsetWidth + w || y - lift < 100 ? 'hidden' : ''; }   // inne dymki znikają, zamiast wystawać spod paska
+  t.style.transform = `translate(${Math.max(w, Math.min(farm.w - w, x))}px,${y - lift}px) translate(-50%,-100%)`;
+}
+function labels(dt) {
+  tags.forEach(t => t.live = false);
+  if (nestAll(st)) label('nest', '', eggs(nestAll(st)), [NEST.x, 1.25, NEST.z], () => did({ k: 'nest' }));
+  if (st.trough < .4) label('trough', 'bad', st.trough > 0 ? 'Mało paszy' : 'Głodne!', [TROUGH.x, .5, TROUGH.z], () => did({ k: 'trough' }));
+  let row = 0;
+  for (const c of st.cust) if (c.s === 'wait') { const p = farm.people.get(c.id); if (p) label('c' + c.id, 'want', `${NEIGHBOURS[c.who].name}: ${eggs(c.want)}<i><u style="width:${Math.round((1 - c.k) * 25) * 4}%"></u></i>`, [p.position.x, 2.1, p.position.z], () => did({ k: 'guest', id: c.id }), row++ * 46); }
+  st.halls.forEach((h, i) => { const c = HALL_AT(i); if (!h.n) label('h' + i, 'want', 'Pusta hala: kup kury', [c.x, 4.6, c.z], () => did({ k: 'hall' })); else if (st.stop) label('h' + i, 'bad', st.stop === 'pasza' ? 'Brak paszy' : 'Pełny magazyn', [c.x, 4.6, c.z], openBuild); });
+  const g = !home && st.task < 4 && st.day < 6 && !document.querySelector('dialog[open]') && [nestAll(st) && ['Dotknij gniazda', NEST.x, 1.85, NEST.z], null, ['Dotknij trawy', 0, .35, 2.4], st.trough < FEED.trough - .1 && ['Dotknij karmidła', TROUGH.x, .55, TROUGH.z]][st.task], H = $('hint');
+  H.hidden = !g; hintAt = g && g.slice(1); if (g) { if (H.textContent !== g[0]) H.textContent = g[0]; const [x, y] = farm.toScreen(g[1], g[2], g[3]), w = H.offsetWidth / 2 + 8; H.style.left = Math.max(w, Math.min(farm.w - w, x)) + 'px'; H.style.top = y + 'px'; }
+  tags.forEach((t, k) => { if (!t.live) { t.remove(); tags.delete(k); } });
+  for (let i = pops.length; i--;) { const p = pops[i]; p.k += dt / 1.1; if (p.k >= 1) { p.e.remove(); pops.splice(i, 1); continue; } const [x, y] = farm.toScreen(p.x, p.y, p.z); p.e.style.transform = `translate(${x}px,${y - p.k * 46}px) translate(-50%,-100%)`; p.e.style.opacity = 1 - p.k * p.k; }
+}
+// Jedna funkcja na wszystkie czynności. W goglach wywołają ją ręce.
+function did(hit) {
+  const b4 = stock(st), m4 = st.money; act(hit);
+  if (st.money > m4) Sound.play('coin'); else if (stock(st) > b4) Sound.play('egg'); else if (hit.k === 'grain' || hit.k === 'trough') Sound.play('grain'); else if (hit.k === 'bird') Sound.play(hit.b.h.age !== undefined && !isTeen(hit.b.h) ? 'peep' : hit.b.h.id ? 'cluck' : 'crow');
+}
+function act(hit) {
+  if (hit.k === 'nest') { const n = takeNest(st); if (n) pop(NEST.x, 1, NEST.z, '+' + n); else say(nestAll(st) ? 'Nie ma już miejsca na jajka. Sprzedaj je w miasteczku albo dokup skrzynki.' : 'Gniazda są puste.'); }
+  if (hit.k === 'egg') { const e = st.grass[hit.i]; if (takeGrass(st, hit.i)) pop(e.x, .3, e.z, '+1'); else say('Nie ma już miejsca na jajka. Sprzedaj je albo dokup skrzynki.'); }
+  if (hit.k === 'trough') { const n = fillTrough(st); if (n) pop(TROUGH.x, .5, TROUGH.z, '+' + kg(n)); else say(st.sack < .05 ? 'Worek jest pusty. Kup paszę.' : 'Karmidło jest pełne.'); }
+  if (hit.k === 'bird') { const b = hit.b; b.hop = 1; const near = [...farm.birds.values()].filter(o => o.h.mood !== undefined && !o.h.pet && o.bed !== 'in' && Math.hypot(o.x - b.x, o.z - b.z) < 1.6); if (near.length > 1) { for (const o of near) if (petHen(o.h)) { o.hop = 1; pop(o.x, .6, o.z, 'Koo!'); } const left = st.hens.filter(h => !h.pet).length; say(`Pogłaskane kury: ${near.length}. ${left ? `Zostało jeszcze: ${left}.` : 'Dziś już wszystkie!'} Zadowolenie stada: ${Math.round(flockMood(st))}%.`); save(); ui(); return; } if (!b.h.id) say('Kogut Gustaw pilnuje podwórka.'); else { if (b.h.age !== undefined) { say(isTeen(b.h) ? `Podlotek: rośnie ${b.h.cock ? 'kogut' : 'kura'}. Dorośnie za ${days(CHICK.adult - b.h.age)}.` : `Pisklę. Za ${days(CHICK.teen - b.h.age)} będzie widać, czy to kura.`); return; } if (b.h.mood === undefined) { say(`Kogut ${b.h.name}. Sprzedasz go w okienku Stado.`); return; } const up = petHen(b.h); if (up) pop(b.x, .6, b.z, 'Koo!'); say(`${b.h.name}, ${BREEDS[b.h.b].name.toLowerCase()}: zadowolenie ${Math.round(b.h.mood)}%.`); } }
+  if (hit.k === 'hall') { tab = 'halls'; openBuild(); return; }
+  if (hit.k === 'sorter') { tab = 'brand'; openBuild(); return; }
+  if (hit.k === 'ride') { openTown(); return; }
+  if (hit.k === 'inc') { panels(); $('hatch').showModal(); return; }
+  if (hit.k === 'guest') { const r = sellTo(st, hit.id); if (r?.n) { pop(GATE.x, 1.3, YARD.z1, '+' + zl(r.pay)); if (!r.c.want) say(NEIGHBOURS[r.c.who].name + (st.sat > .55 ? ': dziękuję, ale mamy już tyle jajek, że zapłacę mniej.' : ': dziękuję, do zobaczenia!')); } else if (r) say('Koszyk jest pusty. Najpierw zbierz jajka.'); }
+  if (hit.k === 'grain') { if (st.dark !== undefined) say('Kury śpią w kurniku. Ziarno rzuć rano.'); else if (throwGrain(st)) farm.throwAt(hit.x, hit.z); else say('Worek jest pusty. Kup paszę.'); }
+  save(); ui();
+}
+function ev(n, d) {
+  const s = { hatch: 'peep', back: 'coin', pickup: 'coin', driver: 'motor', task: 'win', day: 'crow', stop: 'no', late: 'no', sold: 'coin' }[n]; if (s) Sound.play(s); if (n === 'lay' && Math.random() < .35 && farm.view.zoom < 1.75) Sound.play('cluck');
+  if (n === 'task' && d.end) win();
+  if (n === 'lay') { const b = farm.birds.get(d.id); if (b) b.hop = 1; }
+  if (n === 'dusk') say('Zapada noc. Kury idą spać do kurnika.');
+  if (n === 'hungry') say('Karmidło jest puste! Głodne kury przestaną się nieść.');
+  if (n === 'hatch') { pop(HATCHERY.x, 1.1, HATCHERY.z, 'Pi pi!'); say('Wykluło się pisklę!'); }
+  if (n === 'dud') say('Z jednego jajka nic się nie wykluło.');
+  if (n === 'grown') say(d.cock ? `Dorósł kogut ${d.h.name}. Możesz go sprzedać.` : `Dorosła kura ${d.h.name}. Zacznie się nieść.`);
+  if (n === 'sold') pop(GATE.x, 1.3, YARD.z1, '+' + zl(d.pay));
+  if (n === 'grain') farm.throwAt(d.x, d.z);
+  if (n === 'driver') say(`Pan Rysiek wiezie ${eggs(d.eggs)}.`);
+  if (n === 'belt') farm.roll(d); if (n === 'bot' && farm.view.zoom < 1.75) Sound.play('peep');
+  if (n === 'stop') say(d === 'pasza' ? 'Hale stoją: skończyła się pasza.' : 'Hale stoją: nie ma miejsca na jajka.');
+  if (n === 'pickup') say(`${d.s.name} odebrała ${eggs(d.s.n)}: +${zl(d.pay)}.`);
+  if (n === 'back') { pop(-1.6, 1.4, 5.3, '+' + zl(d.pay)); say(`Powrót z miasteczka: ${eggs(d.eggs)}, ${zl(d.pay)}.`); }
+  if (n === 'late') say(`${d.name}: dostawa nie dotarła. Tracisz trochę zaufania.`);
+  if (n === 'lost') say(`${d.name} rozwiązuje umowę. Za kilka dni można spróbować znowu.`);
+  if (n === 'gift') say('Sąsiad podrzucił 5 kg paszy na dobry początek.');
+  if (n === 'task') say(`Zadanie wykonane: +${zl(d.pay)}.`);
+  if (n === 'day') { const e = $('night'); e.children[0].textContent = dateTxt(st) + (dateOf(st).d === 1 && dateOf(st).m % 3 === 2 ? '. ' + SEASONS[seasonOf(st)] : ''); e.children[1].textContent = `Wczoraj: ${eggs(d.laid)}\nZarobek: ${zl(d.earned)}${d.instal ? `\nRata kredytu: ${zl(d.instal)}` : ''}${d.wages ? `\nWypłaty: ${zl(d.wages)}` : ''}${d.tight ? '\nZa ciasno na jajka eko, potrzeba 4 m² na kurę' : ''}${d.unpaid ? '\nNie starczyło na wszystkie wypłaty' : ''}`; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 1500); farm.grains = []; save(); }
+}
+// Palce i mysz: dotknięcie działa, przeciąganie obraca, dwa palce przybliżają i przesuwają
+function controls(cv) {
+  const P = new Map(); let moved = 0, two = null, pan = false; const v = () => farm.view;
+  const slide = (dx, dy) => { const k = .011 * v().zoom, c = Math.cos(v().az), s = Math.sin(v().az); const far = st.halls.length; v().x = clamp(v().x - (dx * c + dy * s) * k, far > 3 ? -20 : st.sorter ? -14 : far ? -7 : -3, Math.max(far ? 14 : 3, YARD.r) + (st.halls.some(h => h.eco) ? 30 : 0)); v().z = clamp(v().z - (dy * c - dx * s) * k, far ? -6 - Math.min(4.5, far) * 9 : -3.5, 4.5); };
+  cv.addEventListener('pointerdown', e => { farm.trip = null; try { cv.setPointerCapture(e.pointerId); } catch {} P.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (P.size === 1) { moved = 0; pan = e.button === 2; } else moved = 99; two = null; });
+  cv.addEventListener('pointermove', e => {
+    const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (P.size === 1) { moved += Math.hypot(dx, dy); if (moved > 9) { if (pan) slide(dx, dy); else { v().az -= dx * .006; v().el = clamp(v().el + dy * .005, .28, 1.35); } } }
+    else if (P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (two) v().zoom = clamp(v().zoom * two / d, .32, st.halls.length ? st.halls.length > 3 ? 5.5 : 4.2 : 1.7 + st.yard * .5); two = d; slide(dx / 2, dy / 2); }
+  });
+  const up = e => { const p = P.get(e.pointerId); P.delete(e.pointerId); two = null; if (!p || e.type === 'pointercancel' || moved > 9 || P.size || pan) return;
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, hit = farm.pick(x, y); if (hit) return did(hit); const g = farm.ground(x, y); if (g) did({ k: 'grain', x: g.x, z: g.z }); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', e => e.preventDefault());
+  cv.addEventListener('wheel', e => { e.preventDefault(); v().zoom = clamp(v().zoom * Math.exp(e.deltaY * .001), .32, st.halls.length ? st.halls.length > 3 ? 5.5 : 4.2 : 1.7 + st.yard * .5); }, { passive: false });
+}
+function setSpeed(s) { speed = s; document.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.s === s)); }
+document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => setSpeed(+b.dataset.s));
+function win() {
+  st.won = st.day; $('winTxt').textContent = `${st.brand.name ? `Markę „${st.brand.name}” zna cały kraj. ` : ''}Zaczynałeś od pięciu kur i koguta Gustawa, a skończyłeś na sześciu halach.`;
+  $('winStats').innerHTML = [['Dni na farmie', st.day], ['Kury', st.hens.length + hallHens(st)], ['Sprzedane jajka', st.stats.sold], ['Wyklute pisklęta', st.stats.hatched]].map(([a, b]) => `<div><b>${b.toLocaleString('pl-PL')}</b>${a}</div>`).join(''); $('win').showModal();
+}
+// Okienka: inkubator i stado
+const days = v => { const n = Math.max(1, Math.ceil(v)); return n === 1 ? '1 dzień' : n + ' dni'; };
+// Ile prawdziwych minut zostało przy prędkości 1x
+const realTime = d => { const q = Math.max(1, Math.ceil(d * fullSec(st))); return q >= 3600 ? `${q / 3600 | 0}h ${String(q % 3600 / 60 | 0).padStart(2, '0')}m` : st.live ? Math.ceil(q / 60) + ' min' : `${q / 60 | 0}:${String(q % 60).padStart(2, '0')}`; };
+const clockOf = t => { const h = 5 + t * 16; return `${String(h | 0).padStart(2, '0')}:${String((h % 1 * 6 | 0) * 10).padStart(2, '0')}`; };
+const whenClock = d => { const t = st.t + d, n = Math.floor(t); return (n === 0 ? 'dziś' : n === 1 ? 'jutro' : 'pojutrze') + ' około ' + clockOf(t - n); };
+function panels() {
+  const lv = INC[st.incLevel], next = INC[st.incLevel + 1], fit = Math.min(st.basket, slots(st), space(st)), fitE = Math.min(st.ecoB, slots(st), space(st)), ch = Math.round(hatchChance(st) * 100);
+  $('hatchInfo').innerHTML = !st.incLevel ? `Zamiast sprzedawać jajko, możesz wykluć z niego kurę. Trwa to ${days(HATCH.days)}, a potem pisklę rośnie jeszcze ${days(CHICK.adult)}.` : `Szansa wylęgu: <b>${ch}%</b>. Więcej wykluwa się kogutów niż kurek.${st.cocks.length + 1 < cocksNeeded(st) ? ` <b class="bad">Masz ${st.hens.length} kur, przyda się ${cocksNeeded(st)}. kogut.</b>` : ''}`;
+  $('nestgrid').innerHTML = Array.from({ length: lv.slots }, (_, i) => { const e = st.inc[i]; return `<div class="${e ? 'full' : ''}"><i></i>${e ? `<div class="prog"><u style="width:${Math.round(e.k * 100)}%"></u></div>` : ''}<span>${e ? realTime((1 - e.k) * HATCH.days) : 'wolne'}</span></div>`; }).join('');
+  { const k = Math.max(0, ...st.inc.map(e => e.k)); $('hatchNext').hidden = !st.inc.length; $('hatchNext').textContent = st.inc.length ? `Najbliższe pisklę: ${whenClock((1 - k) * HATCH.days)}. ${st.live ? 'Pod jajkiem widzisz prawdziwy czas.' : 'Czas pod jajkiem to minuty przy zwykłej prędkości gry.'}` : ''; }
+  $('put1').hidden = $('putAll').hidden = !st.incLevel; $('put1').disabled = fit < 1; $('putAll').disabled = fit < 2; $('put1').textContent = 'Włóż 1 jajko'; $('putEco').hidden = !st.incLevel || !(st.ecoB || st.stats.eco); $('putEco').disabled = fitE < 1; $('putEco').textContent = fitE ? `Włóż eko: ${eggs(fitE)}` : 'Brak jajek eko'; $('putAll').textContent = fit > 1 ? `Włóż ${eggs(fit)}` : 'Włóż wszystkie';
+  $('firstBox').hidden = !st.incLevel; $('first').innerHTML = [[1, 'Inkubator'], [0, 'Sąsiedzi']].map(([v, t]) => `<button data-v="${v}" aria-pressed="${+st.incFirst === v}">${t}</button>`).join('');
+  $('firstNote').textContent = st.incFirst ? 'Pani Jadzia zostawia w koszyku tyle jajek, ile jest wolnych miejsc w inkubatorze, i sprzedaje dopiero resztę. Wyjątek: gdy nie starcza na jutrzejszą pensję i worek paszy.' : 'Pani Jadzia sprzedaje sąsiadom wszystko, co zbierze.';
+  $('hatchNote').textContent = !st.incLevel ? '' : stock(st) < 1 ? 'Koszyk jest pusty. Zbierz jajka z gniazd.' : slots(st) < 1 ? 'Wszystkie miejsca zajęte.' : space(st) < 1 ? 'W kurniku brakuje miejsca na nowe pisklęta. Powiększ go albo sprzedaj koguty.' : `W zapasie: ${eggs(st.basket)}${st.ecoB ? ` i ${st.ecoB} eko` : ''}. Pisklę dziedziczy rasę po Twoich kurach.`;
+  $('buyInc').hidden = !next; if (next) { $('buyInc').textContent = `${st.incLevel ? 'Większy inkubator' : 'Kup inkubator'} (${next.slots} miejsc): ${zl(next.price)}`; $('buyInc').disabled = st.money < next.price; }
+  const young = st.chicks.filter(c => !isTeen(c)).length, teens = st.chicks.length - young, free = Math.max(0, space(st)), nc = COOPS[st.coop + 1];
+  $('flockInfo').innerHTML = [['Kury', st.hens.length], ['Koguty', st.cocks.length + 1], ['Podlotki', teens], ['Pisklęta', young]].map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join('');
+  $('spaceInfo').textContent = `Zajęte miejsca: ${flock(st)} z ${capOf(st)}${st.inc.length ? `, a ${st.inc.length} czeka na pisklęta z inkubatora` : ''}. Gustaw ma swoje własne.`;
+  const m2 = perHen(st), ny = YARDS[st.yard + 1], num = v => v.toLocaleString('pl-PL', { maximumFractionDigits: 1 }), low = m2 < RUN.perHen;
+  { const m = Math.round(flockMood(st)), a = layPerDay(st); $('moodInfo').innerHTML = `<b class="${m < 50 ? 'bad' : m < 80 ? '' : 'good'}">${m}%</b><span>Przy takim zadowoleniu stado zniesie około ${a.toFixed(1).replace('.', ',')} jajka dziennie. ${m < 80 ? 'Rzuć ziarno na trawę i pogłaszcz kury: od 80% niektóre znoszą po dwa jajka.' : 'Niektóre kury znoszą teraz po dwa jajka.'}</span>`; $('moodBar').style.width = m + '%'; $('moodBar').style.background = m < 50 ? '' : m < 80 ? 'var(--yolk)' : '#2f7a43'; }
+  $('runInfo').innerHTML = `<b class="${low ? 'bad' : 'good'}">${num(Math.floor(m2 * 10) / 10)} m² na kurę</b><span>Wybieg ma ${YARDS[st.yard].area} m². ${low ? `Do 4 m² brakuje ${Math.ceil((st.hens.length + st.cocks.length) * RUN.perHen - YARDS[st.yard].area)} m². W ciasnocie kury są mniej zadowolone, a rasy eko znoszą zwykłe jajka.` : 'Kury mają dość miejsca, więc jajka eko są naprawdę eko.'}</span>`;
+  $('runBar').style.width = Math.min(100, m2 / RUN.perHen * 100) + '%'; $('runBar').style.background = low ? '' : '#2f7a43';
+  $('buyYard').hidden = !ny; if (ny) { $('buyYard').textContent = `Dokup łąkę, razem ${ny.area} m²: ${zl(ny.price)}`; $('buyYard').disabled = st.money < ny.price; }
+  $('breeds').innerHTML = Object.entries(BREEDS).map(([k, b]) => `<div class="deal"><b>${b.name}: ${st.hens.filter(h => h.b === k).length}</b><p>${b.note[0].toUpperCase() + b.note.slice(1)}</p><button data-hen="${k}" ${free && st.money >= b.price ? '' : 'disabled'}>${free ? zl(b.price) : 'Brak miejsca'}</button></div>`).join('');
+  $('cockInfo').textContent = st.cocks.length ? `Gustaw zostaje zawsze. Przy ${st.hens.length} kurach najlepszy wylęg daje ${cocksNeeded(st)} ${cocksNeeded(st) === 1 ? 'kogut' : cocksNeeded(st) < 5 ? 'koguty' : 'kogutów'} razem z nim.` : 'Masz tylko Gustawa. Koguty na sprzedaż pojawią się z inkubatora.';
+  $('sellCock').textContent = 'Sprzedaj koguta: ' + zl(cockPrice(st)); $('sellCock').disabled = !st.cocks.length;
+  $('buyCoop').hidden = !nc; if (nc) { $('buyCoop').textContent = `Większy kurnik (${nc.cap} miejsc): ${zl(nc.price)}`; $('buyCoop').disabled = st.money < nc.price; }
+}
+// Okienko miasteczka
+const left = due => { const h = (due - now(st)) * 24; return h < 24 ? `zostało ${Math.max(1, Math.round(h))} godz.` : `zostało ${days(due - now(st) - .3)}`; };
+let take = new Set(), market = false;
+function openTown() { take = new Set(suggest(st)); market = !st.deals.length; town(); $('town').showModal(); }
+const codeEgg = eco => `<svg class="cegg" viewBox="0 0 64 50" role="img" aria-label="Kod ${codeOf(st, eco)}"><path fill="${eco ? '#c98a5b' : '#f3cfa6'}" stroke="#2c1a12" stroke-width="2" d="M3 26C3 12 18 3 34 3s27 10 27 22-11 22-27 22S3 39 3 26z"/><g fill="#b3201c" font-family="monospace" font-weight="700" text-anchor="middle"><text x="33" y="23" font-size="12">${codeOf(st, eco).slice(0, 4)}</text><text x="33" y="35" font-size="10">${st.farmNo}</text></g></svg>`;
+function town() {
+  for (const id of take) { const d = st.deals.find(d => d.id === id); if (!d || !open(st, d)) take.delete(id); }
+  const ride = RIDES[st.ride], nr = RIDES[st.ride + 1], ncr = CRATES[st.crates + 1], l = load(st, [...take], market), q = quoteMarket(st, l.mn, l.me);
+  $('nbInfo').innerHTML = st.sat > .55 ? `<b class="bad">Sąsiedzi przejedli się jajkami</b> i płacą ${zl(eggPrice(st))} za sztukę.` : st.sat > .2 ? `Sąsiedzi mają jajek coraz więcej, płacą ${zl(eggPrice(st))} za sztukę.` : `Sąsiedzi chętnie kupują po ${zl(eggPrice(st))}, ale tylko po kilka sztuk.`;
+  $('deals').innerHTML = SHOPS.filter(s => (!s.fame || st.sorter) && (!s.eco || st.stats.eco || st.deals.some(d => d.id === s.id))).map(s => {
+    const d = st.deals.find(d => d.id === s.id), terms = `${eggs(s.n)}${s.eco ? ' eko' : ''} co ${days(s.every)}, po ${zl(dealPrice(st, s))}`;
+    if (d && s.pickup) return `<div class="deal"><b>${s.name}</b><span class="hearts" aria-label="Zaufanie ${d.trust} z ${TRUST}">${'<i></i>'.repeat(d.trust)}${'<i class="no"></i>'.repeat(TRUST - d.trust)}</span><p class="wide">${terms}<br>Odbierają sami, gdy masz tyle w magazynie. ${open(st, d) ? left(d.due)[0].toUpperCase() + left(d.due).slice(1) : 'Następny odbiór za ' + days(d.from - now(st))}.</p></div>`;
+    if (d) { const ok = open(st, d), on = take.has(s.id), can = on || s.n <= (s.eco ? l.leftE : l.left); return `<div class="deal"><b>${s.name}</b><span class="hearts" aria-label="Zaufanie ${d.trust} z ${TRUST}">${'<i></i>'.repeat(d.trust)}${'<i class="no"></i>'.repeat(TRUST - d.trust)}</span><p>${terms}<br>${ok ? left(d.due) : `następna dostawa za ${days(d.from - now(st))}`}</p><button data-take="${s.id}" aria-pressed="${on}" ${ok && can && !st.trip ? '' : 'disabled'}>${on ? 'Zabieram' : !ok ? 'Dostarczone' : can ? 'Zabierz' : 'Za mało jajek'}</button></div>`; }
+    const wait = st.pause[s.id] > now(st); return `<div class="deal ${canSign(st, s) ? '' : 'locked'}"><b>${s.name}</b><p>${terms}${!st.ride ? '' : wait ? '<br>Obrażeni jeszcze ' + days(st.pause[s.id] - now(st)) : st.stats.deliveries < s.need ? `<br>Odezwą się po ${s.need} dostawach (masz ${st.stats.deliveries})` : s.print && !st.printer ? '<br>Chcą równych kodów z drukarki (Buduj, zakładka Kurnik)' : st.fame < (s.fame || 0) ? `<br>Chcą marki znanej w ${s.fame}% (masz ${Math.floor(st.fame)}%)` : ''}</p>${canSign(st, s) ? `<button data-sign="${s.id}">Podpisz umowę</button>` : ''}</div>`;
+  }).join('') + `<div class="deal"><b>Targ</b><p>Dziś ${zl(Math.round(MARKET.price * mult(st) * st.rate * 100) / 100)} za sztukę. ${st.stats.eco ? `Eko po ${zl(Math.round(MARKET.price * mult(st) * st.rate * ECO.market * 100) / 100)}. ` : ''}Im więcej naraz, tym taniej.</p><button id="mk" data-market="1" aria-pressed="${market}" ${st.ride && !st.trip ? '' : 'disabled'}>${market ? 'Reszta na targ' : 'Zabierz resztę'}</button></div>`;
+  const total = l.n + l.market, pay = [...take].reduce((a, id) => a + shop(id).n * dealPrice(st, shop(id)), 0) + q.pay;
+  $('go').disabled = !st.ride || !!st.trip || !total; $('go').textContent = !st.ride ? 'Najpierw kup rower' : st.trip ? 'Jesteś w drodze' : total ? `W drogę: ${eggs(total)} za ${zl(pay)}` : stock(st) ? 'Wybierz, dokąd jedziesz' : 'Nie masz jajek';
+  $('rideInfo').textContent = ride ? `${ride.name}: zabiera do ${ride.cap} jajek. W zapasie masz ${stock(st)} z ${CRATES[st.crates].cap}${st.ecoB ? `, w tym ${st.ecoB} eko` : ''}.` : 'Do miasteczka trzeba czymś dojechać. Na początek wystarczy rower z przyczepką na 40 jajek.';
+  $('buyRide').hidden = !nr; if (nr) { $('buyRide').innerHTML = `${nr.name}<br>${nr.cap} jajek: ${zl(nr.price)}`; $('buyRide').disabled = !!st.trip || st.money < nr.price; }
+  $('stampInfo').innerHTML = codeEgg() + (st.printer ? '<p>Drukarka nabija kod na każde jajko, więc jedziesz od razu.</p>' : `<p>Do miasteczka jadą tylko jajka z kodem. ${rawEggs(st) ? `Bez kodu masz ${eggs(rawEggs(st))}: ostemplujesz je ręcznie przed wyjazdem.` : 'Wszystkie w zapasie mają już kod.'} Sąsiedzi kupują bez kodu.</p>`);
+  $('go').hidden = !st.ride; $('barter').hidden = !!st.ride; $('barter').disabled = st.basket < BARTER; $('barter').textContent = `Zamień ${BARTER} jajek na rower`;
+  $('buyCrates').hidden = !ncr; if (ncr) { $('buyCrates').innerHTML = `${ncr.name}<br>${ncr.cap} jajek: ${zl(ncr.price)}`; $('buyCrates').disabled = st.money < ncr.price; }
+}
+$('townBtn').onclick = $('townLine').onclick = openTown;
+$('deals').onclick = e => { const d = e.target.dataset; if (d.take) take.has(d.take) ? take.delete(d.take) : take.add(d.take); else if (d.market) market = !market; else if (d.sign) { if (sign(st, d.sign)) { say(`Umowa podpisana: ${shop(d.sign).name}.`); if (!shop(d.sign).pickup && load(st, [...take, d.sign], false).ok) take.add(d.sign); save(); ui(); } } else return; town(); };
+$('go').onclick = () => { if (depart(st, [...take], market)) { $('town').close(); Sound.play('motor'); say(st.trip.raw ? `Najpierw kody: stemplujesz ${eggs(st.trip.raw)}.` : `Jedziesz do miasteczka: ${eggs(st.trip.eggs)}.`); save(); ui(); } };
+$('buyRide').onclick = () => { if (buyRide(st)) { say(`${RIDES[st.ride].name} czeka przy furtce.`); save(); ui(); town(); } }; $('barter').onclick = () => { if (barterRide(st)) { say('Sąsiad wziął jajka, a Ty masz rower!'); save(); ui(); town(); } }; $('buyCrates').onclick = () => { if (buyCrates(st)) { say(`Zmieścisz teraz ${CRATES[st.crates].cap} jajek.`); save(); ui(); town(); } };
+// Okienko rozbudowy
+let tab = 'line';
+function build() {
+  const row = (t, d, b) => `<div class="deal"><b>${t}</b><p>${d}</p>${b}</div>`, btn = (k, t, ok) => `<button data-b="${k}" ${ok ? '' : 'disabled'}>${t}</button>`, have = '<span class="have">Masz</span>', H = hallHens(st), L = st.halls.length;
+  document.querySelectorAll('[data-tab]').forEach(b => { const on = b.dataset.tab === tab; b.setAttribute('aria-pressed', on); $('tab-' + b.dataset.tab).hidden = !on; });
+  $('lineList').innerHTML = row('Gniazda z taśmą', 'Podłoga gniazd ma spadek, więc jajko samo zjeżdża na taśmę i jedzie do skrzynek.', st.belt ? have : btn('belt', zl(BELT.price), st.money >= BELT.price)) + row('Drukarka kodów', `${st.belt ? '' : 'Najpierw kup taśmę. '}Nabija kod na każde jajko, więc nie stemplujesz ręcznie przed wyjazdem.`, st.printer ? have : btn('printer', zl(PRINTER.price), st.belt && st.money >= PRINTER.price)) + row('Robot zbieracz', 'Jeździ po trawie, omija kury i zbiera zgubione jajka. Nocą się ładuje.', st.robot ? have : btn('robot', zl(ROBOT.price), st.money >= ROBOT.price)) + row('Stół pakujący', `Prześwietla jajka i zamyka je po 10 w kartoniki. Miasteczko płaci o ${Math.round(PACKER.bonus * 100)}% więcej.${st.printer || st.packer ? '' : ' Najpierw kup drukarkę.'}`, st.packer ? have : btn('packer', zl(PACKER.price), st.printer && st.money >= PACKER.price)) + `<div class="deal codes"><b>Twój kod na jajku</b>${codeEgg()}<p>${{ 0: '', 1: '<b>1</b> to wolny wybieg: kury mają po 4 m² i więcej.', 2: '<b>2</b> to chów ściółkowy, bo kury mają mniej niż 4 m² wybiegu. Dokup łąkę, a będzie 1.' }[codeOf(st)[0]]} ${st.stats.eco ? 'Jajka eko mają na początku <b>0</b>. ' : ''}<b>PL</b> to Polska, a dalej jest numer Twojej farmy.</p></div>` + row('Automatyczne karmidło', 'Samo dosypuje paszę z worka.', st.autoFeed ? have : btn('auto', zl(AUTOFEED.price), st.money >= AUTOFEED.price));
+  $('hallList').innerHTML = st.halls.map((h, i) => row(`Hala ${i + 1}${h.eco ? ' eko' : ''}: ${h.n} z ${hallCap(h)} kur`, h.n ? `Około ${eggs(Math.round(h.n * hallLay(st)))} dziennie, ${kg(h.n * HALL.eat)} paszy${h.eco ? `. Wybieg ${RUN.hall} m²` : ''}` : 'Stoi pusta', h.n >= hallCap(h) ? '<span class="have">Pełna</span>' : [20, HALL.cap].map(q => { const n = Math.min(q, hallCap(h) - h.n, q === 20 ? 20 : Math.max(1, Math.floor(st.money / HALL.hen))); return n === 20 && q !== 20 ? '' : btn(`hen${i}-${n}`, `+${n} kur: ${zl(n * HALL.hen)}`, st.money >= n * HALL.hen); }).join('')) + (h.eco ? '' : `<button class="eco" data-b="eco${i}" ${st.money >= ECO.hallPrice ? '' : 'disabled'}>Przestaw halę ${i + 1} na eko: ${zl(ECO.hallPrice)}<small>${ECO.hallCap} kur zamiast ${HALL.cap} i łąka ${RUN.hall} m² w cenie. Jajka warte dwa razy tyle</small></button>`)).join('') +
+    (L < hallMax(st) ? row(L ? 'Kolejna hala' : 'Pierwsza hala', `Miejsce na ${HALL.cap} kur, taśma i silos w cenie. Kury kupujesz hurtem po ${zl(HALL.hen)}.`, btn('hall', zl(hallPrice(st)), st.money >= hallPrice(st))) : st.sorter ? '' : `<p>Więcej hal postawisz po zbudowaniu sortowni (zakładka Marka).</p>`) + (L ? row('Wspólna taśma', `Zabiera jajka ze wszystkich hal i wiezie nad drogą prosto do sortowni. Mniej się tłucze, więc hale dają o ${Math.round(LINK.more * 100)}% więcej.${st.sorter ? '' : ' Najpierw zbuduj sortownię (zakładka Marka).'}`, st.link ? have : btn('link', zl(LINK.price), st.sorter && st.money >= LINK.price)) : '') + (L ? row('Stała dostawa paszy', `Gdy pasza się kończy, sama zamawia ${BULK.kg} kg za ${zl(BULK.price)}.`, `<button data-b="buy" aria-pressed="${st.autoBuy}">${st.autoBuy ? 'Włączona' : 'Włącz'}</button>`) : '');
+  $('sorter').innerHTML = row('Sortownia', st.sorter ? `Miasteczko płaci Ci teraz o ${Math.round((mult(st) - 1) * 100)}% więcej niż na początku.` : `Pakuje jajka w kartony z Twoim logo. Miasteczko płaci o ${SORTER.bonus * 100}% więcej, a hal może być sześć.${st.halls.length < SORTER.halls ? ` Najpierw postaw ${SORTER.halls} hale.` : ''}`, st.sorter ? have : btn('sorter', zl(SORTER.price), st.halls.length >= SORTER.halls && st.money >= SORTER.price));
+  $('brandBox').hidden = !st.sorter; $('swatches').innerHTML = BRAND_COLORS.map((c, i) => `<button data-col="${i}" aria-pressed="${st.brand.color === i}" aria-label="Kolor ${i + 1}" style="background:#${c.toString(16).padStart(6, '0')}"></button>`).join('');
+  $('fameTxt').textContent = st.brand.name ? `Rozpoznawalność: ${Math.floor(st.fame)}%. Im wyższa, tym lepsze ceny i więksi klienci. Powoli spada, więc przypominaj o sobie.` : 'Najpierw nazwij markę, potem możesz ją reklamować.'; $('fameBar').style.width = st.fame + '%';
+  $('ads').innerHTML = ADS.map((a, i) => row(a.name, `+${a.gain}% rozpoznawalności`, btn('ad' + i, zl(a.price), st.brand.name && st.fame < 100 && st.money >= a.price))).join('');
+  $('crew').innerHTML = STAFF.map(w => { const on = st.staff.includes(w.id); return row(w.name, `${w.job}. ${zl(wageOf(st, w))} dziennie${on && !st.paid.includes(w.id) ? '<br><b class="bad">Dziś nie pracuje, brakło na wypłatę</b>' : ''}`, `<button data-b="${on ? 'fire' : 'hire'}-${w.id}">${on ? 'Zwolnij' : 'Zatrudnij'}</button>`); }).join('');
+  $('wages').textContent = st.staff.length ? `Pensje rosną razem z farmą. Wypłaty co rano: ${zl(st.staff.reduce((a, id) => a + wageOf(st, STAFF.find(w => w.id === id)), 0))}.` : 'Pracownicy robią za Ciebie codzienne rzeczy, a Ty zajmujesz się rozwojem. Wypłata schodzi co rano.';
+  $('loanInfo').textContent = st.debt ? `Do spłaty: ${zl(Math.round(st.debt))}. Rata ${zl(st.instal)} schodzi co rano. Gdy zabraknie pieniędzy, dług trochę urośnie, ale farmy nikt nie zabierze.` : st.stats.deliveries < LOAN.need ? `Bank rozmawia z tymi, którzy mają co najmniej ${LOAN.need} dostaw. Masz ${st.stats.deliveries}.` : `Oddajesz ${Math.round(LOAN.cost * 100)}% więcej w ${LOAN.days} dziennych ratach.`;
+  $('loans').innerHTML = st.debt ? btn('pay', st.money >= st.debt ? 'Spłać całość' : `Wpłać ${zl(Math.floor(st.money / 2))}`, st.money >= 2) : LOANS.filter(s => s < 9999 || st.sorter).map(s => btn('loan' + s, `${zl(s)}<small>rata ${zl(Math.ceil(Math.round(s * (1 + LOAN.cost)) / LOAN.days))}</small>`, canLoan(st))).join('');
+}
+const openBuild = () => { $('brandName').value = st.brand.name; build(); if (!$('build').open) $('build').showModal(); }, wide = () => st.halls.length > 3 ? { zoom: farm.h > farm.w ? 4.3 : 4, x: -4.5, z: -15, el: .8, az: .2 } : ({ zoom: farm.h > farm.w ? 2.15 + st.halls.length * .35 : 2.5 + st.halls.length * .5, x: 2.2, z: -3.5 - st.halls.length * 3.6, el: .72, az: .3 });
+$('buildBtn').onclick = openBuild;
+$('build').onclick = e => {
+  if (e.target.dataset.col) { st.brand.color = +e.target.dataset.col; save(); build(); return; }
+  if (e.target.dataset.tab) { tab = e.target.dataset.tab; build(); return; }
+  const k = e.target.closest('[data-b]')?.dataset.b; if (!k) return; let t;
+  if (k === 'belt') t = buyBelt(st) && 'Taśma działa. Popatrz, jak jadą jajka!'; if (k === 'printer') t = buyPrinter(st) && 'Drukarka działa. Podejdź bliżej, a zobaczysz kod na jajkach.'; if (k === 'robot') t = buyRobot(st) && 'Robot wyjeżdża na trawę!'; if (k === 'packer') t = buyPacker(st) && 'Stół stoi za płotem. Jajka jadą teraz w kartonikach.'; if (k === 'link' && buyLink(st)) { $('build').close(); farm.fly({ zoom: farm.h > farm.w ? 2.6 : 1.9, x: -5, z: -9, el: .6, az: -.5 }); t = 'Wspólna taśma ruszyła. Popatrz, jak jajka jadą nad drogą!'; } if (k === 'auto') t = buyAutoFeed(st) && 'Karmidło napełnia się samo.'; if (k === 'buy') { st.autoBuy = !st.autoBuy; t = st.autoBuy ? 'Pasza będzie zamawiana sama.' : 'Paszę kupujesz znowu ręcznie.'; }
+  if (k === 'sorter' && buySorter(st)) { $('build').close(); farm.fly({ zoom: 1.7, x: -8.5, z: 0, el: .5, az: -.3 }); t = 'Sortownia stoi! Teraz nazwij swoją markę.'; tab = 'brand'; }
+  if (k.startsWith('ad') && advertise(st, ADS[+k.slice(2)])) t = `Reklama działa: znają Cię w ${Math.floor(st.fame)}%.`;
+  if (k === 'hall' && buyHall(st)) { $('build').close(); farm.fly(wide()); t = 'Hala stoi! Teraz kup do niej kury.'; }
+  if (k.startsWith('eco') && ecoHall(st, +k.slice(3))) t = `Hala ${+k.slice(3) + 1} dostała łąkę i znosi teraz jajka eko.`;
+  if (k.startsWith('hire-')) { const w = STAFF.find(w => w.id === k.slice(5)); if (hire(st, w.id)) t = `${w.name} zaczyna pracę.`; } if (k.startsWith('fire-')) { fire(st, k.slice(5)); t = 'Pracownik odchodzi.'; }
+  if (k.startsWith('hen')) { const [i, n] = k.slice(3).split('-').map(Number), g = fillHall(st, i, n); t = g && `Do hali ${i + 1} trafiło ${g} kur.`; }
+  if (k.startsWith('loan')) t = takeLoan(st, +k.slice(4)) && 'Pieniądze są na koncie. Pierwsza rata jutro rano.'; if (k === 'pay') { payLoan(st, st.money >= st.debt ? st.debt : Math.floor(st.money / 2)); t = st.debt ? `Zostało do spłaty ${zl(Math.round(st.debt))}.` : 'Kredyt spłacony!'; }
+  if (t) { Sound.play(['belt', 'printer', 'robot', 'packer', 'link', 'hall', 'sorter', 'auto'].includes(k) ? 'build' : 'coin'); say(t); save(); ui(); build(); }
+};
+$('brandForm').onsubmit = e => { e.preventDefault(); const n = $('brandName').value.trim().slice(0, 18); if (!n) return; st.brand.name = n; $('brandName').blur(); say(`Od dziś sprzedajesz pod marką „${n}”.`); Sound.play('win'); save(); ui(); build(); };
+$('look').onclick = () => farm.fly(farm.view.zoom > 1.75 ? { zoom: 1 + st.yard * .3, x: st.yard * 1.6, z: .55, el: .64, az: .32 } : wide());
+const deal = (id, f) => { $(id).onclick = () => { const t = f(); if (t) { say(t); save(); ui(); panels(); } }; };
+$('incBtn').onclick = () => { panels(); $('hatch').showModal(); }; $('flockBtn').onclick = () => { panels(); $('stado').showModal(); };
+deal('put1', () => putEggs(st, 1) && 'Jajko w inkubatorze. Pisklę za ' + days(HATCH.days) + '.'); deal('putEco', () => { const n = putEggs(st, 99, true); return n && `W inkubatorze: ${eggs(n)} eko.`; }); deal('putAll', () => { const n = putEggs(st, 99); return n && `W inkubatorze: ${eggs(n)}. Pisklęta za ${days(HATCH.days)}.`; });
+$('first').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.incFirst = b.dataset.v === '1'; save(); ui(); panels(); }; deal('buyInc', () => buyInc(st) && 'Inkubator stoi przy płocie. Włóż do niego jajka.'); $('buyYard').onclick = () => { if (buyYard(st)) { $('stado').close(); farm.fly({ zoom: 1 + st.yard * .32, x: st.yard * 3, z: .3, el: .62, az: .2 }); Sound.play('build'); say(`Wybieg ma teraz ${YARDS[st.yard].area} m².`); save(); ui(); } }; deal('buyCoop', () => buyCoop(st) && `Kurnik powiększony: ${capOf(st)} miejsc.`);
+deal('sellCock', () => { const p = sellCock(st); return p && `Kogut sprzedany za ${zl(p)}.`; });
+$('breeds').onclick = e => { const k = e.target.dataset.hen, h = k && buyHen(st, k); if (h) { say(`Nowa kura: ${h.name}, ${BREEDS[k].name.toLowerCase()}.`); save(); ui(); panels(); } };
+document.querySelectorAll('.shut').forEach(b => b.onclick = () => b.closest('dialog').close());
+$('buyFeed').onclick = () => { if (st.halls.length) { if (buyBulk(st)) { say(`Kupione hurtem: ${BULK.kg} kg paszy.`); save(); ui(); } } else if (buyFeed(st)) { say(`Kupione: ${FEED.bag} kg paszy.`); save(); ui(); } };
+// Menu główne i ustawienia
+const mark = (id, opts, cur) => { $(id).innerHTML = opts.map(([v, n]) => `<button data-v="${v}" aria-pressed="${v === cur}">${n}</button>`).join(''); };
+let gfx = 'high'; try { gfx = localStorage.getItem('kurze-grafika') || 'high'; } catch {}
+const settings = () => { mark('snd', [[1, 'Włączony'], [0, 'Wyłączony']], +Sound.on); mark('len', DAY_CHOICES, st.dayLen || DAY); clockPick(); mark('lang', LANGS, lang); mark('gfx', [['high', 'Ładna'], ['low', 'Oszczędna']], gfx); };
+const CLOCKS = [[1, 'Na żywo'], [0, 'Szybki']], clockNote = () => st.live ? `Miesiąc na farmie trwa prawdziwą dobę, więc dzień to około ${Math.round(daySec(st) / 60)} minut. Farma żyje też wtedy, gdy gra jest zamknięta.` : 'Dzień trwa minuty, możesz go zatrzymać i przyspieszyć. Gdy zamkniesz grę albo otworzysz okienko, czas stoi.';
+function clockPick() { for (const id of ['clock1', 'clock2']) { mark(id, CLOCKS, +st.live); $(id + 'T').textContent = clockNote(); } $('lenBox').hidden = st.live; document.body.classList.toggle('live', st.live); if (st.live) setSpeed(1); }
+$('clock1').onclick = $('clock2').onclick = e => { const v = e.target.dataset.v; if (!v) return; st.live = v === '1'; st.seen = Date.now(); clockPick(); save(); ui(); };
+// Powrót po przerwie
+let back = null;
+const span = s => { const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60); return h ? h + ' godz.' + (m ? ' ' + m + ' min' : '') : Math.max(1, m) + ' min'; };
+function showBack() {
+  if (home || document.querySelector('dialog[open]')) return; if (st.news) { st.news = false; back = null; $('backT').textContent = 'Farma na żywo'; $('backI').textContent = `Od teraz miesiąc na farmie trwa prawdziwą dobę i farma żyje także bez Ciebie. Masz ${dateTxt(st)}. Tempo zmienisz w Ustawieniach.`; $('backS').innerHTML = ''; $('backW').textContent = ''; return $('back').showModal(); }
+  if (!back) return; const r = back; back = null; $('backT').textContent = 'Witaj z powrotem!'; $('backI').textContent = `Nie było Cię ${span(r.sec)}. Na farmie jest ${dateTxt(st)}.`;
+  $('backS').innerHTML = [['Zniesione jajka', r.laid], ['Wyklute pisklęta', r.hatched], ['Dorosłe', r.grown], ['Zarobek', zl(Math.round(r.money))]].map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join('');
+  $('backW').textContent = r.hungry ? 'Skończyła się pasza! Kury czekają na Ciebie i na razie się nie niosą.' : nestAll(st) >= AWAY.nest ? 'Gniazda są pełne. Zbierz jajka, żeby kury mogły dalej się nieść.' : ''; $('back').showModal();
+}
+$('sleep').onclick = () => { if (st.dark !== undefined) st.dark = 1; };
+function catchUp(sec) { const r = whileAway(st, sec, h => farm.spot(h)); farm.grains = []; farm.bedAll = true; if (sec >= 300 || back) { if (back) for (const k of ['sec', 'laid', 'hatched', 'grown', 'money', 'day', 'sold']) r[k] += back[k]; back = r; } save(); }
+$('snd').onclick = e => { const v = e.target.dataset.v; if (v && +v !== +Sound.on) Sound.toggle(); settings(); };
+$('len').onclick = e => { const v = +e.target.dataset.v; if (v) { st.dayLen = v; save(); settings(); } };
+const LANGS = [['pl', 'Polski'], ['en', 'English']], lang = window.LANG || 'pl', setLang = v => { if (v === lang) return; save(); try { localStorage.setItem('kurze-jezyk', v); } catch {} location.reload(); };
+$('lang').onclick = e => setLang(e.target.dataset.v || lang); $('langBtn').textContent = lang === 'pl' ? 'English' : 'Polski'; $('langBtn').onclick = () => setLang(lang === 'pl' ? 'en' : 'pl');
+$('gfx').onclick = e => { const v = e.target.dataset.v; if (v) { gfx = v; try { localStorage.setItem('kurze-grafika', v); } catch {} farm.quality(v); settings(); } };
+$('toSet').onclick = () => { settings(); $('settings').showModal(); }; $('toHelp').onclick = () => $('menu').showModal();
+// Przenoszenie farmy kodem: zapis spakowany do zwykłego tekstu
+const squeeze = async (bytes, S) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(S)).arrayBuffer());
+async function farmCode() { let s = ''; for (const b of await squeeze(new TextEncoder().encode(JSON.stringify(st)), new CompressionStream('gzip'))) s += String.fromCharCode(b); return 'KI1' + btoa(s); }
+async function readCode(t) {
+  t = t.replace(/\s+/g, ''); if (!t.startsWith('KI1')) return null;
+  try { const raw = Uint8Array.from(atob(t.slice(3)), c => c.charCodeAt(0)), txt = new TextDecoder().decode(await squeeze(raw, new DecompressionStream('gzip'))); return validSave(JSON.parse(txt, (k, v) => typeof v === 'string' ? v.replace(/[<>&"'`]/g, '') : v)); } catch { return null; }
+}
+let found = null; const codeState = (m, b) => { $('codeMsg').textContent = m; $('loadCode').textContent = b; };
+$('toMove').onclick = async () => { save(); found = null; $('codeIn').value = ''; codeState('', 'Sprawdź kod'); $('copyCode').textContent = 'Skopiuj kod'; $('settings').close(); $('move').showModal(); $('codeOut').value = await farmCode(); };
+$('copyCode').onclick = async () => { const o = $('codeOut'); o.focus(); o.select(); let ok = false; try { await navigator.clipboard.writeText(o.value); ok = true; } catch { try { ok = document.execCommand('copy'); } catch {} } $('copyCode').textContent = ok ? 'Skopiowane' : 'Zaznaczone: przytrzymaj i wybierz Kopiuj'; };
+$('codeIn').oninput = () => { found = null; codeState('', 'Sprawdź kod'); };
+$('loadCode').onclick = async () => {
+  if (!found) { found = await readCode($('codeIn').value); return found ? codeState(`Znaleziona farma: ${dateTxt(found)}, ${zl(found.money)}, kur: ${found.hens.length + hallHens(found)}. Zastąpi farmę, którą masz tutaj.`, 'Wczytaj tę farmę') : codeState('To nie jest pełny kod farmy. Skopiuj go jeszcze raz w całości, od KI1 do końca.', 'Sprawdź kod'); }
+  st = farm.st = found; found = null; st.seen = Date.now(); back = null; clockPick(); farm.grains = []; farm.rolling = []; farm.bot = null; farm.bedAll = true; farm.birds.clear(); farm.build(); seen = { zoom: 1, x: 0, z: .55, el: .64, az: .32 }; save(); ui(); $('move').close(); if (home) goHome(); say('Farma przeniesiona!');
+};
+let home = false, seen = null, vr = null;
+const untouched = () => st.day === 1 && !st.stats.collected;
+function goHome() {
+  save(); home = true; armed = false; document.body.classList.add('home'); farm.trip = null; seen = { ...farm.view }; $('fresh').textContent = 'Nowa gra'; $('fresh').hidden = untouched();
+  put('playTxt', untouched() ? 'Zaczynamy' : 'Graj dalej'); put('playSub', untouched() ? 'Pięć kur, kogut i kawałek trawy' : `${dateTxt(st)}, ${Math.floor(st.money).toLocaleString('pl-PL')} zł, ${(st.hens.length + hallHens(st)).toLocaleString('pl-PL')} kur`);
+  const L = st.halls.length; Object.assign(farm.view, L ? { zoom: farm.h > farm.w ? 2.3 : 2, x: 1.5, z: -5, el: .42, az: .1 } : { zoom: .85, x: 0, z: 0, el: .34, az: .1 });
+}
+function leaveHome() { home = false; document.body.classList.remove('home'); const v = farm.view, turn = Math.PI * 2; v.az = ((v.az + Math.PI) % turn + turn) % turn - Math.PI; farm.fly(seen); if (untouched()) { clockPick(); $('hello').showModal(); } }
+$('vr').onclick = async () => { try { await vr.enter(); } catch (e) { console.error(e); farm.vr = null; farm.r.xr.enabled = false; $('vr').textContent = 'Gogle nie odpowiadają. Spróbuj jeszcze raz'; } };
+$('vrModel').onclick = () => { vr.toggleModel(); $('vrModel').textContent = vr.model ? 'Wróć na podwórko' : 'Makieta farmy'; }; $('vrHand').onclick = () => { vr.main = vr.main === 'right' ? 'left' : 'right'; try { localStorage.setItem('kurze-reka', vr.main); } catch {} }; $('vrSet').onclick = () => $('toSet').click(); $('vrHelp').onclick = () => $('vrInfo').showModal(); $('vrExit').onclick = () => vr.ses.end();
+$('help').onclick = goHome; $('play').onclick = leaveHome;
+$('fresh').onclick = () => {
+  if (!armed) { armed = true; $('fresh').textContent = 'Obecna farma przepadnie. Na pewno?'; return; }
+  const len = st.dayLen, live = st.live; st = farm.st = newGame(); st.live = live; if (len) st.dayLen = len; back = null; clockPick(); farm.grains = []; farm.rolling = []; for (const id of [...farm.birds.keys()]) if (id) farm.birds.delete(id);
+  seen = { zoom: 1, x: 0, z: .55, el: .64, az: .32 }; save(); ui(); leaveHome();
+};
+// Każde okienko: krzyżyk i zamykanie dotknięciem obok
+document.querySelectorAll('dialog').forEach(d => { const h = d.querySelector('h2'), x = document.createElement('button'), top = document.createElement('div'); top.className = 'top'; x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', 'Zamknij'); x.onclick = () => d.close(); h.before(top); top.append(h, x); d.addEventListener('pointerdown', e => { const r = d.getBoundingClientRect(); if (e.target === d && (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right)) { e.preventDefault(); d.close(); } }); });
+async function start(d) {
+  try { await loadReal(); } catch (e) { console.error(e); }
+  document.getElementById('wait')?.remove();
+  st = validSave(d?.st) || loadGame() || newGame();
+  try { farm = new Farm($('view'), st); } catch (e) { console.error(e); $('task').textContent = 'Ta przeglądarka nie obsługuje grafiki 3D. Otwórz grę w Chrome.'; return; }
+  farm.bedAll = true; controls($('view')); setSpeed(1); clockPick(); ui(); const ro = new ResizeObserver(() => farm.resize()); ro.observe($('view'));
+  let last = performance.now(), fc = 0, ft = last;
+  const loop = now => {
+    const real = Math.max(0, (now - last) / 1000), dt = Math.min(.25, real); last = now; farm.pace(real); const run = st.live ? 1 : home || document.querySelector('dialog[open]') ? 0 : speed; if (home) farm.view.az += dt * .05;
+    if (st.live) { const t = Date.now(), gap = Math.max(0, (t - st.seen) / 1000); st.seen = t; if (gap > 5) catchUp(gap); else if (gap) step(st, gap, ev, h => farm.spot(h)); showBack(); }
+    else for (let i = 0; i < run; i++) step(st, dt, ev, h => farm.spot(h));
+    if (farm.vr) farm.vr.frame(dt, dt); farm.update(dt * (run || 1), run > 0 || home); labels(dt); ui(); if (now - saveAt > 4000) { saveAt = now; save(); }
+  };
+  addEventListener('pointerdown', () => Sound.wake(), { once: true }); farm.quality(gfx); if (!d?.playing) goHome();
+  farm.vrTags = (g, tag, float) => { tags.forEach((t, k) => tag(k, t.pos, t.textContent, t.className)); if (!$('hint').hidden && hintAt) tag('hint', hintAt, $('hint').textContent, 'want'); pops.forEach(float); };
+  vr = new Goggles({ farm, st: () => st, did, home: () => home, leaveHome, goHome }); navigator.xr?.isSessionSupported?.('immersive-vr').then(ok => $('vr').hidden = !ok).catch(() => {});
+  // Tę samą pętlę napędza ekran albo gogle, a błąd w jednej klatce nie zatrzymuje gry
+  farm.r.setAnimationLoop(() => { try { loop(performance.now()); } catch (e) { console.error(e); } }); window.KI = { vr, get st() { return st; }, farm };
+}
+addEventListener('visibilitychange', () => { if (document.hidden && st) save(); });
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({ st, playing: !home })); hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}

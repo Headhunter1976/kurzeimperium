@@ -1,0 +1,5 @@
+Modele ptaków: mint.gg (Farm Hen, White Hen, Black Australorp, Red Rooster), licencja CC0 1.0. Szkielet i ruch pochodzą z Farm Hen.
+Ludzie i auto: mint.gg (Man in Casual Clothes, Woman in Casual Clothes, Farmer in Overalls, Female Farmer Character, Farm Pickup Truck), licencja CC0 1.0. Szkielety i ruch: własne, wagi z Blendera.
+Pisklęta: model własny (narzedzia/piskle.py) według arkusza autora gry z Gemini.
+Tekstury trawy, drewna, dachówki i ziemi: obraz autora gry z Gemini.
+Three.js 0.159: licencja MIT (lib/THREE-LICENSE.txt).
