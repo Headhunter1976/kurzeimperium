@@ -96,3 +96,7 @@ body.vr footer{position:fixed;left:12px;top:418px;bottom:auto;width:416px;transf
 body.vr dialog[open]{position:fixed;inset:auto;left:0;top:0;margin:0;width:440px;max-width:none;max-height:640px;transform:none;animation:none;transition:none;border-radius:20px}
 body.vr dialog .top{position:sticky;top:-20px;z-index:2;background:var(--card);margin:-20px -20px 0;padding:16px 20px 8px}
 #homeBtns #langBtn{min-height:40px;font-size:15px;justify-self:center;padding:4px 22px;background:#fffaf0d9;box-shadow:none}
+
+.tag.vip{background:#2f7a43;color:#fff}.tag.gold{background:#ffb71f;box-shadow:0 0 0 3px #fff6,0 3px 0 #2c1a1240}
+nav .guide{box-shadow:inset 0 0 0 3px var(--yolk)}nav .guide svg{animation:guide .6s ease-in-out infinite alternate}@keyframes guide{to{transform:translateY(-3px) scale(1.12)}}
+@media(prefers-reduced-motion:reduce){nav .guide svg{animation:none}}

@@ -109,6 +109,10 @@ body.vr footer{position:fixed;left:12px;top:418px;bottom:auto;width:416px;transf
 body.vr dialog[open]{position:fixed;inset:auto;left:0;top:0;margin:0;width:440px;max-width:none;max-height:640px;transform:none;animation:none;transition:none;border-radius:20px}
 body.vr dialog .top{position:sticky;top:-20px;z-index:2;background:var(--card);margin:-20px -20px 0;padding:16px 20px 8px}
 #homeBtns #langBtn{min-height:40px;font-size:15px;justify-self:center;padding:4px 22px;background:#fffaf0d9;box-shadow:none}
+
+.tag.vip{background:#2f7a43;color:#fff}.tag.gold{background:#ffb71f;box-shadow:0 0 0 3px #fff6,0 3px 0 #2c1a1240}
+nav .guide{box-shadow:inset 0 0 0 3px var(--yolk)}nav .guide svg{animation:guide .6s ease-in-out infinite alternate}@keyframes guide{to{transform:translateY(-3px) scale(1.12)}}
+@media(prefers-reduced-motion:reduce){nav .guide svg{animation:none}}
 </style>
 </head>
 <body>
@@ -147,7 +151,7 @@ body.vr dialog .top{position:sticky;top:-20px;z-index:2;background:var(--card);m
 <dialog id="town"><h2>Miasteczko</h2><h3>Transport i miejsce na jajka</h3><p id="rideInfo"></p><div class="two"><button id="buyRide"></button><button id="buyCrates"></button></div><button id="barter"></button><div id="stampInfo"></div><h3>Kupcy</h3><p id="nbInfo"></p><div id="deals"></div><div class="foot"><button id="go" class="go"></button><button class="shut">Wróć na podwórko</button></div></dialog>
 <dialog id="build"><h2>Rozbudowa</h2><div id="tabs" role="group" aria-label="Działy"><button data-tab="line">Kurnik</button><button data-tab="halls">Hale</button><button data-tab="people">Ludzie</button><button data-tab="brand">Marka</button><button data-tab="bank">Bank</button></div><div id="tab-line"><div id="lineList"></div></div><div id="tab-halls"><div id="hallList"></div></div><div id="tab-people"><p id="wages"></p><div id="crew"></div></div><div id="tab-brand"><div id="sorter"></div><div id="brandBox"><form id="brandForm"><label for="brandName">Nazwa Twojej marki</label><input id="brandName" maxlength="18" autocomplete="off" placeholder="np. Jajka od Gustawa"><button class="go">Zapisz</button></form><div id="swatches" role="group" aria-label="Kolor marki"></div><p id="fameTxt"></p><div class="bar"><u id="fameBar"></u></div><div id="ads"></div></div></div><div id="tab-bank"><p id="loanInfo"></p><div id="loans"></div></div><div class="foot"><button class="shut go">Wróć na farmę</button></div></dialog>
 <dialog id="back"><h2 id="backT">Witaj z powrotem!</h2><p id="backI"></p><div id="backS" class="stats2"></div><p id="backW" class="bad"></p><button class="shut go">Na podwórko</button></dialog>
-<dialog id="hello"><h2>Kurze Imperium</h2><p>Masz pięć kur, koguta Gustawa i kawałek trawy. Zbieraj jajka, sprzedawaj je sąsiadom i powoli rozkręcaj farmę: od inkubatora, przez miasteczko i hale, aż po własną markę.</p><p>Zadania u góry i żółte strzałki pokażą Ci, od czego zacząć.</p><h3>Jak ma płynąć czas?</h3><div class="pick" id="clock2" role="group" aria-label="Czas"></div><p id="clock2T"></p><button class="shut go">Zaczynamy</button></dialog>
+<dialog id="hello"><h2>Kurze Imperium</h2><p>Masz pięć kur, koguta Gustawa i kawałek trawy. Zrób z tego kurze imperium!</p><p>Zadania u góry i żółte strzałki pokażą Ci, od czego zacząć.</p><h3>Jak ma płynąć czas?</h3><div class="pick" id="clock2" role="group" aria-label="Czas"></div><p id="clock2T"></p><button class="shut go">Zaczynamy</button></dialog>
 <dialog id="win"><h2>Masz imperium!</h2><p id="winTxt"></p><div id="winStats"></div><p>Farma jest Twoja, możesz grać dalej.</p><button class="shut go">Gram dalej</button></dialog>
 <dialog id="menu"><h2>Jak grać</h2>
 <ul><li><b>Czas:</b> na żywo miesiąc na farmie trwa prawdziwą dobę, a kury żyją też przy zamkniętej grze. Zostaw im pełny worek, sąsiad dosypie. Bez paszy tylko przestaną się nieść. Od 21:00 do 5:00 jest noc: kury śpią w kurniku, a ekipa idzie do domu. Terminy dostaw wtedy stoją. W Ustawieniach możesz wybrać czas szybki.</li><li><b>Jajka:</b> dotknij gniazda przy kurniku. Niektóre kury znoszą jajka w trawie, więc się rozglądaj.</li><li><b>Sąsiedzi:</b> przychodzą do stolika przy furtce. Dotknij ich, żeby sprzedać jajka.</li><li><b>Karmidło:</b> dotknij, żeby dosypać paszy z worka.</li><li><b>Trawa:</b> dotknij, żeby rzucić garść ziarna. Koryto tylko syci, a ziarno i głaskanie podnoszą zadowolenie. Dotknięcie kury głaszcze też wszystkie obok, więc najpierw zwab je ziarnem. Każda liczy się raz dziennie. Zadowolone kury niosą więcej, od 80% czasem po dwa jajka. Liczy się zadowolenie na koniec dnia.</li><li><b>Inkubator:</b> włóż jajka zamiast je sprzedawać. Pisklę wykluwa się po 2 dniach i rośnie 3 dni.</li><li><b>Koguty:</b> nadmiar sprzedaj w okienku Stado. Jeden kogut wystarcza na 10 kur.</li><li><b>Miasteczko:</b> gdy sąsiedzi mają dość, kup rower, podpisz umowy ze sklepami i woź jajka na czas. Resztę sprzedasz na targu.</li><li><b>Rozbudowa:</b> taśma, hale i kredyt w banku. Jajka z hal same trafiają do magazynu, Ty pilnujesz paszy, miejsca i zbytu.</li><li><b>Rasy i jajka eko:</b> zielononóżki i maransy znoszą ciemniejsze jajka eko, warte dwa razy tyle. Pisklę dziedziczy rasę.</li><li><b>Wybieg:</b> każda kura potrzebuje 4 m². W ciasnocie jest mniej zadowolona i nie znosi jajek eko. Łąkę dokupisz w okienku Stado.</li><li><b>Pracownicy:</b> zbierają, karmią, pilnują inkubatora i wożą. Płacisz im co rano.</li><li><b>Marka:</b> po zbudowaniu sortowni nadajesz jajkom własną nazwę. Reklama podnosi ceny i otwiera największych klientów.</li><li><b>Widok:</b> jeden palec obraca, dwa palce przybliżają i przesuwają.</li></ul>
@@ -156,7 +160,7 @@ body.vr dialog .top{position:sticky;top:-20px;z-index:2;background:var(--card);m
 <script>
 window.LANG = (() => { try { const l = localStorage.getItem('kurze-jezyk'); if (l) return l; if (localStorage.getItem('kurze-realizm-1')) return 'pl'; } catch {} return /^pl/i.test(navigator.language || 'pl') ? 'pl' : 'en'; })();
 const runLang = n => { const s = document.createElement('script'); s.textContent = document.getElementById(LANG + '-' + n).textContent; document.body.append(s); };
-if (LANG === 'en') { const T = {"Podwórko z kurami. Przeciągnij, żeby obrócić widok.": "A yard with hens. Drag to rotate the view.", "Wczytuję farmę…": "Loading your farm…", "0 zł": "$0", "Szybkość czasu": "Game speed", "Pauza": "Pause", "Zwykła szybkość": "Normal speed", "Trzy razy szybciej": "Three times faster", "Menu": "Menu", "Prześpij noc": "Skip the night", "Makieta farmy": "Tabletop farm", "Zamień ręce": "Swap hands", "Ustawienia": "Settings", "Sterowanie": "Controls", "Wyjdź z gogli": "Exit VR", "Jajka": "Eggs", "Stado": "Flock", "Pasza": "Feed", "Kurze": "Hen", "Imperium": "Empire", "Wejdź w gogle": "Enter VR", "Nowa gra": "New game", "Jak grać": "How to play", "Dźwięk": "Sound", "Czas": "Time", "Długość dnia": "Day length", "Język": "Language", "Grafika": "Graphics", "Jeśli obraz się tnie albo telefon się grzeje, wybierz oszczędną.": "If the picture stutters or your phone gets hot, choose Light.", "Przenieś farmę": "Transfer farm", "Zapis jest osobny na każdym urządzeniu i pod każdym adresem. Kodem przeniesiesz farmę dalej.": "Each device and web address has its own save. Use a code to move your farm.", "Gotowe": "Done", "Sterowanie w goglach": "VR controls", "Jajko, gniazdo, kura:": "Egg, nest, hen:", "dotknij dłonią albo wskaż promieniem i naciśnij spust.": "touch with your hand, or point and pull the trigger.", "Ziarno:": "Grain:", "wskaż trawę i naciśnij spust.": "point at the grass and pull the trigger.", "Tablet:": "Tablet:", "wskaż przycisk i naciśnij spust. Listę przewiniesz prawą gałką albo przeciągając.": "point at a button and pull the trigger. Scroll with the right stick or by dragging.", "Chodzenie:": "Moving:", "lewa gałka. Prawa w bok obraca, prawa do przodu przenosi tam, gdzie wskazujesz.": "left stick. Right stick sideways turns you, right stick forward jumps to where you point.", "A:": "A:", "makieta całej farmy.": "tabletop view of the whole farm.", "B:": "B:", "zamyka okienko.": "closes the window.", "X:": "X:", "chowa tablet.": "hides the tablet.", "Bez kontrolerów:": "Without controllers:", "złącz kciuk z palcem wskazującym, żeby nacisnąć.": "pinch your thumb and index finger to press.", "Jasne": "Got it", "1. Tutaj, na starej": "1. Here, on the old one", "Skopiuj kod i wyślij go sobie, na przykład w wiadomości.": "Copy the code and send it to yourself, for example in a message.", "Kod Twojej farmy": "Your farm code", "Skopiuj kod": "Copy code", "2. Na nowym urządzeniu": "2. On the new device", "Otwórz to samo okienko i wklej kod.": "Open this same window and paste the code.", "Wklej kod farmy": "Paste farm code", "KI1…": "KI1…", "Sprawdź kod": "Check code", "Inkubator": "Incubator", "Kto pierwszy dostaje jajka?": "Who gets the eggs first?", "Kto pierwszy dostaje jajka": "Who gets the eggs first", "Wróć na podwórko": "Back to the yard", "Zadowolenie": "Happiness", "Wybieg": "Meadow", "Dokup kury": "Buy hens", "Koguty": "Roosters", "Miasteczko": "Town", "Transport i miejsce na jajka": "Transport and egg storage", "Kupcy": "Buyers", "Rozbudowa": "Build", "Działy": "Sections", "Kurnik": "Coop", "Hale": "Barns", "Ludzie": "People", "Marka": "Brand", "Bank": "Bank", "Nazwa Twojej marki": "Your brand name", "np. Jajka od Gustawa": "e.g. Gustav's Eggs", "Zapisz": "Save", "Kolor marki": "Brand colour", "Wróć na farmę": "Back to the farm", "Witaj z powrotem!": "Welcome back!", "Na podwórko": "To the yard", "Kurze Imperium": "Hen Empire", "Masz pięć kur, koguta Gustawa i kawałek trawy. Zbieraj jajka, sprzedawaj je sąsiadom i powoli rozkręcaj farmę: od inkubatora, przez miasteczko i hale, aż po własną markę.": "You have five hens, Gustav the rooster and a patch of grass. Collect eggs, sell them to your neighbours and slowly grow the farm: from an incubator, through the town and big barns, to your own brand.", "Zadania u góry i żółte strzałki pokażą Ci, od czego zacząć.": "The tasks at the top and the yellow arrows show you where to start.", "Jak ma płynąć czas?": "How should time pass?", "Zaczynamy": "Let's start", "Masz imperium!": "You have an empire!", "Farma jest Twoja, możesz grać dalej.": "The farm is yours, and you can keep playing.", "Gram dalej": "Keep playing", "Czas:": "Time:", "na żywo miesiąc na farmie trwa prawdziwą dobę, a kury żyją też przy zamkniętej grze. Zostaw im pełny worek, sąsiad dosypie. Bez paszy tylko przestaną się nieść. Od 21:00 do 5:00 jest noc: kury śpią w kurniku, a ekipa idzie do domu. Terminy dostaw wtedy stoją. W Ustawieniach możesz wybrać czas szybki.": "in live mode a month on the farm takes one real day, and the hens live on while the game is closed. Leave them a full sack and a neighbour will top up the feeder. Without feed they only stop laying. From 21:00 to 5:00 it's night: the hens sleep in the coop, the crew goes home and delivery deadlines pause. You can choose fast time in Settings.", "Jajka:": "Eggs:", "dotknij gniazda przy kurniku. Niektóre kury znoszą jajka w trawie, więc się rozglądaj.": "tap the nest by the coop. Some hens lay in the grass, so look around.", "Sąsiedzi:": "Neighbours:", "przychodzą do stolika przy furtce. Dotknij ich, żeby sprzedać jajka.": "they come to the table by the gate. Tap them to sell eggs.", "Karmidło:": "Feeder:", "dotknij, żeby dosypać paszy z worka.": "tap to refill it from the sack.", "Trawa:": "Grass:", "dotknij, żeby rzucić garść ziarna. Koryto tylko syci, a ziarno i głaskanie podnoszą zadowolenie. Dotknięcie kury głaszcze też wszystkie obok, więc najpierw zwab je ziarnem. Każda liczy się raz dziennie. Zadowolone kury niosą więcej, od 80% czasem po dwa jajka. Liczy się zadowolenie na koniec dnia.": "tap to scatter a handful of grain. The feeder only fills them up, while grain and petting make them happier. Tapping one hen pets all those nearby, so lure them with grain first. Each hen counts once a day. Happy hens lay more, and from 80% sometimes two eggs. What counts is happiness at the end of the day.", "Inkubator:": "Incubator:", "włóż jajka zamiast je sprzedawać. Pisklę wykluwa się po 2 dniach i rośnie 3 dni.": "put eggs in instead of selling them. A chick hatches after 2 days and grows for 3.", "Koguty:": "Roosters:", "nadmiar sprzedaj w okienku Stado. Jeden kogut wystarcza na 10 kur.": "sell the extra ones in the Flock window. One rooster is enough for 10 hens.", "Miasteczko:": "Town:", "gdy sąsiedzi mają dość, kup rower, podpisz umowy ze sklepami i woź jajka na czas. Resztę sprzedasz na targu.": "when the neighbours have had enough, buy a bike, sign contracts with shops and deliver on time. Sell the rest at the market.", "Rozbudowa:": "Build:", "taśma, hale i kredyt w banku. Jajka z hal same trafiają do magazynu, Ty pilnujesz paszy, miejsca i zbytu.": "a conveyor, barns and a bank loan. Barn eggs go to storage by themselves, while you watch feed, space and sales.", "Rasy i jajka eko:": "Breeds and organic eggs:", "zielononóżki i maransy znoszą ciemniejsze jajka eko, warte dwa razy tyle. Pisklę dziedziczy rasę.": "Greenlegs and Marans lay darker organic eggs worth twice as much. Chicks inherit the breed.", "Wybieg:": "Meadow:", "każda kura potrzebuje 4 m². W ciasnocie jest mniej zadowolona i nie znosi jajek eko. Łąkę dokupisz w okienku Stado.": "each hen needs 4 m². Crowded hens are less happy and don't lay organic eggs. Buy more meadow in the Flock window.", "Pracownicy:": "Workers:", "zbierają, karmią, pilnują inkubatora i wożą. Płacisz im co rano.": "they collect, feed, watch the incubator and deliver. You pay them every morning.", "Marka:": "Brand:", "po zbudowaniu sortowni nadajesz jajkom własną nazwę. Reklama podnosi ceny i otwiera największych klientów.": "once you build the sorting plant, you give your eggs a name. Advertising raises prices and unlocks the biggest clients.", "Widok:": "View:", "jeden palec obraca, dwa palce przybliżają i przesuwają.": "one finger rotates, two fingers zoom and move.", "Gra zapisuje się sama, a po zamknięciu czas stoi.": "The game saves itself, and time stops when you close it.", "Rozumiem": "Got it"}, W = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); document.documentElement.lang = 'en'; document.title = 'Hen Empire';
+if (LANG === 'en') { const T = {"Podwórko z kurami. Przeciągnij, żeby obrócić widok.": "A yard with hens. Drag to rotate the view.", "Wczytuję farmę…": "Loading your farm…", "0 zł": "$0", "Szybkość czasu": "Game speed", "Pauza": "Pause", "Zwykła szybkość": "Normal speed", "Trzy razy szybciej": "Three times faster", "Menu": "Menu", "Prześpij noc": "Skip the night", "Makieta farmy": "Tabletop farm", "Zamień ręce": "Swap hands", "Ustawienia": "Settings", "Sterowanie": "Controls", "Wyjdź z gogli": "Exit VR", "Jajka": "Eggs", "Stado": "Flock", "Pasza": "Feed", "Kurze": "Hen", "Imperium": "Empire", "Wejdź w gogle": "Enter VR", "Nowa gra": "New game", "Jak grać": "How to play", "Dźwięk": "Sound", "Czas": "Time", "Długość dnia": "Day length", "Język": "Language", "Grafika": "Graphics", "Jeśli obraz się tnie albo telefon się grzeje, wybierz oszczędną.": "If the picture stutters or your phone gets hot, choose Light.", "Przenieś farmę": "Transfer farm", "Zapis jest osobny na każdym urządzeniu i pod każdym adresem. Kodem przeniesiesz farmę dalej.": "Each device and web address has its own save. Use a code to move your farm.", "Gotowe": "Done", "Sterowanie w goglach": "VR controls", "Jajko, gniazdo, kura:": "Egg, nest, hen:", "dotknij dłonią albo wskaż promieniem i naciśnij spust.": "touch with your hand, or point and pull the trigger.", "Ziarno:": "Grain:", "wskaż trawę i naciśnij spust.": "point at the grass and pull the trigger.", "Tablet:": "Tablet:", "wskaż przycisk i naciśnij spust. Listę przewiniesz prawą gałką albo przeciągając.": "point at a button and pull the trigger. Scroll with the right stick or by dragging.", "Chodzenie:": "Moving:", "lewa gałka. Prawa w bok obraca, prawa do przodu przenosi tam, gdzie wskazujesz.": "left stick. Right stick sideways turns you, right stick forward jumps to where you point.", "A:": "A:", "makieta całej farmy.": "tabletop view of the whole farm.", "B:": "B:", "zamyka okienko.": "closes the window.", "X:": "X:", "chowa tablet.": "hides the tablet.", "Bez kontrolerów:": "Without controllers:", "złącz kciuk z palcem wskazującym, żeby nacisnąć.": "pinch your thumb and index finger to press.", "Jasne": "Got it", "1. Tutaj, na starej": "1. Here, on the old one", "Skopiuj kod i wyślij go sobie, na przykład w wiadomości.": "Copy the code and send it to yourself, for example in a message.", "Kod Twojej farmy": "Your farm code", "Skopiuj kod": "Copy code", "2. Na nowym urządzeniu": "2. On the new device", "Otwórz to samo okienko i wklej kod.": "Open this same window and paste the code.", "Wklej kod farmy": "Paste farm code", "KI1…": "KI1…", "Sprawdź kod": "Check code", "Inkubator": "Incubator", "Kto pierwszy dostaje jajka?": "Who gets the eggs first?", "Kto pierwszy dostaje jajka": "Who gets the eggs first", "Wróć na podwórko": "Back to the yard", "Zadowolenie": "Happiness", "Wybieg": "Meadow", "Dokup kury": "Buy hens", "Koguty": "Roosters", "Miasteczko": "Town", "Transport i miejsce na jajka": "Transport and egg storage", "Kupcy": "Buyers", "Rozbudowa": "Build", "Działy": "Sections", "Kurnik": "Coop", "Hale": "Barns", "Ludzie": "People", "Marka": "Brand", "Bank": "Bank", "Nazwa Twojej marki": "Your brand name", "np. Jajka od Gustawa": "e.g. Gustav's Eggs", "Zapisz": "Save", "Kolor marki": "Brand colour", "Wróć na farmę": "Back to the farm", "Witaj z powrotem!": "Welcome back!", "Na podwórko": "To the yard", "Kurze Imperium": "Hen Empire", "Masz pięć kur, koguta Gustawa i kawałek trawy. Zrób z tego kurze imperium!": "You have five hens, Gustav the rooster and a patch of grass. Turn it into a hen empire!", "Zadania u góry i żółte strzałki pokażą Ci, od czego zacząć.": "The tasks at the top and the yellow arrows show you where to start.", "Jak ma płynąć czas?": "How should time pass?", "Zaczynamy": "Let's start", "Masz imperium!": "You have an empire!", "Farma jest Twoja, możesz grać dalej.": "The farm is yours, and you can keep playing.", "Gram dalej": "Keep playing", "Czas:": "Time:", "na żywo miesiąc na farmie trwa prawdziwą dobę, a kury żyją też przy zamkniętej grze. Zostaw im pełny worek, sąsiad dosypie. Bez paszy tylko przestaną się nieść. Od 21:00 do 5:00 jest noc: kury śpią w kurniku, a ekipa idzie do domu. Terminy dostaw wtedy stoją. W Ustawieniach możesz wybrać czas szybki.": "in live mode a month on the farm takes one real day, and the hens live on while the game is closed. Leave them a full sack and a neighbour will top up the feeder. Without feed they only stop laying. From 21:00 to 5:00 it's night: the hens sleep in the coop, the crew goes home and delivery deadlines pause. You can choose fast time in Settings.", "Jajka:": "Eggs:", "dotknij gniazda przy kurniku. Niektóre kury znoszą jajka w trawie, więc się rozglądaj.": "tap the nest by the coop. Some hens lay in the grass, so look around.", "Sąsiedzi:": "Neighbours:", "przychodzą do stolika przy furtce. Dotknij ich, żeby sprzedać jajka.": "they come to the table by the gate. Tap them to sell eggs.", "Karmidło:": "Feeder:", "dotknij, żeby dosypać paszy z worka.": "tap to refill it from the sack.", "Trawa:": "Grass:", "dotknij, żeby rzucić garść ziarna. Koryto tylko syci, a ziarno i głaskanie podnoszą zadowolenie. Dotknięcie kury głaszcze też wszystkie obok, więc najpierw zwab je ziarnem. Każda liczy się raz dziennie. Zadowolone kury niosą więcej, od 80% czasem po dwa jajka. Liczy się zadowolenie na koniec dnia.": "tap to scatter a handful of grain. The feeder only fills them up, while grain and petting make them happier. Tapping one hen pets all those nearby, so lure them with grain first. Each hen counts once a day. Happy hens lay more, and from 80% sometimes two eggs. What counts is happiness at the end of the day.", "Inkubator:": "Incubator:", "włóż jajka zamiast je sprzedawać. Pisklę wykluwa się po 2 dniach i rośnie 3 dni.": "put eggs in instead of selling them. A chick hatches after 2 days and grows for 3.", "Koguty:": "Roosters:", "nadmiar sprzedaj w okienku Stado. Jeden kogut wystarcza na 10 kur.": "sell the extra ones in the Flock window. One rooster is enough for 10 hens.", "Miasteczko:": "Town:", "gdy sąsiedzi mają dość, kup rower, podpisz umowy ze sklepami i woź jajka na czas. Resztę sprzedasz na targu.": "when the neighbours have had enough, buy a bike, sign contracts with shops and deliver on time. Sell the rest at the market.", "Rozbudowa:": "Build:", "taśma, hale i kredyt w banku. Jajka z hal same trafiają do magazynu, Ty pilnujesz paszy, miejsca i zbytu.": "a conveyor, barns and a bank loan. Barn eggs go to storage by themselves, while you watch feed, space and sales.", "Rasy i jajka eko:": "Breeds and organic eggs:", "zielononóżki i maransy znoszą ciemniejsze jajka eko, warte dwa razy tyle. Pisklę dziedziczy rasę.": "Greenlegs and Marans lay darker organic eggs worth twice as much. Chicks inherit the breed.", "Wybieg:": "Meadow:", "każda kura potrzebuje 4 m². W ciasnocie jest mniej zadowolona i nie znosi jajek eko. Łąkę dokupisz w okienku Stado.": "each hen needs 4 m². Crowded hens are less happy and don't lay organic eggs. Buy more meadow in the Flock window.", "Pracownicy:": "Workers:", "zbierają, karmią, pilnują inkubatora i wożą. Płacisz im co rano.": "they collect, feed, watch the incubator and deliver. You pay them every morning.", "Marka:": "Brand:", "po zbudowaniu sortowni nadajesz jajkom własną nazwę. Reklama podnosi ceny i otwiera największych klientów.": "once you build the sorting plant, you give your eggs a name. Advertising raises prices and unlocks the biggest clients.", "Widok:": "View:", "jeden palec obraca, dwa palce przybliżają i przesuwają.": "one finger rotates, two fingers zoom and move.", "Gra zapisuje się sama, a po zamknięciu czas stoi.": "The game saves itself, and time stops when you close it.", "Rozumiem": "Got it"}, W = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); document.documentElement.lang = 'en'; document.title = 'Hen Empire';
   for (let n; n = W.nextNode();) { const k = n.data.trim(); if (T[k] && !/SCRIPT|STYLE/.test(n.parentNode.tagName)) n.data = n.data.replace(k, () => T[k]); } for (const e of document.querySelectorAll('[aria-label],[placeholder]')) for (const a of ['aria-label', 'placeholder']) { const v = e.getAttribute(a); if (T[v]) e.setAttribute(a, T[v]); } }
 </script>
 <script>
@@ -265,19 +269,19 @@ const FEATHERS = [0xfff6e6, 0xb8602c, 0x4a3a38, 0xd99a55, 0xf3dfc0, 0x8f4526];
 const TASKS = [
   { text: 'Zbierz 3 jajka', now: s => s.stats.collected, goal: 3, pay: 5 },
   { text: 'Sprzedaj jajka sąsiadowi', now: s => s.stats.sold, goal: 1, pay: 5 },
-  { text: 'Rzuć ziarno na trawę', now: s => s.stats.grain, goal: 3, pay: 5 },
+  { text: 'Rzuć ziarno na trawę', now: s => s.stats.grain, goal: 1, pay: 5 },
   { text: 'Dosyp paszy do karmidła', now: s => s.stats.fills, goal: 1, pay: 5 },
-  { text: 'Kup kurę', now: s => s.hens.length, goal: 6, pay: 10 },
-  { text: 'Sprzedaj 50 jajek', now: s => s.stats.sold, goal: 50, pay: 20 },
-  { text: 'Miej 9 kur', now: s => s.hens.length, goal: 9, pay: 20 },
-  { text: 'Kup inkubator', now: s => s.incLevel, goal: 1, pay: 15 },
-  { text: 'Włóż jajka do inkubatora', now: s => s.stats.put, goal: 3, pay: 10 },
-  { text: 'Doczekaj się piskląt', now: s => s.stats.hatched, goal: 3, pay: 20 },
+  { text: 'Kup inkubator', now: s => s.incLevel, goal: 1, pay: 15, btn: 'incBtn' },
+  { text: 'Włóż jajka do inkubatora', now: s => s.stats.put, goal: 2, pay: 10, btn: 'incBtn' },
+  { text: 'Kup kurę', now: s => s.hens.length, goal: 6, pay: 10, btn: 'flockBtn' },
+  { text: 'Doczekaj się piskląt', now: s => s.stats.hatched, goal: 2, pay: 15 },
+  { text: 'Miej 8 kur', now: s => s.hens.length, goal: 8, pay: 20, btn: 'flockBtn' },
+  { text: 'Sprzedaj 20 jajek', now: s => s.stats.sold, goal: 20, pay: 20 },
+  { text: 'Kup rower z przyczepką', now: s => s.ride, goal: 1, pay: 15, btn: 'townBtn' },
+  { text: 'Podpisz umowę ze sklepem', now: s => s.stats.signed, goal: 1, pay: 10, btn: 'townBtn' },
   { text: 'Sprzedaj koguta', now: s => s.stats.cocks, goal: 1, pay: 10 },
   { text: 'Powiększ kurnik', now: s => s.coop, goal: 1, pay: 30 },
   { text: 'Miej 18 kur', now: s => s.hens.length, goal: 18, pay: 50 },
-  { text: 'Kup rower z przyczepką', now: s => s.ride, goal: 1, pay: 15 },
-  { text: 'Podpisz umowę ze sklepem', now: s => s.stats.signed, goal: 1, pay: 10 },
   { text: 'Miej 25 kur', now: s => s.hens.length, goal: 25, pay: 100 },
   { text: 'Dostarcz zamówienia', now: s => s.stats.deliveries, goal: 3, pay: 30 },
   { text: 'Sprzedaj jajka na targu', now: s => s.stats.market, goal: 60, pay: 40 },
@@ -313,6 +317,9 @@ const ROBOT = { price: 120, speed: .62, x: 2.4, z: 3.72 };                    //
 
 const PACKER = { price: 180, bonus: .1 };                                     // bonus: o ile drożej płaci miasteczko za jajka w kartonikach
 const LINK = { price: 1200, more: .1 };                                       // wspólna taśma hal: more: o ile więcej całych jajek
+
+// NIESPODZIANKI: pierwsze trzy o stałej porze, żeby początek był ciekawy, potem co kilka dni losowo
+const SURPRISE = { first: [[1.6, 'gold'], [2.3, 'vip'], [3.25, 'stray']], gap: [1.6, 3.4], gold: [15, .4, 60], vip: 2 };   // gold: podstawa, dodatek za kurę, najwyżej
 </script>
 <script type="text/plain" id="en-data">
 // LICZBY GRY: tutaj zmieniasz ceny i tempo.
@@ -411,19 +418,19 @@ const FEATHERS = [0xfff6e6, 0xb8602c, 0x4a3a38, 0xd99a55, 0xf3dfc0, 0x8f4526];
 const TASKS = [
   { text: "Collect 3 eggs", now: s => s.stats.collected, goal: 3, pay: 5 },
   { text: "Sell eggs to a neighbour", now: s => s.stats.sold, goal: 1, pay: 5 },
-  { text: "Scatter grain on the grass", now: s => s.stats.grain, goal: 3, pay: 5 },
+  { text: "Scatter grain on the grass", now: s => s.stats.grain, goal: 1, pay: 5 },
   { text: "Fill the feeder", now: s => s.stats.fills, goal: 1, pay: 5 },
-  { text: "Buy a hen", now: s => s.hens.length, goal: 6, pay: 10 },
-  { text: "Sell 50 eggs", now: s => s.stats.sold, goal: 50, pay: 20 },
-  { text: "Have 9 hens", now: s => s.hens.length, goal: 9, pay: 20 },
-  { text: "Buy an incubator", now: s => s.incLevel, goal: 1, pay: 15 },
-  { text: "Put eggs in the incubator", now: s => s.stats.put, goal: 3, pay: 10 },
-  { text: "Hatch some chicks", now: s => s.stats.hatched, goal: 3, pay: 20 },
+  { text: "Buy an incubator", now: s => s.incLevel, goal: 1, pay: 15, btn: 'incBtn' },
+  { text: "Put eggs in the incubator", now: s => s.stats.put, goal: 2, pay: 10, btn: 'incBtn' },
+  { text: "Buy a hen", now: s => s.hens.length, goal: 6, pay: 10, btn: 'flockBtn' },
+  { text: "Hatch some chicks", now: s => s.stats.hatched, goal: 2, pay: 15 },
+  { text: "Have 8 hens", now: s => s.hens.length, goal: 8, pay: 20, btn: 'flockBtn' },
+  { text: "Sell 20 eggs", now: s => s.stats.sold, goal: 20, pay: 20 },
+  { text: "Buy a bike with a trailer", now: s => s.ride, goal: 1, pay: 15, btn: 'townBtn' },
+  { text: "Sign a contract with a shop", now: s => s.stats.signed, goal: 1, pay: 10, btn: 'townBtn' },
   { text: "Sell a rooster", now: s => s.stats.cocks, goal: 1, pay: 10 },
   { text: "Enlarge the coop", now: s => s.coop, goal: 1, pay: 30 },
   { text: "Have 18 hens", now: s => s.hens.length, goal: 18, pay: 50 },
-  { text: "Buy a bike with a trailer", now: s => s.ride, goal: 1, pay: 15 },
-  { text: "Sign a contract with a shop", now: s => s.stats.signed, goal: 1, pay: 10 },
   { text: "Have 25 hens", now: s => s.hens.length, goal: 25, pay: 100 },
   { text: "Deliver orders", now: s => s.stats.deliveries, goal: 3, pay: 30 },
   { text: "Sell eggs at the market", now: s => s.stats.market, goal: 60, pay: 40 },
@@ -459,6 +466,9 @@ const ROBOT = { price: 120, speed: .62, x: 2.4, z: 3.72 };                    //
 
 const PACKER = { price: 180, bonus: .1 };                                     // bonus: o ile drożej płaci miasteczko za jajka w kartonikach
 const LINK = { price: 1200, more: .1 };                                       // wspólna taśma hal: more: o ile więcej całych jajek
+
+// NIESPODZIANKI: pierwsze trzy o stałej porze, żeby początek był ciekawy, potem co kilka dni losowo
+const SURPRISE = { first: [[1.6, 'gold'], [2.3, 'vip'], [3.25, 'stray']], gap: [1.6, 3.4], gold: [15, .4, 60], vip: 2 };   // gold: podstawa, dodatek za kurę, najwyżej
 </script>
 <script>runLang("data")</script>
 <script type="text/plain" id="pl-logic">
@@ -474,7 +484,7 @@ function addHen(st, id = st.nextId++, tint = (id - 1) % FEATHERS.length, b = 'w'
   st.hens.push(h); return h;
 }
 function newGame() {
-  const st = { v: 1, day: 1, t: .04, money: START.money, sack: START.sack, trough: START.trough, basket: 0, nest: 2, grass: [], hens: [], nextId: 1, cust: [], plan: [], task: 0,
+  const st = { v: 1, day: 1, t: .04, money: START.money, sack: START.sack, trough: START.trough, basket: 0, nest: 2, grass: [], hens: [], nextId: 1, cust: [], plan: [], task: 0, live: false,
     stats: { collected: 0, sold: 0, grain: 0, fills: 0 }, today: { laid: 0, sold: 0, earned: 0 } };
   upgrade(st); for (let i = 0; i < START.hens; i++) addHen(st);
   planDay(st); return st;
@@ -493,6 +503,7 @@ function upgrade(s) {
   if (s.raw === undefined) { s.raw = 0; s.task = s.task > 20 ? s.task + 2 : Math.min(s.task, 18); } if (s.packer === undefined) { const old = TASKS.filter(t => !t.fresh); s.task = s.task < old.length ? TASKS.indexOf(old[s.task]) : TASKS.length; s.packer = s.link = false; } s.printer ??= false; s.robot ??= false; s.bot = null; s.farmNo ??= '0000' + String(1000 + Math.random() * 9000 | 0);
   s.ecoB ??= 0; s.ecoNest ??= 0; s.staff ??= []; s.paid ??= []; s.jobs ??= {}; for (const h of s.hens) h.b ??= 'w'; for (const c of [...s.chicks, ...s.inc]) c.b ??= 'w';
   for (const k of ['put', 'hatched', 'cocks', 'signed', 'deliveries', 'market', 'town', 'eco']) s.stats[k] ??= 0;
+  if (!s.tv) { s.tv = 1; if (s.task < 15) { const i = TASKS.slice(0, 15).findIndex(t => t.now(s) < t.goal); s.task = i < 0 ? 15 : i; } } s.sur ??= { i: s.day > 3 ? 9 : 0, at: s.day > 3 ? s.day + 1.3 : SURPRISE.first[0][0] }; s.stray ??= null;
   return s;
 }
 // --- Zbyt: sąsiedzi, targ, umowy, wyjazdy ---
@@ -640,7 +651,7 @@ function putEggs(st, n, eco = false) {   // rasa pisklęcia zależy od tego, jak
   for (let i = 0; i < n; i++) st.inc.push({ k: 0, b: moms.length ? moms[Math.random() * moms.length | 0].b : eco ? 'z' : 'w' });
   st[key] -= n; st.raw = Math.max(0, st.raw - n); st.stats.put += n; return n;
 }
-function buyInc(st) { const n = INC[st.incLevel + 1]; if (!n || st.money < n.price) return false; st.money -= n.price; st.incLevel++; return true; }
+function buyInc(st) { const n = INC[st.incLevel + 1]; if (!n || st.money < n.price) return false; st.money -= n.price; st.incLevel++; if (st.incLevel === 1 && !st.stats.hatched) st.inc.push(...[.62, .5].map(k => ({ k, b: 'w', sure: true }))); return true; }   // na start dwa jajka od sąsiadki, które zaraz się wyklują
 function buyCoop(st) { const n = COOPS[st.coop + 1]; if (!n || st.money < n.price) return false; st.money -= n.price; st.coop++; return true; }
 const cockPrice = st => Math.round(COCK.price * st.cockRate * 2) / 2;
 function sellCock(st) { if (!st.cocks.length) return 0; const p = cockPrice(st); st.cocks.pop(); st.money += p; st.today.earned += p; st.stats.cocks++; st.cockRate = Math.max(.4, st.cockRate * (1 - COCK.drop)); return p; }
@@ -648,7 +659,7 @@ function brood(st, d, ev) {
   for (const e of st.inc) e.k += d / HATCH.days;
   for (const e of st.inc.filter(e => e.k >= 1)) {
     st.inc.splice(st.inc.indexOf(e), 1);
-    if (Math.random() < hatchChance(st)) { const c = { id: st.nextId++, age: 0, b: e.b, cock: Math.random() < HATCH.cocks, tint: Math.random() * 30 | 0 }; st.chicks.push(c); st.stats.hatched++; ev('hatch', c); }
+    if (e.sure || Math.random() < hatchChance(st)) { const c = { id: st.nextId++, age: 0, b: e.b, cock: Math.random() < HATCH.cocks, tint: Math.random() * 30 | 0 }; st.chicks.push(c); st.stats.hatched++; ev('hatch', c); }
     else ev('dud');
   }
   if (st.trough > 0) for (const c of st.chicks) c.age += d;           // głodne pisklęta nie rosną
@@ -682,6 +693,16 @@ function dawn(st, ev) {
     st.rate = clamp(st.rate + rnd(-MARKET.noise, MARKET.noise), MARKET.floor, 1.25); planDay(st); ev('day', sum);
 }
 // Posuwa czas. ev(nazwa, dane) mówi grafice, co się stało. spot(kura) podaje miejsce jajka w trawie.
+// Niespodzianka: złote jajko w trawie, hojny gość albo zbłąkana kura
+function surprise(st, ev, spot) {
+  const S = st.sur; if (st.goldNew) { ev('gold', st.goldNew); st.goldNew = 0; } if (st.away || st.day + st.t < S.at || st.t > .8) return;
+  let k = S.i < 3 ? SURPRISE.first[S.i][1] : ['gold', 'vip', 'gold', 'stray', 'vip'][Math.random() * 5 | 0]; if (k === 'stray' && (space(st) < 1 || st.stray || S.i > 3 && Math.random() < .5)) k = 'gold';
+  if (k === 'vip') { const have = stock(st) + nestAll(st); if (have < 3) { S.at += .08; return; } const who = [0, 1, 2, 3].find(w => !st.cust.some(c => c.who === w)) ?? 0; st.cust.push({ id: st.nextId++, who, want: Math.max(3, Math.min(10, have)), s: 'in', k: 0, got: 0, vip: true }); }
+  if (k === 'gold') st.grass.push({ ...spot(st.hens[0]), e: false, g: 1 });
+  if (k === 'stray') st.stray = { id: st.nextId++, b: 'w', name: freshName(NAMES, st.hens), tint: Math.random() * FEATHERS.length | 0, mood: 70, pet: true, lay: [] };
+  S.i++; S.at = S.i < 3 ? Math.max(st.day + st.t + .3, SURPRISE.first[S.i][0]) : st.day + st.t + rnd(...SURPRISE.gap); ev('surprise', k);
+}
+function adopt(st) { const h = st.stray; if (!h || space(st) < 1) return null; st.stray = null; h.pet = false; st.hens.push(h); return h; }
 function step(st, sec, ev, spot) {
   if (st.dark !== undefined) {   // noc: wszystko śpi, tylko pojazd dojeżdża do domu, a ostatni sąsiad wraca do siebie
     st.dark += sec / nightSec(st); tripStep(st, sec / lightSec(st), ev); for (const c of st.cust) { if (c.s !== 'out') { c.s = 'out'; c.k = 0; } c.k += sec / walkSec(st); } st.cust = st.cust.filter(c => c.k < 1);
@@ -689,7 +710,7 @@ function step(st, sec, ev, spot) {
   }
   const d = sec / lightSec(st); st.t += d;
   if (st.away && st.trough < .5) { const n = Math.min(FEED.trough - st.trough, st.sack); st.trough += n; st.sack -= n; }   // gdy Cię nie ma, sąsiad dosypuje z worka
-  const fed = st.trough > 0; st.trough = Math.max(0, st.trough - eatPerDay(st) * d); brood(st, d, ev); trade(st, d, ev); line(st, d, ev); work(st, d, ev); robot(st, sec, ev);
+  const fed = st.trough > 0; st.trough = Math.max(0, st.trough - eatPerDay(st) * d); brood(st, d, ev); trade(st, d, ev); line(st, d, ev); work(st, d, ev); robot(st, sec, ev); surprise(st, ev, spot);
   if (fed && !st.trough) ev('hungry');
   for (const h of st.hens) {
     h.mood = st.trough > 0 ? (h.mood < HEN.calm ? Math.min(HEN.calm, h.mood + 40 * d) : Math.max(HEN.calm, h.mood - HEN.moodDrop * d)) : clamp(h.mood - HEN.hungryDrop * d);
@@ -713,7 +734,7 @@ function step(st, sec, ev, spot) {
     else if (c.k >= 1 && c.s === 'wait') { c.s = 'out'; c.k = 0; }
   }
   st.cust = st.cust.filter(c => !(c.s === 'out' && c.k >= 1));
-  if (st.t >= 1) { st.dark = (st.t - 1) * lightSec(st) / nightSec(st); st.t = 1; st.plan = []; st.jobs = {}; st.bot = st.botAt = null; ev('dusk'); }
+  if (st.t >= 1) { st.dark = (st.t - 1) * lightSec(st) / nightSec(st); st.t = 1; st.plan = []; st.jobs = {}; st.bot = st.botAt = null; if (st.stray) { const h = adopt(st); st.stray = null; if (h) ev('adopt', h); } ev('dusk'); }
   const k = TASKS[st.task]; if (k && k.now(st) >= k.goal) { st.money += k.pay; st.task++; ev('task', k); }
 }
 const stock = st => st.basket + st.ecoB, nestAll = st => st.nest + st.ecoNest;
@@ -722,7 +743,7 @@ function takeNest(st) {
   const n = Math.min(st.nest, room(st)); st.nest -= n; st.basket += n;
   const e = Math.min(st.ecoNest, room(st)); st.ecoNest -= e; st.ecoB += e; st.stats.eco += e; st.stats.collected += n + e; if (!st.printer) st.raw += n + e; return n + e;
 }
-function takeGrass(st, i) { const g = st.grass[i]; if (!g || room(st) < 1) return 0; st.grass.splice(i, 1); if (g.e) { st.ecoB++; st.stats.eco++; } else st.basket++; if (!st.printer) st.raw++; st.stats.collected++; return 1; }
+function takeGrass(st, i) { const g = st.grass[i]; if (g?.g) { const [a, b, c] = SURPRISE.gold, p = Math.round(Math.min(c, a + b * (st.hens.length + hallHens(st)))); st.grass.splice(i, 1); st.money += p; st.today.earned += p; st.goldNew = p; return 1; } if (!g || room(st) < 1) return 0; st.grass.splice(i, 1); if (g.e) { st.ecoB++; st.stats.eco++; } else st.basket++; if (!st.printer) st.raw++; st.stats.collected++; return 1; }
 function fillTrough(st) {
   const n = Math.min(FEED.trough - st.trough, st.sack); if (n < .05) return 0;
   st.trough += n; st.sack = Math.max(0, st.sack - n); st.stats.fills++; return n;
@@ -734,7 +755,7 @@ function petHen(h) { if (h.pet) return false; h.pet = true; h.mood = clamp(h.moo
 function sellTo(st, id, max = st.basket) {
   const c = st.cust.find(c => c.id === id); if (!c || c.s !== 'wait') return null;
   const n = Math.min(c.want, max); if (!n) return { n: 0, c };
-  const pay = n * eggPrice(st); st.sat = Math.min(1, st.sat + n * SATE.full); st.basket -= n; st.raw = Math.max(0, st.raw - n); c.want -= n; c.got += n; st.money += pay; st.stats.sold += n; st.today.sold += n; st.today.earned += pay;
+  const pay = n * eggPrice(st) * (c.vip ? SURPRISE.vip : 1); st.sat = Math.min(1, st.sat + n * SATE.full); st.basket -= n; st.raw = Math.max(0, st.raw - n); c.want -= n; c.got += n; st.money += pay; st.stats.sold += n; st.today.sold += n; st.today.earned += pay;
   if (!c.want) { c.s = 'out'; c.k = 0; } return { n, pay, c };
 }
 function buyHen(st, b = 'w') { const p = BREEDS[b].price; if (st.money < p || space(st) < 1) return null; st.money -= p; return addHen(st, undefined, undefined, b); }
@@ -760,7 +781,7 @@ function addHen(st, id = st.nextId++, tint = (id - 1) % FEATHERS.length, b = 'w'
   st.hens.push(h); return h;
 }
 function newGame() {
-  const st = { v: 1, day: 1, t: .04, money: START.money, sack: START.sack, trough: START.trough, basket: 0, nest: 2, grass: [], hens: [], nextId: 1, cust: [], plan: [], task: 0,
+  const st = { v: 1, day: 1, t: .04, money: START.money, sack: START.sack, trough: START.trough, basket: 0, nest: 2, grass: [], hens: [], nextId: 1, cust: [], plan: [], task: 0, live: false,
     stats: { collected: 0, sold: 0, grain: 0, fills: 0 }, today: { laid: 0, sold: 0, earned: 0 } };
   upgrade(st); for (let i = 0; i < START.hens; i++) addHen(st);
   planDay(st); return st;
@@ -779,6 +800,7 @@ function upgrade(s) {
   if (s.raw === undefined) { s.raw = 0; s.task = s.task > 20 ? s.task + 2 : Math.min(s.task, 18); } if (s.packer === undefined) { const old = TASKS.filter(t => !t.fresh); s.task = s.task < old.length ? TASKS.indexOf(old[s.task]) : TASKS.length; s.packer = s.link = false; } s.printer ??= false; s.robot ??= false; s.bot = null; s.farmNo ??= '0000' + String(1000 + Math.random() * 9000 | 0);
   s.ecoB ??= 0; s.ecoNest ??= 0; s.staff ??= []; s.paid ??= []; s.jobs ??= {}; for (const h of s.hens) h.b ??= 'w'; for (const c of [...s.chicks, ...s.inc]) c.b ??= 'w';
   for (const k of ['put', 'hatched', 'cocks', 'signed', 'deliveries', 'market', 'town', 'eco']) s.stats[k] ??= 0;
+  if (!s.tv) { s.tv = 1; if (s.task < 15) { const i = TASKS.slice(0, 15).findIndex(t => t.now(s) < t.goal); s.task = i < 0 ? 15 : i; } } s.sur ??= { i: s.day > 3 ? 9 : 0, at: s.day > 3 ? s.day + 1.3 : SURPRISE.first[0][0] }; s.stray ??= null;
   return s;
 }
 // --- Zbyt: sąsiedzi, targ, umowy, wyjazdy ---
@@ -926,7 +948,7 @@ function putEggs(st, n, eco = false) {   // rasa pisklęcia zależy od tego, jak
   for (let i = 0; i < n; i++) st.inc.push({ k: 0, b: moms.length ? moms[Math.random() * moms.length | 0].b : eco ? 'z' : 'w' });
   st[key] -= n; st.raw = Math.max(0, st.raw - n); st.stats.put += n; return n;
 }
-function buyInc(st) { const n = INC[st.incLevel + 1]; if (!n || st.money < n.price) return false; st.money -= n.price; st.incLevel++; return true; }
+function buyInc(st) { const n = INC[st.incLevel + 1]; if (!n || st.money < n.price) return false; st.money -= n.price; st.incLevel++; if (st.incLevel === 1 && !st.stats.hatched) st.inc.push(...[.62, .5].map(k => ({ k, b: 'w', sure: true }))); return true; }   // na start dwa jajka od sąsiadki, które zaraz się wyklują
 function buyCoop(st) { const n = COOPS[st.coop + 1]; if (!n || st.money < n.price) return false; st.money -= n.price; st.coop++; return true; }
 const cockPrice = st => Math.round(COCK.price * st.cockRate * 2) / 2;
 function sellCock(st) { if (!st.cocks.length) return 0; const p = cockPrice(st); st.cocks.pop(); st.money += p; st.today.earned += p; st.stats.cocks++; st.cockRate = Math.max(.4, st.cockRate * (1 - COCK.drop)); return p; }
@@ -934,7 +956,7 @@ function brood(st, d, ev) {
   for (const e of st.inc) e.k += d / HATCH.days;
   for (const e of st.inc.filter(e => e.k >= 1)) {
     st.inc.splice(st.inc.indexOf(e), 1);
-    if (Math.random() < hatchChance(st)) { const c = { id: st.nextId++, age: 0, b: e.b, cock: Math.random() < HATCH.cocks, tint: Math.random() * 30 | 0 }; st.chicks.push(c); st.stats.hatched++; ev('hatch', c); }
+    if (e.sure || Math.random() < hatchChance(st)) { const c = { id: st.nextId++, age: 0, b: e.b, cock: Math.random() < HATCH.cocks, tint: Math.random() * 30 | 0 }; st.chicks.push(c); st.stats.hatched++; ev('hatch', c); }
     else ev('dud');
   }
   if (st.trough > 0) for (const c of st.chicks) c.age += d;           // głodne pisklęta nie rosną
@@ -968,6 +990,16 @@ function dawn(st, ev) {
     st.rate = clamp(st.rate + rnd(-MARKET.noise, MARKET.noise), MARKET.floor, 1.25); planDay(st); ev('day', sum);
 }
 // Posuwa czas. ev(nazwa, dane) mówi grafice, co się stało. spot(kura) podaje miejsce jajka w trawie.
+// Niespodzianka: złote jajko w trawie, hojny gość albo zbłąkana kura
+function surprise(st, ev, spot) {
+  const S = st.sur; if (st.goldNew) { ev('gold', st.goldNew); st.goldNew = 0; } if (st.away || st.day + st.t < S.at || st.t > .8) return;
+  let k = S.i < 3 ? SURPRISE.first[S.i][1] : ['gold', 'vip', 'gold', 'stray', 'vip'][Math.random() * 5 | 0]; if (k === 'stray' && (space(st) < 1 || st.stray || S.i > 3 && Math.random() < .5)) k = 'gold';
+  if (k === 'vip') { const have = stock(st) + nestAll(st); if (have < 3) { S.at += .08; return; } const who = [0, 1, 2, 3].find(w => !st.cust.some(c => c.who === w)) ?? 0; st.cust.push({ id: st.nextId++, who, want: Math.max(3, Math.min(10, have)), s: 'in', k: 0, got: 0, vip: true }); }
+  if (k === 'gold') st.grass.push({ ...spot(st.hens[0]), e: false, g: 1 });
+  if (k === 'stray') st.stray = { id: st.nextId++, b: 'w', name: freshName(NAMES, st.hens), tint: Math.random() * FEATHERS.length | 0, mood: 70, pet: true, lay: [] };
+  S.i++; S.at = S.i < 3 ? Math.max(st.day + st.t + .3, SURPRISE.first[S.i][0]) : st.day + st.t + rnd(...SURPRISE.gap); ev('surprise', k);
+}
+function adopt(st) { const h = st.stray; if (!h || space(st) < 1) return null; st.stray = null; h.pet = false; st.hens.push(h); return h; }
 function step(st, sec, ev, spot) {
   if (st.dark !== undefined) {   // noc: wszystko śpi, tylko pojazd dojeżdża do domu, a ostatni sąsiad wraca do siebie
     st.dark += sec / nightSec(st); tripStep(st, sec / lightSec(st), ev); for (const c of st.cust) { if (c.s !== 'out') { c.s = 'out'; c.k = 0; } c.k += sec / walkSec(st); } st.cust = st.cust.filter(c => c.k < 1);
@@ -975,7 +1007,7 @@ function step(st, sec, ev, spot) {
   }
   const d = sec / lightSec(st); st.t += d;
   if (st.away && st.trough < .5) { const n = Math.min(FEED.trough - st.trough, st.sack); st.trough += n; st.sack -= n; }   // gdy Cię nie ma, sąsiad dosypuje z worka
-  const fed = st.trough > 0; st.trough = Math.max(0, st.trough - eatPerDay(st) * d); brood(st, d, ev); trade(st, d, ev); line(st, d, ev); work(st, d, ev); robot(st, sec, ev);
+  const fed = st.trough > 0; st.trough = Math.max(0, st.trough - eatPerDay(st) * d); brood(st, d, ev); trade(st, d, ev); line(st, d, ev); work(st, d, ev); robot(st, sec, ev); surprise(st, ev, spot);
   if (fed && !st.trough) ev('hungry');
   for (const h of st.hens) {
     h.mood = st.trough > 0 ? (h.mood < HEN.calm ? Math.min(HEN.calm, h.mood + 40 * d) : Math.max(HEN.calm, h.mood - HEN.moodDrop * d)) : clamp(h.mood - HEN.hungryDrop * d);
@@ -999,7 +1031,7 @@ function step(st, sec, ev, spot) {
     else if (c.k >= 1 && c.s === 'wait') { c.s = 'out'; c.k = 0; }
   }
   st.cust = st.cust.filter(c => !(c.s === 'out' && c.k >= 1));
-  if (st.t >= 1) { st.dark = (st.t - 1) * lightSec(st) / nightSec(st); st.t = 1; st.plan = []; st.jobs = {}; st.bot = st.botAt = null; ev('dusk'); }
+  if (st.t >= 1) { st.dark = (st.t - 1) * lightSec(st) / nightSec(st); st.t = 1; st.plan = []; st.jobs = {}; st.bot = st.botAt = null; if (st.stray) { const h = adopt(st); st.stray = null; if (h) ev('adopt', h); } ev('dusk'); }
   const k = TASKS[st.task]; if (k && k.now(st) >= k.goal) { st.money += k.pay; st.task++; ev('task', k); }
 }
 const stock = st => st.basket + st.ecoB, nestAll = st => st.nest + st.ecoNest;
@@ -1008,7 +1040,7 @@ function takeNest(st) {
   const n = Math.min(st.nest, room(st)); st.nest -= n; st.basket += n;
   const e = Math.min(st.ecoNest, room(st)); st.ecoNest -= e; st.ecoB += e; st.stats.eco += e; st.stats.collected += n + e; if (!st.printer) st.raw += n + e; return n + e;
 }
-function takeGrass(st, i) { const g = st.grass[i]; if (!g || room(st) < 1) return 0; st.grass.splice(i, 1); if (g.e) { st.ecoB++; st.stats.eco++; } else st.basket++; if (!st.printer) st.raw++; st.stats.collected++; return 1; }
+function takeGrass(st, i) { const g = st.grass[i]; if (g?.g) { const [a, b, c] = SURPRISE.gold, p = Math.round(Math.min(c, a + b * (st.hens.length + hallHens(st)))); st.grass.splice(i, 1); st.money += p; st.today.earned += p; st.goldNew = p; return 1; } if (!g || room(st) < 1) return 0; st.grass.splice(i, 1); if (g.e) { st.ecoB++; st.stats.eco++; } else st.basket++; if (!st.printer) st.raw++; st.stats.collected++; return 1; }
 function fillTrough(st) {
   const n = Math.min(FEED.trough - st.trough, st.sack); if (n < .05) return 0;
   st.trough += n; st.sack = Math.max(0, st.sack - n); st.stats.fills++; return n;
@@ -1020,7 +1052,7 @@ function petHen(h) { if (h.pet) return false; h.pet = true; h.mood = clamp(h.moo
 function sellTo(st, id, max = st.basket) {
   const c = st.cust.find(c => c.id === id); if (!c || c.s !== 'wait') return null;
   const n = Math.min(c.want, max); if (!n) return { n: 0, c };
-  const pay = n * eggPrice(st); st.sat = Math.min(1, st.sat + n * SATE.full); st.basket -= n; st.raw = Math.max(0, st.raw - n); c.want -= n; c.got += n; st.money += pay; st.stats.sold += n; st.today.sold += n; st.today.earned += pay;
+  const pay = n * eggPrice(st) * (c.vip ? SURPRISE.vip : 1); st.sat = Math.min(1, st.sat + n * SATE.full); st.basket -= n; st.raw = Math.max(0, st.raw - n); c.want -= n; c.got += n; st.money += pay; st.stats.sold += n; st.today.sold += n; st.today.earned += pay;
   if (!c.want) { c.s = 'out'; c.k = 0; } return { n, pay, c };
 }
 function buyHen(st, b = 'w') { const p = BREEDS[b].price; if (st.money < p || space(st) < 1) return null; st.money -= p; return addHen(st, undefined, undefined, b); }
@@ -2746,6 +2778,7 @@ class Farm {
     // Każdy ptak: do którego stada należy, jaki ma kolor i wielkość
     const all = [{ h: this.rooster.h, k: 'cock', c: [.82, .6, .46], size: 1 }];
     for (const h of st.hens) all.push({ h, ...this.look(h), size: 1 });
+    if (st.stray) all.push({ h: st.stray, ...this.look(st.stray), size: 1 });
     for (const h of st.cocks) all.push({ h, k: 'cock', c: [[.8, .6, .5], [1.25, 1.2, 1.1], [.5, .36, .3], [1, .85, .6], [.4, .38, .4]][h.tint], size: .94 });
     for (const h of st.chicks) all.push(isTeen(h) ? { h, k: 'teen', c: (YOUNG[h.b] || YOUNG.w).map((v, i) => h.cock ? v * [1, .86, .72][i] : v), leg: h.b === 'z', size: .55 + (h.age - CHICK.teen) / (CHICK.adult - CHICK.teen) * .3 } : { h, k: 'chick', c: DOWN[h.b] || DOWN.w, leg: h.b === 'z', size: .72 + h.age * .2 });
     const ids = new Set(all.map(a => a.h.id));
@@ -2759,12 +2792,12 @@ class Farm {
       const clip = b.jt > 0 ? 'Jump' : !b.h.id && st.t < .05 ? 'Call' : run ? 'Run' : b.moving ? 'Walk' : b.bed || st.dark !== undefined ? 'Idle' : b.s === 'grain' || b.s === 'peck' ? 'Eat' : b.s === 'eat' ? (a.k === 'chick' ? 'Eat' : 'Feed') : b.lk || 'Idle'; animate(b, clip, ad, clip === 'Walk' ? 1.05 : clip === 'Run' ? 1.15 : clip === 'Eat' && b.s === 'grain' ? 1.8 : 1); if (!b.bed) b.y = 0;
       if (PUFF(a.k)) return this.kinds[a.k].put(b, a.size, a.c, a.leg, a.px > 26 && cn++ < (this.vr ? 3 : 8) && !this.low ? 0 : a.px > 7 ? 1 : 2);   // puch widać też z daleka
       this.kinds[a.k].put(b, a.size, a.c, a.leg, a.px > (this.vr ? 150 : 70) && i < (this.vr ? 4 : 9) && !this.low ? 0 : a.px > 26 ? 1 : 2); });
-    let n = 0; const cream = this.v2 ??= new THREE.Color(0xf0c79c), dark = this.v3 ??= new THREE.Color(0xa8623a); let nc = 0; const egg = (x, y, z, ry, e, big = 1, code) => { if (code && nc < 80) { o.position.set(x, y, z); o.rotation.set(1.45, 0, ry); o.scale.setScalar(big); o.updateMatrix(); this.codeM.setMatrixAt(nc++, o.matrix); return; } o.position.set(x, y, z); o.rotation.set(1.45, 0, ry); o.scale.setScalar(big); o.updateMatrix(); this.eggM.setMatrixAt(n, o.matrix); this.eggM.setColorAt(n++, e ? dark : cream); };
+    let n = 0; const cream = this.v2 ??= new THREE.Color(0xf0c79c), dark = this.v3 ??= new THREE.Color(0xa8623a), gold = this.v4 ??= new THREE.Color(1.25, .58, .015); let nc = 0; const egg = (x, y, z, ry, e, big = 1, code) => { if (code && nc < 80) { o.position.set(x, y, z); o.rotation.set(1.45, 0, ry); o.scale.setScalar(big); o.updateMatrix(); this.codeM.setMatrixAt(nc++, o.matrix); return; } o.position.set(x, y, z); o.rotation.set(1.45, 0, ry); o.scale.setScalar(big); o.updateMatrix(); this.eggM.setMatrixAt(n, o.matrix); this.eggM.setColorAt(n++, e === 2 ? gold : e ? dark : cream); };
     for (let i = 0; i < Math.min(nestAll(st), 15); i++) { const c = i % 3, k = i / 3 | 0; egg(NEST.x + .02 + Math.cos(k * 1.9) * .037, (st.belt ? .632 : .534) + (k > 3 ? .034 : 0), COOP.z - .26 + c * .405 + Math.sin(k * 1.9) * .037, k, i >= st.nest); }
     st.inc.forEach((e, i) => { const w = st.incLevel > 1 ? 6 : 3, c = i % w, r = i / w | 0, X = (c - (w - 1) / 2) * .13, Z = r * .13 - .03, a = -.35; egg(this.incM.position.x + X * Math.cos(a) + Z * Math.sin(a), .494, HATCHERY.z - X * Math.sin(a) + Z * Math.cos(a), i + (e.k > .85 ? Math.sin(performance.now() / 60 + i) * .3 : 0), BREEDS[e.b].eco); });
     this.factory(dt, (...a) => { if (n < 396) egg(...a); });
     const L = this.lay ??= (() => { const S = [], g = []; for (let i = 0; i < 46; i++) { const a = i * 2.4, r = .055 + (i % 5) * .011; g.push([box(.003, .003, .075 + (i % 3) * .02), i % 3 ? 0xc9a65a : 0xa98544, M(Math.cos(a) * r, .008 + (i % 4) * .005, Math.sin(a) * r, (i % 3 - 1) * .12, -a + (i % 2 ? .4 : -.4))]); } const m = new THREE.InstancedMesh(merge(g), MAT, 60); m.frustumCulled = false; m.receiveShadow = true; this.s.add(m); return m; })();
-    L.count = Math.min(60, st.grass.length); st.grass.forEach((e, i) => { const far = clamp(this.eye.distanceTo(this.v.set(e.x, 0, e.z)) / 7, 1, 1.7); egg(e.x, .03 * far, e.z, i, e.e, far); if (i < 60) { o.position.set(e.x, .012, e.z); o.rotation.set(0, i, 0); o.scale.setScalar(1.1 * far); o.updateMatrix(); L.setMatrixAt(i, o.matrix); } }); L.instanceMatrix.needsUpdate = true; if (this.botM && this.bot) { const p = this.bot, c = Math.cos(p.yaw), q = Math.sin(p.yaw); for (let i = 0; i < p.n; i++) { const u = (i % 3 - 1) * .06, v = -.12 + (i / 3 | 0) * .07; egg(p.x + u * c + v * q, .33, p.z - u * q + v * c, i); } } this.codeM.count = nc; this.codeM.instanceMatrix.needsUpdate = true; this.eggM.count = n; this.eggM.instanceMatrix.needsUpdate = true; if (this.eggM.instanceColor) this.eggM.instanceColor.needsUpdate = true;
+    L.count = Math.min(60, st.grass.length); st.grass.forEach((e, i) => { const far = clamp(this.eye.distanceTo(this.v.set(e.x, 0, e.z)) / 7, 1, 1.7); if (e.g) { const k = far * 1.45; egg(e.x, .035 * k, e.z, performance.now() / 900, 2, k); } else egg(e.x, .03 * far, e.z, i, e.e, far); if (i < 60) { o.position.set(e.x, .012, e.z); o.rotation.set(0, i, 0); o.scale.setScalar(1.1 * far); o.updateMatrix(); L.setMatrixAt(i, o.matrix); } }); L.instanceMatrix.needsUpdate = true; if (this.botM && this.bot) { const p = this.bot, c = Math.cos(p.yaw), q = Math.sin(p.yaw); for (let i = 0; i < p.n; i++) { const u = (i % 3 - 1) * .06, v = -.12 + (i / 3 | 0) * .07; egg(p.x + u * c + v * q, .33, p.z - u * q + v * c, i); } } this.codeM.count = nc; this.codeM.instanceMatrix.needsUpdate = true; this.eggM.count = n; this.eggM.instanceMatrix.needsUpdate = true; if (this.eggM.instanceColor) this.eggM.instanceColor.needsUpdate = true;
     this.grains = this.grains.filter(g => (g.life -= dt) > 0); this.grains.forEach((g, i) => { if (g.y > .015) g.y = Math.max(.015, g.y - dt * 3); o.position.set(g.x, g.y, g.z); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrix(); this.grainM.setMatrixAt(i, o.matrix); }); this.grainM.count = this.grains.length; this.grainM.instanceMatrix.needsUpdate = true;
     const f = st.trough / FEED.trough; this.food.visible = f > .01; this.food.scale.y = (.3 + f) * .72; this.food.position.y = .09 + f * .035;
     for (const k in this.folk) this.folk[k].begin(); this.staff(move ? dt : 0); this.robot(move ? dt : 0); this.drive(move ? dt : 0); for (const c of st.cust) this.person(c, move ? dt : 0); for (const k in this.folk) this.folk[k].end();
@@ -3156,6 +3189,7 @@ class Farm {
     // Każdy ptak: do którego stada należy, jaki ma kolor i wielkość
     const all = [{ h: this.rooster.h, k: 'cock', c: [.82, .6, .46], size: 1 }];
     for (const h of st.hens) all.push({ h, ...this.look(h), size: 1 });
+    if (st.stray) all.push({ h: st.stray, ...this.look(st.stray), size: 1 });
     for (const h of st.cocks) all.push({ h, k: 'cock', c: [[.8, .6, .5], [1.25, 1.2, 1.1], [.5, .36, .3], [1, .85, .6], [.4, .38, .4]][h.tint], size: .94 });
     for (const h of st.chicks) all.push(isTeen(h) ? { h, k: 'teen', c: (YOUNG[h.b] || YOUNG.w).map((v, i) => h.cock ? v * [1, .86, .72][i] : v), leg: h.b === 'z', size: .55 + (h.age - CHICK.teen) / (CHICK.adult - CHICK.teen) * .3 } : { h, k: 'chick', c: DOWN[h.b] || DOWN.w, leg: h.b === 'z', size: .72 + h.age * .2 });
     const ids = new Set(all.map(a => a.h.id));
@@ -3169,12 +3203,12 @@ class Farm {
       const clip = b.jt > 0 ? 'Jump' : !b.h.id && st.t < .05 ? 'Call' : run ? 'Run' : b.moving ? 'Walk' : b.bed || st.dark !== undefined ? 'Idle' : b.s === 'grain' || b.s === 'peck' ? 'Eat' : b.s === 'eat' ? (a.k === 'chick' ? 'Eat' : 'Feed') : b.lk || 'Idle'; animate(b, clip, ad, clip === 'Walk' ? 1.05 : clip === 'Run' ? 1.15 : clip === 'Eat' && b.s === 'grain' ? 1.8 : 1); if (!b.bed) b.y = 0;
       if (PUFF(a.k)) return this.kinds[a.k].put(b, a.size, a.c, a.leg, a.px > 26 && cn++ < (this.vr ? 3 : 8) && !this.low ? 0 : a.px > 7 ? 1 : 2);   // puch widać też z daleka
       this.kinds[a.k].put(b, a.size, a.c, a.leg, a.px > (this.vr ? 150 : 70) && i < (this.vr ? 4 : 9) && !this.low ? 0 : a.px > 26 ? 1 : 2); });
-    let n = 0; const cream = this.v2 ??= new THREE.Color(0xf0c79c), dark = this.v3 ??= new THREE.Color(0xa8623a); let nc = 0; const egg = (x, y, z, ry, e, big = 1, code) => { if (code && nc < 80) { o.position.set(x, y, z); o.rotation.set(1.45, 0, ry); o.scale.setScalar(big); o.updateMatrix(); this.codeM.setMatrixAt(nc++, o.matrix); return; } o.position.set(x, y, z); o.rotation.set(1.45, 0, ry); o.scale.setScalar(big); o.updateMatrix(); this.eggM.setMatrixAt(n, o.matrix); this.eggM.setColorAt(n++, e ? dark : cream); };
+    let n = 0; const cream = this.v2 ??= new THREE.Color(0xf0c79c), dark = this.v3 ??= new THREE.Color(0xa8623a), gold = this.v4 ??= new THREE.Color(1.25, .58, .015); let nc = 0; const egg = (x, y, z, ry, e, big = 1, code) => { if (code && nc < 80) { o.position.set(x, y, z); o.rotation.set(1.45, 0, ry); o.scale.setScalar(big); o.updateMatrix(); this.codeM.setMatrixAt(nc++, o.matrix); return; } o.position.set(x, y, z); o.rotation.set(1.45, 0, ry); o.scale.setScalar(big); o.updateMatrix(); this.eggM.setMatrixAt(n, o.matrix); this.eggM.setColorAt(n++, e === 2 ? gold : e ? dark : cream); };
     for (let i = 0; i < Math.min(nestAll(st), 15); i++) { const c = i % 3, k = i / 3 | 0; egg(NEST.x + .02 + Math.cos(k * 1.9) * .037, (st.belt ? .632 : .534) + (k > 3 ? .034 : 0), COOP.z - .26 + c * .405 + Math.sin(k * 1.9) * .037, k, i >= st.nest); }
     st.inc.forEach((e, i) => { const w = st.incLevel > 1 ? 6 : 3, c = i % w, r = i / w | 0, X = (c - (w - 1) / 2) * .13, Z = r * .13 - .03, a = -.35; egg(this.incM.position.x + X * Math.cos(a) + Z * Math.sin(a), .494, HATCHERY.z - X * Math.sin(a) + Z * Math.cos(a), i + (e.k > .85 ? Math.sin(performance.now() / 60 + i) * .3 : 0), BREEDS[e.b].eco); });
     this.factory(dt, (...a) => { if (n < 396) egg(...a); });
     const L = this.lay ??= (() => { const S = [], g = []; for (let i = 0; i < 46; i++) { const a = i * 2.4, r = .055 + (i % 5) * .011; g.push([box(.003, .003, .075 + (i % 3) * .02), i % 3 ? 0xc9a65a : 0xa98544, M(Math.cos(a) * r, .008 + (i % 4) * .005, Math.sin(a) * r, (i % 3 - 1) * .12, -a + (i % 2 ? .4 : -.4))]); } const m = new THREE.InstancedMesh(merge(g), MAT, 60); m.frustumCulled = false; m.receiveShadow = true; this.s.add(m); return m; })();
-    L.count = Math.min(60, st.grass.length); st.grass.forEach((e, i) => { const far = clamp(this.eye.distanceTo(this.v.set(e.x, 0, e.z)) / 7, 1, 1.7); egg(e.x, .03 * far, e.z, i, e.e, far); if (i < 60) { o.position.set(e.x, .012, e.z); o.rotation.set(0, i, 0); o.scale.setScalar(1.1 * far); o.updateMatrix(); L.setMatrixAt(i, o.matrix); } }); L.instanceMatrix.needsUpdate = true; if (this.botM && this.bot) { const p = this.bot, c = Math.cos(p.yaw), q = Math.sin(p.yaw); for (let i = 0; i < p.n; i++) { const u = (i % 3 - 1) * .06, v = -.12 + (i / 3 | 0) * .07; egg(p.x + u * c + v * q, .33, p.z - u * q + v * c, i); } } this.codeM.count = nc; this.codeM.instanceMatrix.needsUpdate = true; this.eggM.count = n; this.eggM.instanceMatrix.needsUpdate = true; if (this.eggM.instanceColor) this.eggM.instanceColor.needsUpdate = true;
+    L.count = Math.min(60, st.grass.length); st.grass.forEach((e, i) => { const far = clamp(this.eye.distanceTo(this.v.set(e.x, 0, e.z)) / 7, 1, 1.7); if (e.g) { const k = far * 1.45; egg(e.x, .035 * k, e.z, performance.now() / 900, 2, k); } else egg(e.x, .03 * far, e.z, i, e.e, far); if (i < 60) { o.position.set(e.x, .012, e.z); o.rotation.set(0, i, 0); o.scale.setScalar(1.1 * far); o.updateMatrix(); L.setMatrixAt(i, o.matrix); } }); L.instanceMatrix.needsUpdate = true; if (this.botM && this.bot) { const p = this.bot, c = Math.cos(p.yaw), q = Math.sin(p.yaw); for (let i = 0; i < p.n; i++) { const u = (i % 3 - 1) * .06, v = -.12 + (i / 3 | 0) * .07; egg(p.x + u * c + v * q, .33, p.z - u * q + v * c, i); } } this.codeM.count = nc; this.codeM.instanceMatrix.needsUpdate = true; this.eggM.count = n; this.eggM.instanceMatrix.needsUpdate = true; if (this.eggM.instanceColor) this.eggM.instanceColor.needsUpdate = true;
     this.grains = this.grains.filter(g => (g.life -= dt) > 0); this.grains.forEach((g, i) => { if (g.y > .015) g.y = Math.max(.015, g.y - dt * 3); o.position.set(g.x, g.y, g.z); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrix(); this.grainM.setMatrixAt(i, o.matrix); }); this.grainM.count = this.grains.length; this.grainM.instanceMatrix.needsUpdate = true;
     const f = st.trough / FEED.trough; this.food.visible = f > .01; this.food.scale.y = (.3 + f) * .72; this.food.position.y = .09 + f * .035;
     for (const k in this.folk) this.folk[k].begin(); this.staff(move ? dt : 0); this.robot(move ? dt : 0); this.drive(move ? dt : 0); for (const c of st.cust) this.person(c, move ? dt : 0); for (const k in this.folk) this.folk[k].end();
@@ -3522,11 +3556,12 @@ function label(key, cls, html, pos, act, lift = 0) {
   t.style.transform = `translate(${Math.max(w, Math.min(farm.w - w, x))}px,${y - lift}px) translate(-50%,-100%)`;
 }
 function labels(dt) {
+  { const n = !home && TASKS[st.task]?.btn; for (const id of ['incBtn', 'flockBtn', 'townBtn']) $(id).classList.toggle('guide', id === n && st.day < 9 && !document.querySelector('dialog[open]')); }
   tags.forEach(t => t.live = false);
   if (nestAll(st)) label('nest', '', eggs(nestAll(st)), [NEST.x, 1.25, NEST.z], () => did({ k: 'nest' }));
   if (st.trough < .4) label('trough', 'bad', st.trough > 0 ? 'Mało paszy' : 'Głodne!', [TROUGH.x, .5, TROUGH.z], () => did({ k: 'trough' }));
-  let row = 0;
-  for (const c of st.cust) if (c.s === 'wait') { const p = farm.people.get(c.id); if (p) label('c' + c.id, 'want', `${NEIGHBOURS[c.who].name}: ${eggs(c.want)}<i><u style="width:${Math.round((1 - c.k) * 25) * 4}%"></u></i>`, [p.position.x, 2.1, p.position.z], () => did({ k: 'guest', id: c.id }), row++ * 46); }
+  let row = 0; { const g = st.grass.find(e => e.g), b = st.stray && farm.birds.get(st.stray.id); if (g) { farm.lastGold = g; label('gold', 'gold', 'Złote jajko!', [g.x, .4, g.z], () => did({ k: 'egg', i: st.grass.indexOf(g) })); } if (b && b.bed !== 'in') label('stray', 'want', 'Przygarnij kurę', [b.x, .75, b.z], () => did({ k: 'bird', b })); }
+  for (const c of st.cust) if (c.s === 'wait') { const p = farm.people.get(c.id); if (p) label('c' + c.id, c.vip ? 'want vip' : 'want', `${NEIGHBOURS[c.who].name}: ${eggs(c.want)}${c.vip ? ', płaci podwójnie' : ''}<i><u style="width:${Math.round((1 - c.k) * 25) * 4}%"></u></i>`, [p.position.x, 2.1, p.position.z], () => did({ k: 'guest', id: c.id }), row++ * 46); }
   st.halls.forEach((h, i) => { const c = HALL_AT(i); if (!h.n) label('h' + i, 'want', 'Pusta hala: kup kury', [c.x, 4.6, c.z], () => did({ k: 'hall' })); else if (st.stop) label('h' + i, 'bad', st.stop === 'pasza' ? 'Brak paszy' : 'Pełny magazyn', [c.x, 4.6, c.z], openBuild); });
   const g = !home && st.task < 4 && st.day < 6 && !document.querySelector('dialog[open]') && [nestAll(st) && ['Dotknij gniazda', NEST.x, 1.85, NEST.z], null, ['Dotknij trawy', 0, .35, 2.4], st.trough < FEED.trough - .1 && ['Dotknij karmidła', TROUGH.x, .55, TROUGH.z]][st.task], H = $('hint');
   H.hidden = !g; hintAt = g && g.slice(1); if (g) { if (H.textContent !== g[0]) H.textContent = g[0]; const [x, y] = farm.toScreen(g[1], g[2], g[3]), w = H.offsetWidth / 2 + 8; H.style.left = Math.max(w, Math.min(farm.w - w, x)) + 'px'; H.style.top = y + 'px'; }
@@ -3540,8 +3575,9 @@ function did(hit) {
 }
 function act(hit) {
   if (hit.k === 'nest') { const n = takeNest(st); if (n) pop(NEST.x, 1, NEST.z, '+' + n); else say(nestAll(st) ? 'Nie ma już miejsca na jajka. Sprzedaj je w miasteczku albo dokup skrzynki.' : 'Gniazda są puste.'); }
-  if (hit.k === 'egg') { const e = st.grass[hit.i]; if (takeGrass(st, hit.i)) pop(e.x, .3, e.z, '+1'); else say('Nie ma już miejsca na jajka. Sprzedaj je albo dokup skrzynki.'); }
+  if (hit.k === 'egg') { const e = st.grass[hit.i]; if (e?.g) takeGrass(st, hit.i); else if (takeGrass(st, hit.i)) pop(e.x, .3, e.z, '+1'); else say('Nie ma już miejsca na jajka. Sprzedaj je albo dokup skrzynki.'); }
   if (hit.k === 'trough') { const n = fillTrough(st); if (n) pop(TROUGH.x, .5, TROUGH.z, '+' + kg(n)); else say(st.sack < .05 ? 'Worek jest pusty. Kup paszę.' : 'Karmidło jest pełne.'); }
+  if (hit.k === 'bird' && hit.b.h === st.stray) { welcome(); save(); ui(); return; }
   if (hit.k === 'bird') { const b = hit.b; b.hop = 1; const near = [...farm.birds.values()].filter(o => o.h.mood !== undefined && !o.h.pet && o.bed !== 'in' && Math.hypot(o.x - b.x, o.z - b.z) < 1.6); if (near.length > 1) { for (const o of near) if (petHen(o.h)) { o.hop = 1; pop(o.x, .6, o.z, 'Koo!'); } const left = st.hens.filter(h => !h.pet).length; say(`Pogłaskane kury: ${near.length}. ${left ? `Zostało jeszcze: ${left}.` : 'Dziś już wszystkie!'} Zadowolenie stada: ${Math.round(flockMood(st))}%.`); save(); ui(); return; } if (!b.h.id) say('Kogut Gustaw pilnuje podwórka.'); else { if (b.h.age !== undefined) { say(isTeen(b.h) ? `Podlotek: rośnie ${b.h.cock ? 'kogut' : 'kura'}. Dorośnie za ${days(CHICK.adult - b.h.age)}.` : `Pisklę. Za ${days(CHICK.teen - b.h.age)} będzie widać, czy to kura.`); return; } if (b.h.mood === undefined) { say(`Kogut ${b.h.name}. Sprzedasz go w okienku Stado.`); return; } const up = petHen(b.h); if (up) pop(b.x, .6, b.z, 'Koo!'); say(`${b.h.name}, ${BREEDS[b.h.b].name.toLowerCase()}: zadowolenie ${Math.round(b.h.mood)}%.`); } }
   if (hit.k === 'hall') { tab = 'halls'; openBuild(); return; }
   if (hit.k === 'sorter') { tab = 'brand'; openBuild(); return; }
@@ -3551,7 +3587,11 @@ function act(hit) {
   if (hit.k === 'grain') { if (st.dark !== undefined) say('Kury śpią w kurniku. Ziarno rzuć rano.'); else if (throwGrain(st)) farm.throwAt(hit.x, hit.z); else say('Worek jest pusty. Kup paszę.'); }
   save(); ui();
 }
+function welcome(h = adopt(st)) { if (!h) return say('W kurniku nie ma miejsca. Powiększ go, a kura zostanie.'); const b = farm.birds.get(h.id); if (b) { b.hop = 1; pop(b.x, .8, b.z, '+1'); } Sound.play('win'); say(`${h.name} zostaje u Ciebie!`); }
 function ev(n, d) {
+  if (n === 'gold') { Sound.play('win'); const b = farm.lastGold; if (b) pop(b.x, .5, b.z, '+' + zl(d)); say(`Złote jajko! Kolekcjoner płaci za nie ${zl(d)}.`); }
+  if (n === 'surprise') { if (d === 'gold') { Sound.play('peep'); say('Coś błyszczy w trawie. Rozejrzyj się!'); } if (d === 'vip') say('Idzie hojny gość. Dziś płaci podwójnie!'); if (d === 'stray') { Sound.play('cluck'); say('Zabłąkała się obca kura. Dotknij jej, żeby ją przygarnąć.'); } }
+  if (n === 'adopt') welcome(d);
   const s = { hatch: 'peep', back: 'coin', pickup: 'coin', driver: 'motor', task: 'win', day: 'crow', stop: 'no', late: 'no', sold: 'coin' }[n]; if (s) Sound.play(s); if (n === 'lay' && Math.random() < .35 && farm.view.zoom < 1.75) Sound.play('cluck');
   if (n === 'task' && d.end) win();
   if (n === 'lay') { const b = farm.birds.get(d.id); if (b) b.hop = 1; }
@@ -3606,7 +3646,7 @@ function panels() {
   $('nestgrid').innerHTML = Array.from({ length: lv.slots }, (_, i) => { const e = st.inc[i]; return `<div class="${e ? 'full' : ''}"><i></i>${e ? `<div class="prog"><u style="width:${Math.round(e.k * 100)}%"></u></div>` : ''}<span>${e ? realTime((1 - e.k) * HATCH.days) : 'wolne'}</span></div>`; }).join('');
   { const k = Math.max(0, ...st.inc.map(e => e.k)); $('hatchNext').hidden = !st.inc.length; $('hatchNext').textContent = st.inc.length ? `Najbliższe pisklę: ${whenClock((1 - k) * HATCH.days)}. ${st.live ? 'Pod jajkiem widzisz prawdziwy czas.' : 'Czas pod jajkiem to minuty przy zwykłej prędkości gry.'}` : ''; }
   $('put1').hidden = $('putAll').hidden = !st.incLevel; $('put1').disabled = fit < 1; $('putAll').disabled = fit < 2; $('put1').textContent = 'Włóż 1 jajko'; $('putEco').hidden = !st.incLevel || !(st.ecoB || st.stats.eco); $('putEco').disabled = fitE < 1; $('putEco').textContent = fitE ? `Włóż eko: ${eggs(fitE)}` : 'Brak jajek eko'; $('putAll').textContent = fit > 1 ? `Włóż ${eggs(fit)}` : 'Włóż wszystkie';
-  $('firstBox').hidden = !st.incLevel; $('first').innerHTML = [[1, 'Inkubator'], [0, 'Sąsiedzi']].map(([v, t]) => `<button data-v="${v}" aria-pressed="${+st.incFirst === v}">${t}</button>`).join('');
+  $('firstBox').hidden = !st.incLevel || !st.staff.includes('jadzia'); $('first').innerHTML = [[1, 'Inkubator'], [0, 'Sąsiedzi']].map(([v, t]) => `<button data-v="${v}" aria-pressed="${+st.incFirst === v}">${t}</button>`).join('');
   $('firstNote').textContent = st.incFirst ? 'Pani Jadzia zostawia w koszyku tyle jajek, ile jest wolnych miejsc w inkubatorze, i sprzedaje dopiero resztę. Wyjątek: gdy nie starcza na jutrzejszą pensję i worek paszy.' : 'Pani Jadzia sprzedaje sąsiadom wszystko, co zbierze.';
   $('hatchNote').textContent = !st.incLevel ? '' : stock(st) < 1 ? 'Koszyk jest pusty. Zbierz jajka z gniazd.' : slots(st) < 1 ? 'Wszystkie miejsca zajęte.' : space(st) < 1 ? 'W kurniku brakuje miejsca na nowe pisklęta. Powiększ go albo sprzedaj koguty.' : `W zapasie: ${eggs(st.basket)}${st.ecoB ? ` i ${st.ecoB} eko` : ''}. Pisklę dziedziczy rasę po Twoich kurach.`;
   $('buyInc').hidden = !next; if (next) { $('buyInc').textContent = `${st.incLevel ? 'Większy inkubator' : 'Kup inkubator'} (${next.slots} miejsc): ${zl(next.price)}`; $('buyInc').disabled = st.money < next.price; }
@@ -3688,7 +3728,7 @@ $('look').onclick = () => farm.fly(farm.view.zoom > 1.75 ? { zoom: 1 + st.yard *
 const deal = (id, f) => { $(id).onclick = () => { const t = f(); if (t) { say(t); save(); ui(); panels(); } }; };
 $('incBtn').onclick = () => { panels(); $('hatch').showModal(); }; $('flockBtn').onclick = () => { panels(); $('stado').showModal(); };
 deal('put1', () => putEggs(st, 1) && 'Jajko w inkubatorze. Pisklę za ' + days(HATCH.days) + '.'); deal('putEco', () => { const n = putEggs(st, 99, true); return n && `W inkubatorze: ${eggs(n)} eko.`; }); deal('putAll', () => { const n = putEggs(st, 99); return n && `W inkubatorze: ${eggs(n)}. Pisklęta za ${days(HATCH.days)}.`; });
-$('first').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.incFirst = b.dataset.v === '1'; save(); ui(); panels(); }; deal('buyInc', () => buyInc(st) && 'Inkubator stoi przy płocie. Włóż do niego jajka.'); $('buyYard').onclick = () => { if (buyYard(st)) { $('stado').close(); farm.fly({ zoom: 1 + st.yard * .32, x: st.yard * 3, z: .3, el: .62, az: .2 }); Sound.play('build'); say(`Wybieg ma teraz ${YARDS[st.yard].area} m².`); save(); ui(); } }; deal('buyCoop', () => buyCoop(st) && `Kurnik powiększony: ${capOf(st)} miejsc.`);
+$('first').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.incFirst = b.dataset.v === '1'; save(); ui(); panels(); }; deal('buyInc', () => buyInc(st) && (st.inc.some(e => e.sure) ? 'Pani Helena dorzuciła dwa jajka, które zaraz się wyklują!' : 'Inkubator stoi przy płocie. Włóż do niego jajka.')); $('buyYard').onclick = () => { if (buyYard(st)) { $('stado').close(); farm.fly({ zoom: 1 + st.yard * .32, x: st.yard * 3, z: .3, el: .62, az: .2 }); Sound.play('build'); say(`Wybieg ma teraz ${YARDS[st.yard].area} m².`); save(); ui(); } }; deal('buyCoop', () => buyCoop(st) && `Kurnik powiększony: ${capOf(st)} miejsc.`);
 deal('sellCock', () => { const p = sellCock(st); return p && `Kogut sprzedany za ${zl(p)}.`; });
 $('breeds').onclick = e => { const k = e.target.dataset.hen, h = k && buyHen(st, k); if (h) { say(`Nowa kura: ${h.name}, ${BREEDS[k].name.toLowerCase()}.`); save(); ui(); panels(); } };
 document.querySelectorAll('.shut').forEach(b => b.onclick = () => b.closest('dialog').close());
@@ -3809,11 +3849,12 @@ function label(key, cls, html, pos, act, lift = 0) {
   t.style.transform = `translate(${Math.max(w, Math.min(farm.w - w, x))}px,${y - lift}px) translate(-50%,-100%)`;
 }
 function labels(dt) {
+  { const n = !home && TASKS[st.task]?.btn; for (const id of ['incBtn', 'flockBtn', 'townBtn']) $(id).classList.toggle('guide', id === n && st.day < 9 && !document.querySelector('dialog[open]')); }
   tags.forEach(t => t.live = false);
   if (nestAll(st)) label('nest', '', eggs(nestAll(st)), [NEST.x, 1.25, NEST.z], () => did({ k: 'nest' }));
   if (st.trough < .4) label('trough', 'bad', st.trough > 0 ? "Low on feed" : "Hungry!", [TROUGH.x, .5, TROUGH.z], () => did({ k: 'trough' }));
-  let row = 0;
-  for (const c of st.cust) if (c.s === 'wait') { const p = farm.people.get(c.id); if (p) label('c' + c.id, 'want', `${NEIGHBOURS[c.who].name}: ${eggs(c.want)}<i><u style="width:${Math.round((1 - c.k) * 25) * 4}%"></u></i>`, [p.position.x, 2.1, p.position.z], () => did({ k: 'guest', id: c.id }), row++ * 46); }
+  let row = 0; { const g = st.grass.find(e => e.g), b = st.stray && farm.birds.get(st.stray.id); if (g) { farm.lastGold = g; label('gold', 'gold', "Golden egg!", [g.x, .4, g.z], () => did({ k: 'egg', i: st.grass.indexOf(g) })); } if (b && b.bed !== 'in') label('stray', 'want', "Take her in", [b.x, .75, b.z], () => did({ k: 'bird', b })); }
+  for (const c of st.cust) if (c.s === 'wait') { const p = farm.people.get(c.id); if (p) label('c' + c.id, c.vip ? 'want vip' : 'want', `${NEIGHBOURS[c.who].name}: ${eggs(c.want)}${c.vip ? ", pays double" : ''}<i><u style="width:${Math.round((1 - c.k) * 25) * 4}%"></u></i>`, [p.position.x, 2.1, p.position.z], () => did({ k: 'guest', id: c.id }), row++ * 46); }
   st.halls.forEach((h, i) => { const c = HALL_AT(i); if (!h.n) label('h' + i, 'want', "Empty barn: buy hens", [c.x, 4.6, c.z], () => did({ k: 'hall' })); else if (st.stop) label('h' + i, 'bad', st.stop === 'pasza' ? "Out of feed" : "Storage full", [c.x, 4.6, c.z], openBuild); });
   const g = !home && st.task < 4 && st.day < 6 && !document.querySelector('dialog[open]') && [nestAll(st) && ["Tap the nest", NEST.x, 1.85, NEST.z], null, ["Tap the grass", 0, .35, 2.4], st.trough < FEED.trough - .1 && ["Tap the feeder", TROUGH.x, .55, TROUGH.z]][st.task], H = $('hint');
   H.hidden = !g; hintAt = g && g.slice(1); if (g) { if (H.textContent !== g[0]) H.textContent = g[0]; const [x, y] = farm.toScreen(g[1], g[2], g[3]), w = H.offsetWidth / 2 + 8; H.style.left = Math.max(w, Math.min(farm.w - w, x)) + 'px'; H.style.top = y + 'px'; }
@@ -3827,8 +3868,9 @@ function did(hit) {
 }
 function act(hit) {
   if (hit.k === 'nest') { const n = takeNest(st); if (n) pop(NEST.x, 1, NEST.z, '+' + n); else say(nestAll(st) ? "No more room for eggs. Sell them in town or buy crates." : "The nests are empty."); }
-  if (hit.k === 'egg') { const e = st.grass[hit.i]; if (takeGrass(st, hit.i)) pop(e.x, .3, e.z, '+1'); else say("No more room for eggs. Sell some or buy crates."); }
+  if (hit.k === 'egg') { const e = st.grass[hit.i]; if (e?.g) takeGrass(st, hit.i); else if (takeGrass(st, hit.i)) pop(e.x, .3, e.z, '+1'); else say("No more room for eggs. Sell some or buy crates."); }
   if (hit.k === 'trough') { const n = fillTrough(st); if (n) pop(TROUGH.x, .5, TROUGH.z, '+' + kg(n)); else say(st.sack < .05 ? "The sack is empty. Buy feed." : "The feeder is full."); }
+  if (hit.k === 'bird' && hit.b.h === st.stray) { welcome(); save(); ui(); return; }
   if (hit.k === 'bird') { const b = hit.b; b.hop = 1; const near = [...farm.birds.values()].filter(o => o.h.mood !== undefined && !o.h.pet && o.bed !== 'in' && Math.hypot(o.x - b.x, o.z - b.z) < 1.6); if (near.length > 1) { for (const o of near) if (petHen(o.h)) { o.hop = 1; pop(o.x, .6, o.z, "Cluck!"); } const left = st.hens.filter(h => !h.pet).length; say(`Hens petted: ${near.length}. ${left ? `Still to go: ${left}.` : "That's all of them today!"} Flock happiness: ${Math.round(flockMood(st))}%.`); save(); ui(); return; } if (!b.h.id) say("Gustav the rooster is guarding the yard."); else { if (b.h.age !== undefined) { say(isTeen(b.h) ? `Youngster: this will be ${b.h.cock ? 'a rooster' : 'a hen'}. Fully grown in ${days(CHICK.adult - b.h.age)}.` : `A chick. In ${days(CHICK.teen - b.h.age)} you'll see whether it's a hen.`); return; } if (b.h.mood === undefined) { say(`Rooster ${b.h.name}. You can sell him in the Flock window.`); return; } const up = petHen(b.h); if (up) pop(b.x, .6, b.z, "Cluck!"); say(`${b.h.name}, ${BREEDS[b.h.b].name.toLowerCase()}: happiness ${Math.round(b.h.mood)}%.`); } }
   if (hit.k === 'hall') { tab = 'halls'; openBuild(); return; }
   if (hit.k === 'sorter') { tab = 'brand'; openBuild(); return; }
@@ -3838,7 +3880,11 @@ function act(hit) {
   if (hit.k === 'grain') { if (st.dark !== undefined) say("The hens are asleep in the coop. Scatter grain in the morning."); else if (throwGrain(st)) farm.throwAt(hit.x, hit.z); else say("The sack is empty. Buy feed."); }
   save(); ui();
 }
+function welcome(h = adopt(st)) { if (!h) return say("There's no room in the coop. Enlarge it and the hen will stay."); const b = farm.birds.get(h.id); if (b) { b.hop = 1; pop(b.x, .8, b.z, '+1'); } Sound.play('win'); say(`${h.name} is staying with you!`); }
 function ev(n, d) {
+  if (n === 'gold') { Sound.play('win'); const b = farm.lastGold; if (b) pop(b.x, .5, b.z, '+' + zl(d)); say(`A golden egg! A collector pays ${zl(d)}.`); }
+  if (n === 'surprise') { if (d === 'gold') { Sound.play('peep'); say("Something is glinting in the grass. Look around!"); } if (d === 'vip') say("A generous guest is coming and paying double today!"); if (d === 'stray') { Sound.play('cluck'); say("A stray hen has wandered in. Tap her to take her in."); } }
+  if (n === 'adopt') welcome(d);
   const s = { hatch: 'peep', back: 'coin', pickup: 'coin', driver: 'motor', task: 'win', day: 'crow', stop: 'no', late: 'no', sold: 'coin' }[n]; if (s) Sound.play(s); if (n === 'lay' && Math.random() < .35 && farm.view.zoom < 1.75) Sound.play('cluck');
   if (n === 'task' && d.end) win();
   if (n === 'lay') { const b = farm.birds.get(d.id); if (b) b.hop = 1; }
@@ -3893,7 +3939,7 @@ function panels() {
   $('nestgrid').innerHTML = Array.from({ length: lv.slots }, (_, i) => { const e = st.inc[i]; return `<div class="${e ? 'full' : ''}"><i></i>${e ? `<div class="prog"><u style="width:${Math.round(e.k * 100)}%"></u></div>` : ''}<span>${e ? realTime((1 - e.k) * HATCH.days) : "free"}</span></div>`; }).join('');
   { const k = Math.max(0, ...st.inc.map(e => e.k)); $('hatchNext').hidden = !st.inc.length; $('hatchNext').textContent = st.inc.length ? `Next chick: ${whenClock((1 - k) * HATCH.days)}. ${st.live ? "The time under each egg is real time." : "The time under each egg is in minutes at normal game speed."}` : ''; }
   $('put1').hidden = $('putAll').hidden = !st.incLevel; $('put1').disabled = fit < 1; $('putAll').disabled = fit < 2; $('put1').textContent = "Add 1 egg"; $('putEco').hidden = !st.incLevel || !(st.ecoB || st.stats.eco); $('putEco').disabled = fitE < 1; $('putEco').textContent = fitE ? `Add organic: ${eggs(fitE)}` : "No organic eggs"; $('putAll').textContent = fit > 1 ? `Add ${eggs(fit)}` : "Add all";
-  $('firstBox').hidden = !st.incLevel; $('first').innerHTML = [[1, "Incubator"], [0, "Neighbours"]].map(([v, t]) => `<button data-v="${v}" aria-pressed="${+st.incFirst === v}">${t}</button>`).join('');
+  $('firstBox').hidden = !st.incLevel || !st.staff.includes('jadzia'); $('first').innerHTML = [[1, "Incubator"], [0, "Neighbours"]].map(([v, t]) => `<button data-v="${v}" aria-pressed="${+st.incFirst === v}">${t}</button>`).join('');
   $('firstNote').textContent = st.incFirst ? "Hattie keeps enough eggs in the basket to fill the free incubator slots and sells only the rest. Exception: when you can't afford tomorrow's wages and a sack of feed." : "Hattie sells everything she collects to the neighbours.";
   $('hatchNote').textContent = !st.incLevel ? '' : stock(st) < 1 ? "The basket is empty. Collect eggs from the nests." : slots(st) < 1 ? "All slots are taken." : space(st) < 1 ? "There's no room in the coop for new chicks. Enlarge it or sell some roosters." : `In stock: ${eggs(st.basket)}${st.ecoB ? ` and ${st.ecoB} organic` : ''}. Chicks inherit the breed of your hens.`;
   $('buyInc').hidden = !next; if (next) { $('buyInc').textContent = `${st.incLevel ? "Bigger incubator" : "Buy an incubator"} (${next.slots} places): ${zl(next.price)}`; $('buyInc').disabled = st.money < next.price; }
@@ -3975,7 +4021,7 @@ $('look').onclick = () => farm.fly(farm.view.zoom > 1.75 ? { zoom: 1 + st.yard *
 const deal = (id, f) => { $(id).onclick = () => { const t = f(); if (t) { say(t); save(); ui(); panels(); } }; };
 $('incBtn').onclick = () => { panels(); $('hatch').showModal(); }; $('flockBtn').onclick = () => { panels(); $('stado').showModal(); };
 deal('put1', () => putEggs(st, 1) && "The egg is in the incubator. A chick in " + days(HATCH.days) + '.'); deal('putEco', () => { const n = putEggs(st, 99, true); return n && `In the incubator: ${eggs(n)} organic.`; }); deal('putAll', () => { const n = putEggs(st, 99); return n && `In the incubator: ${eggs(n)}. Chicks in ${days(HATCH.days)}.`; });
-$('first').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.incFirst = b.dataset.v === '1'; save(); ui(); panels(); }; deal('buyInc', () => buyInc(st) && "The incubator is by the fence. Put some eggs in it."); $('buyYard').onclick = () => { if (buyYard(st)) { $('stado').close(); farm.fly({ zoom: 1 + st.yard * .32, x: st.yard * 3, z: .3, el: .62, az: .2 }); Sound.play('build'); say(`The meadow is now ${YARDS[st.yard].area} m².`); save(); ui(); } }; deal('buyCoop', () => buyCoop(st) && `Coop enlarged: ${capOf(st)} places.`);
+$('first').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.incFirst = b.dataset.v === '1'; save(); ui(); panels(); }; deal('buyInc', () => buyInc(st) && (st.inc.some(e => e.sure) ? "Mrs. Helen added two eggs that are about to hatch!" : "The incubator is by the fence. Put some eggs in it.")); $('buyYard').onclick = () => { if (buyYard(st)) { $('stado').close(); farm.fly({ zoom: 1 + st.yard * .32, x: st.yard * 3, z: .3, el: .62, az: .2 }); Sound.play('build'); say(`The meadow is now ${YARDS[st.yard].area} m².`); save(); ui(); } }; deal('buyCoop', () => buyCoop(st) && `Coop enlarged: ${capOf(st)} places.`);
 deal('sellCock', () => { const p = sellCock(st); return p && `Rooster sold for ${zl(p)}.`; });
 $('breeds').onclick = e => { const k = e.target.dataset.hen, h = k && buyHen(st, k); if (h) { say(`New hen: ${h.name}, ${BREEDS[k].name.toLowerCase()}.`); save(); ui(); panels(); } };
 document.querySelectorAll('.shut').forEach(b => b.onclick = () => b.closest('dialog').close());

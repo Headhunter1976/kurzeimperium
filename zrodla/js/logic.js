@@ -10,7 +10,7 @@ function addHen(st, id = st.nextId++, tint = (id - 1) % FEATHERS.length, b = 'w'
   st.hens.push(h); return h;
 }
 function newGame() {
-  const st = { v: 1, day: 1, t: .04, money: START.money, sack: START.sack, trough: START.trough, basket: 0, nest: 2, grass: [], hens: [], nextId: 1, cust: [], plan: [], task: 0,
+  const st = { v: 1, day: 1, t: .04, money: START.money, sack: START.sack, trough: START.trough, basket: 0, nest: 2, grass: [], hens: [], nextId: 1, cust: [], plan: [], task: 0, live: false,
     stats: { collected: 0, sold: 0, grain: 0, fills: 0 }, today: { laid: 0, sold: 0, earned: 0 } };
   upgrade(st); for (let i = 0; i < START.hens; i++) addHen(st);
   planDay(st); return st;
@@ -29,6 +29,7 @@ function upgrade(s) {
   if (s.raw === undefined) { s.raw = 0; s.task = s.task > 20 ? s.task + 2 : Math.min(s.task, 18); } if (s.packer === undefined) { const old = TASKS.filter(t => !t.fresh); s.task = s.task < old.length ? TASKS.indexOf(old[s.task]) : TASKS.length; s.packer = s.link = false; } s.printer ??= false; s.robot ??= false; s.bot = null; s.farmNo ??= '0000' + String(1000 + Math.random() * 9000 | 0);
   s.ecoB ??= 0; s.ecoNest ??= 0; s.staff ??= []; s.paid ??= []; s.jobs ??= {}; for (const h of s.hens) h.b ??= 'w'; for (const c of [...s.chicks, ...s.inc]) c.b ??= 'w';
   for (const k of ['put', 'hatched', 'cocks', 'signed', 'deliveries', 'market', 'town', 'eco']) s.stats[k] ??= 0;
+  if (!s.tv) { s.tv = 1; if (s.task < 15) { const i = TASKS.slice(0, 15).findIndex(t => t.now(s) < t.goal); s.task = i < 0 ? 15 : i; } } s.sur ??= { i: s.day > 3 ? 9 : 0, at: s.day > 3 ? s.day + 1.3 : SURPRISE.first[0][0] }; s.stray ??= null;
   return s;
 }
 // --- Zbyt: sąsiedzi, targ, umowy, wyjazdy ---
@@ -176,7 +177,7 @@ function putEggs(st, n, eco = false) {   // rasa pisklęcia zależy od tego, jak
   for (let i = 0; i < n; i++) st.inc.push({ k: 0, b: moms.length ? moms[Math.random() * moms.length | 0].b : eco ? 'z' : 'w' });
   st[key] -= n; st.raw = Math.max(0, st.raw - n); st.stats.put += n; return n;
 }
-function buyInc(st) { const n = INC[st.incLevel + 1]; if (!n || st.money < n.price) return false; st.money -= n.price; st.incLevel++; return true; }
+function buyInc(st) { const n = INC[st.incLevel + 1]; if (!n || st.money < n.price) return false; st.money -= n.price; st.incLevel++; if (st.incLevel === 1 && !st.stats.hatched) st.inc.push(...[.62, .5].map(k => ({ k, b: 'w', sure: true }))); return true; }   // na start dwa jajka od sąsiadki, które zaraz się wyklują
 function buyCoop(st) { const n = COOPS[st.coop + 1]; if (!n || st.money < n.price) return false; st.money -= n.price; st.coop++; return true; }
 const cockPrice = st => Math.round(COCK.price * st.cockRate * 2) / 2;
 function sellCock(st) { if (!st.cocks.length) return 0; const p = cockPrice(st); st.cocks.pop(); st.money += p; st.today.earned += p; st.stats.cocks++; st.cockRate = Math.max(.4, st.cockRate * (1 - COCK.drop)); return p; }
@@ -184,7 +185,7 @@ function brood(st, d, ev) {
   for (const e of st.inc) e.k += d / HATCH.days;
   for (const e of st.inc.filter(e => e.k >= 1)) {
     st.inc.splice(st.inc.indexOf(e), 1);
-    if (Math.random() < hatchChance(st)) { const c = { id: st.nextId++, age: 0, b: e.b, cock: Math.random() < HATCH.cocks, tint: Math.random() * 30 | 0 }; st.chicks.push(c); st.stats.hatched++; ev('hatch', c); }
+    if (e.sure || Math.random() < hatchChance(st)) { const c = { id: st.nextId++, age: 0, b: e.b, cock: Math.random() < HATCH.cocks, tint: Math.random() * 30 | 0 }; st.chicks.push(c); st.stats.hatched++; ev('hatch', c); }
     else ev('dud');
   }
   if (st.trough > 0) for (const c of st.chicks) c.age += d;           // głodne pisklęta nie rosną
@@ -218,6 +219,16 @@ function dawn(st, ev) {
     st.rate = clamp(st.rate + rnd(-MARKET.noise, MARKET.noise), MARKET.floor, 1.25); planDay(st); ev('day', sum);
 }
 // Posuwa czas. ev(nazwa, dane) mówi grafice, co się stało. spot(kura) podaje miejsce jajka w trawie.
+// Niespodzianka: złote jajko w trawie, hojny gość albo zbłąkana kura
+function surprise(st, ev, spot) {
+  const S = st.sur; if (st.goldNew) { ev('gold', st.goldNew); st.goldNew = 0; } if (st.away || st.day + st.t < S.at || st.t > .8) return;
+  let k = S.i < 3 ? SURPRISE.first[S.i][1] : ['gold', 'vip', 'gold', 'stray', 'vip'][Math.random() * 5 | 0]; if (k === 'stray' && (space(st) < 1 || st.stray || S.i > 3 && Math.random() < .5)) k = 'gold';
+  if (k === 'vip') { const have = stock(st) + nestAll(st); if (have < 3) { S.at += .08; return; } const who = [0, 1, 2, 3].find(w => !st.cust.some(c => c.who === w)) ?? 0; st.cust.push({ id: st.nextId++, who, want: Math.max(3, Math.min(10, have)), s: 'in', k: 0, got: 0, vip: true }); }
+  if (k === 'gold') st.grass.push({ ...spot(st.hens[0]), e: false, g: 1 });
+  if (k === 'stray') st.stray = { id: st.nextId++, b: 'w', name: freshName(NAMES, st.hens), tint: Math.random() * FEATHERS.length | 0, mood: 70, pet: true, lay: [] };
+  S.i++; S.at = S.i < 3 ? Math.max(st.day + st.t + .3, SURPRISE.first[S.i][0]) : st.day + st.t + rnd(...SURPRISE.gap); ev('surprise', k);
+}
+function adopt(st) { const h = st.stray; if (!h || space(st) < 1) return null; st.stray = null; h.pet = false; st.hens.push(h); return h; }
 function step(st, sec, ev, spot) {
   if (st.dark !== undefined) {   // noc: wszystko śpi, tylko pojazd dojeżdża do domu, a ostatni sąsiad wraca do siebie
     st.dark += sec / nightSec(st); tripStep(st, sec / lightSec(st), ev); for (const c of st.cust) { if (c.s !== 'out') { c.s = 'out'; c.k = 0; } c.k += sec / walkSec(st); } st.cust = st.cust.filter(c => c.k < 1);
@@ -225,7 +236,7 @@ function step(st, sec, ev, spot) {
   }
   const d = sec / lightSec(st); st.t += d;
   if (st.away && st.trough < .5) { const n = Math.min(FEED.trough - st.trough, st.sack); st.trough += n; st.sack -= n; }   // gdy Cię nie ma, sąsiad dosypuje z worka
-  const fed = st.trough > 0; st.trough = Math.max(0, st.trough - eatPerDay(st) * d); brood(st, d, ev); trade(st, d, ev); line(st, d, ev); work(st, d, ev); robot(st, sec, ev);
+  const fed = st.trough > 0; st.trough = Math.max(0, st.trough - eatPerDay(st) * d); brood(st, d, ev); trade(st, d, ev); line(st, d, ev); work(st, d, ev); robot(st, sec, ev); surprise(st, ev, spot);
   if (fed && !st.trough) ev('hungry');
   for (const h of st.hens) {
     h.mood = st.trough > 0 ? (h.mood < HEN.calm ? Math.min(HEN.calm, h.mood + 40 * d) : Math.max(HEN.calm, h.mood - HEN.moodDrop * d)) : clamp(h.mood - HEN.hungryDrop * d);
@@ -249,7 +260,7 @@ function step(st, sec, ev, spot) {
     else if (c.k >= 1 && c.s === 'wait') { c.s = 'out'; c.k = 0; }
   }
   st.cust = st.cust.filter(c => !(c.s === 'out' && c.k >= 1));
-  if (st.t >= 1) { st.dark = (st.t - 1) * lightSec(st) / nightSec(st); st.t = 1; st.plan = []; st.jobs = {}; st.bot = st.botAt = null; ev('dusk'); }
+  if (st.t >= 1) { st.dark = (st.t - 1) * lightSec(st) / nightSec(st); st.t = 1; st.plan = []; st.jobs = {}; st.bot = st.botAt = null; if (st.stray) { const h = adopt(st); st.stray = null; if (h) ev('adopt', h); } ev('dusk'); }
   const k = TASKS[st.task]; if (k && k.now(st) >= k.goal) { st.money += k.pay; st.task++; ev('task', k); }
 }
 const stock = st => st.basket + st.ecoB, nestAll = st => st.nest + st.ecoNest;
@@ -258,7 +269,7 @@ function takeNest(st) {
   const n = Math.min(st.nest, room(st)); st.nest -= n; st.basket += n;
   const e = Math.min(st.ecoNest, room(st)); st.ecoNest -= e; st.ecoB += e; st.stats.eco += e; st.stats.collected += n + e; if (!st.printer) st.raw += n + e; return n + e;
 }
-function takeGrass(st, i) { const g = st.grass[i]; if (!g || room(st) < 1) return 0; st.grass.splice(i, 1); if (g.e) { st.ecoB++; st.stats.eco++; } else st.basket++; if (!st.printer) st.raw++; st.stats.collected++; return 1; }
+function takeGrass(st, i) { const g = st.grass[i]; if (g?.g) { const [a, b, c] = SURPRISE.gold, p = Math.round(Math.min(c, a + b * (st.hens.length + hallHens(st)))); st.grass.splice(i, 1); st.money += p; st.today.earned += p; st.goldNew = p; return 1; } if (!g || room(st) < 1) return 0; st.grass.splice(i, 1); if (g.e) { st.ecoB++; st.stats.eco++; } else st.basket++; if (!st.printer) st.raw++; st.stats.collected++; return 1; }
 function fillTrough(st) {
   const n = Math.min(FEED.trough - st.trough, st.sack); if (n < .05) return 0;
   st.trough += n; st.sack = Math.max(0, st.sack - n); st.stats.fills++; return n;
@@ -270,7 +281,7 @@ function petHen(h) { if (h.pet) return false; h.pet = true; h.mood = clamp(h.moo
 function sellTo(st, id, max = st.basket) {
   const c = st.cust.find(c => c.id === id); if (!c || c.s !== 'wait') return null;
   const n = Math.min(c.want, max); if (!n) return { n: 0, c };
-  const pay = n * eggPrice(st); st.sat = Math.min(1, st.sat + n * SATE.full); st.basket -= n; st.raw = Math.max(0, st.raw - n); c.want -= n; c.got += n; st.money += pay; st.stats.sold += n; st.today.sold += n; st.today.earned += pay;
+  const pay = n * eggPrice(st) * (c.vip ? SURPRISE.vip : 1); st.sat = Math.min(1, st.sat + n * SATE.full); st.basket -= n; st.raw = Math.max(0, st.raw - n); c.want -= n; c.got += n; st.money += pay; st.stats.sold += n; st.today.sold += n; st.today.earned += pay;
   if (!c.want) { c.s = 'out'; c.k = 0; } return { n, pay, c };
 }
 function buyHen(st, b = 'w') { const p = BREEDS[b].price; if (st.money < p || space(st) < 1) return null; st.money -= p; return addHen(st, undefined, undefined, b); }

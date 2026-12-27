@@ -94,19 +94,19 @@ const FEATHERS = [0xfff6e6, 0xb8602c, 0x4a3a38, 0xd99a55, 0xf3dfc0, 0x8f4526];
 const TASKS = [
   { text: 'Zbierz 3 jajka', now: s => s.stats.collected, goal: 3, pay: 5 },
   { text: 'Sprzedaj jajka sąsiadowi', now: s => s.stats.sold, goal: 1, pay: 5 },
-  { text: 'Rzuć ziarno na trawę', now: s => s.stats.grain, goal: 3, pay: 5 },
+  { text: 'Rzuć ziarno na trawę', now: s => s.stats.grain, goal: 1, pay: 5 },
   { text: 'Dosyp paszy do karmidła', now: s => s.stats.fills, goal: 1, pay: 5 },
-  { text: 'Kup kurę', now: s => s.hens.length, goal: 6, pay: 10 },
-  { text: 'Sprzedaj 50 jajek', now: s => s.stats.sold, goal: 50, pay: 20 },
-  { text: 'Miej 9 kur', now: s => s.hens.length, goal: 9, pay: 20 },
-  { text: 'Kup inkubator', now: s => s.incLevel, goal: 1, pay: 15 },
-  { text: 'Włóż jajka do inkubatora', now: s => s.stats.put, goal: 3, pay: 10 },
-  { text: 'Doczekaj się piskląt', now: s => s.stats.hatched, goal: 3, pay: 20 },
+  { text: 'Kup inkubator', now: s => s.incLevel, goal: 1, pay: 15, btn: 'incBtn' },
+  { text: 'Włóż jajka do inkubatora', now: s => s.stats.put, goal: 2, pay: 10, btn: 'incBtn' },
+  { text: 'Kup kurę', now: s => s.hens.length, goal: 6, pay: 10, btn: 'flockBtn' },
+  { text: 'Doczekaj się piskląt', now: s => s.stats.hatched, goal: 2, pay: 15 },
+  { text: 'Miej 8 kur', now: s => s.hens.length, goal: 8, pay: 20, btn: 'flockBtn' },
+  { text: 'Sprzedaj 20 jajek', now: s => s.stats.sold, goal: 20, pay: 20 },
+  { text: 'Kup rower z przyczepką', now: s => s.ride, goal: 1, pay: 15, btn: 'townBtn' },
+  { text: 'Podpisz umowę ze sklepem', now: s => s.stats.signed, goal: 1, pay: 10, btn: 'townBtn' },
   { text: 'Sprzedaj koguta', now: s => s.stats.cocks, goal: 1, pay: 10 },
   { text: 'Powiększ kurnik', now: s => s.coop, goal: 1, pay: 30 },
   { text: 'Miej 18 kur', now: s => s.hens.length, goal: 18, pay: 50 },
-  { text: 'Kup rower z przyczepką', now: s => s.ride, goal: 1, pay: 15 },
-  { text: 'Podpisz umowę ze sklepem', now: s => s.stats.signed, goal: 1, pay: 10 },
   { text: 'Miej 25 kur', now: s => s.hens.length, goal: 25, pay: 100 },
   { text: 'Dostarcz zamówienia', now: s => s.stats.deliveries, goal: 3, pay: 30 },
   { text: 'Sprzedaj jajka na targu', now: s => s.stats.market, goal: 60, pay: 40 },
@@ -142,3 +142,6 @@ const ROBOT = { price: 120, speed: .62, x: 2.4, z: 3.72 };                    //
 
 const PACKER = { price: 180, bonus: .1 };                                     // bonus: o ile drożej płaci miasteczko za jajka w kartonikach
 const LINK = { price: 1200, more: .1 };                                       // wspólna taśma hal: more: o ile więcej całych jajek
+
+// NIESPODZIANKI: pierwsze trzy o stałej porze, żeby początek był ciekawy, potem co kilka dni losowo
+const SURPRISE = { first: [[1.6, 'gold'], [2.3, 'vip'], [3.25, 'stray']], gap: [1.6, 3.4], gold: [15, .4, 60], vip: 2 };   // gold: podstawa, dodatek za kurę, najwyżej

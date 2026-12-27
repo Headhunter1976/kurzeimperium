@@ -33,11 +33,12 @@ function label(key, cls, html, pos, act, lift = 0) {
   t.style.transform = `translate(${Math.max(w, Math.min(farm.w - w, x))}px,${y - lift}px) translate(-50%,-100%)`;
 }
 function labels(dt) {
+  { const n = !home && TASKS[st.task]?.btn; for (const id of ['incBtn', 'flockBtn', 'townBtn']) $(id).classList.toggle('guide', id === n && st.day < 9 && !document.querySelector('dialog[open]')); }
   tags.forEach(t => t.live = false);
   if (nestAll(st)) label('nest', '', eggs(nestAll(st)), [NEST.x, 1.25, NEST.z], () => did({ k: 'nest' }));
   if (st.trough < .4) label('trough', 'bad', st.trough > 0 ? 'Mało paszy' : 'Głodne!', [TROUGH.x, .5, TROUGH.z], () => did({ k: 'trough' }));
-  let row = 0;
-  for (const c of st.cust) if (c.s === 'wait') { const p = farm.people.get(c.id); if (p) label('c' + c.id, 'want', `${NEIGHBOURS[c.who].name}: ${eggs(c.want)}<i><u style="width:${Math.round((1 - c.k) * 25) * 4}%"></u></i>`, [p.position.x, 2.1, p.position.z], () => did({ k: 'guest', id: c.id }), row++ * 46); }
+  let row = 0; { const g = st.grass.find(e => e.g), b = st.stray && farm.birds.get(st.stray.id); if (g) { farm.lastGold = g; label('gold', 'gold', 'Złote jajko!', [g.x, .4, g.z], () => did({ k: 'egg', i: st.grass.indexOf(g) })); } if (b && b.bed !== 'in') label('stray', 'want', 'Przygarnij kurę', [b.x, .75, b.z], () => did({ k: 'bird', b })); }
+  for (const c of st.cust) if (c.s === 'wait') { const p = farm.people.get(c.id); if (p) label('c' + c.id, c.vip ? 'want vip' : 'want', `${NEIGHBOURS[c.who].name}: ${eggs(c.want)}${c.vip ? ', płaci podwójnie' : ''}<i><u style="width:${Math.round((1 - c.k) * 25) * 4}%"></u></i>`, [p.position.x, 2.1, p.position.z], () => did({ k: 'guest', id: c.id }), row++ * 46); }
   st.halls.forEach((h, i) => { const c = HALL_AT(i); if (!h.n) label('h' + i, 'want', 'Pusta hala: kup kury', [c.x, 4.6, c.z], () => did({ k: 'hall' })); else if (st.stop) label('h' + i, 'bad', st.stop === 'pasza' ? 'Brak paszy' : 'Pełny magazyn', [c.x, 4.6, c.z], openBuild); });
   const g = !home && st.task < 4 && st.day < 6 && !document.querySelector('dialog[open]') && [nestAll(st) && ['Dotknij gniazda', NEST.x, 1.85, NEST.z], null, ['Dotknij trawy', 0, .35, 2.4], st.trough < FEED.trough - .1 && ['Dotknij karmidła', TROUGH.x, .55, TROUGH.z]][st.task], H = $('hint');
   H.hidden = !g; hintAt = g && g.slice(1); if (g) { if (H.textContent !== g[0]) H.textContent = g[0]; const [x, y] = farm.toScreen(g[1], g[2], g[3]), w = H.offsetWidth / 2 + 8; H.style.left = Math.max(w, Math.min(farm.w - w, x)) + 'px'; H.style.top = y + 'px'; }
@@ -51,8 +52,9 @@ function did(hit) {
 }
 function act(hit) {
   if (hit.k === 'nest') { const n = takeNest(st); if (n) pop(NEST.x, 1, NEST.z, '+' + n); else say(nestAll(st) ? 'Nie ma już miejsca na jajka. Sprzedaj je w miasteczku albo dokup skrzynki.' : 'Gniazda są puste.'); }
-  if (hit.k === 'egg') { const e = st.grass[hit.i]; if (takeGrass(st, hit.i)) pop(e.x, .3, e.z, '+1'); else say('Nie ma już miejsca na jajka. Sprzedaj je albo dokup skrzynki.'); }
+  if (hit.k === 'egg') { const e = st.grass[hit.i]; if (e?.g) takeGrass(st, hit.i); else if (takeGrass(st, hit.i)) pop(e.x, .3, e.z, '+1'); else say('Nie ma już miejsca na jajka. Sprzedaj je albo dokup skrzynki.'); }
   if (hit.k === 'trough') { const n = fillTrough(st); if (n) pop(TROUGH.x, .5, TROUGH.z, '+' + kg(n)); else say(st.sack < .05 ? 'Worek jest pusty. Kup paszę.' : 'Karmidło jest pełne.'); }
+  if (hit.k === 'bird' && hit.b.h === st.stray) { welcome(); save(); ui(); return; }
   if (hit.k === 'bird') { const b = hit.b; b.hop = 1; const near = [...farm.birds.values()].filter(o => o.h.mood !== undefined && !o.h.pet && o.bed !== 'in' && Math.hypot(o.x - b.x, o.z - b.z) < 1.6); if (near.length > 1) { for (const o of near) if (petHen(o.h)) { o.hop = 1; pop(o.x, .6, o.z, 'Koo!'); } const left = st.hens.filter(h => !h.pet).length; say(`Pogłaskane kury: ${near.length}. ${left ? `Zostało jeszcze: ${left}.` : 'Dziś już wszystkie!'} Zadowolenie stada: ${Math.round(flockMood(st))}%.`); save(); ui(); return; } if (!b.h.id) say('Kogut Gustaw pilnuje podwórka.'); else { if (b.h.age !== undefined) { say(isTeen(b.h) ? `Podlotek: rośnie ${b.h.cock ? 'kogut' : 'kura'}. Dorośnie za ${days(CHICK.adult - b.h.age)}.` : `Pisklę. Za ${days(CHICK.teen - b.h.age)} będzie widać, czy to kura.`); return; } if (b.h.mood === undefined) { say(`Kogut ${b.h.name}. Sprzedasz go w okienku Stado.`); return; } const up = petHen(b.h); if (up) pop(b.x, .6, b.z, 'Koo!'); say(`${b.h.name}, ${BREEDS[b.h.b].name.toLowerCase()}: zadowolenie ${Math.round(b.h.mood)}%.`); } }
   if (hit.k === 'hall') { tab = 'halls'; openBuild(); return; }
   if (hit.k === 'sorter') { tab = 'brand'; openBuild(); return; }
@@ -62,7 +64,11 @@ function act(hit) {
   if (hit.k === 'grain') { if (st.dark !== undefined) say('Kury śpią w kurniku. Ziarno rzuć rano.'); else if (throwGrain(st)) farm.throwAt(hit.x, hit.z); else say('Worek jest pusty. Kup paszę.'); }
   save(); ui();
 }
+function welcome(h = adopt(st)) { if (!h) return say('W kurniku nie ma miejsca. Powiększ go, a kura zostanie.'); const b = farm.birds.get(h.id); if (b) { b.hop = 1; pop(b.x, .8, b.z, '+1'); } Sound.play('win'); say(`${h.name} zostaje u Ciebie!`); }
 function ev(n, d) {
+  if (n === 'gold') { Sound.play('win'); const b = farm.lastGold; if (b) pop(b.x, .5, b.z, '+' + zl(d)); say(`Złote jajko! Kolekcjoner płaci za nie ${zl(d)}.`); }
+  if (n === 'surprise') { if (d === 'gold') { Sound.play('peep'); say('Coś błyszczy w trawie. Rozejrzyj się!'); } if (d === 'vip') say('Idzie hojny gość. Dziś płaci podwójnie!'); if (d === 'stray') { Sound.play('cluck'); say('Zabłąkała się obca kura. Dotknij jej, żeby ją przygarnąć.'); } }
+  if (n === 'adopt') welcome(d);
   const s = { hatch: 'peep', back: 'coin', pickup: 'coin', driver: 'motor', task: 'win', day: 'crow', stop: 'no', late: 'no', sold: 'coin' }[n]; if (s) Sound.play(s); if (n === 'lay' && Math.random() < .35 && farm.view.zoom < 1.75) Sound.play('cluck');
   if (n === 'task' && d.end) win();
   if (n === 'lay') { const b = farm.birds.get(d.id); if (b) b.hop = 1; }
@@ -117,7 +123,7 @@ function panels() {
   $('nestgrid').innerHTML = Array.from({ length: lv.slots }, (_, i) => { const e = st.inc[i]; return `<div class="${e ? 'full' : ''}"><i></i>${e ? `<div class="prog"><u style="width:${Math.round(e.k * 100)}%"></u></div>` : ''}<span>${e ? realTime((1 - e.k) * HATCH.days) : 'wolne'}</span></div>`; }).join('');
   { const k = Math.max(0, ...st.inc.map(e => e.k)); $('hatchNext').hidden = !st.inc.length; $('hatchNext').textContent = st.inc.length ? `Najbliższe pisklę: ${whenClock((1 - k) * HATCH.days)}. ${st.live ? 'Pod jajkiem widzisz prawdziwy czas.' : 'Czas pod jajkiem to minuty przy zwykłej prędkości gry.'}` : ''; }
   $('put1').hidden = $('putAll').hidden = !st.incLevel; $('put1').disabled = fit < 1; $('putAll').disabled = fit < 2; $('put1').textContent = 'Włóż 1 jajko'; $('putEco').hidden = !st.incLevel || !(st.ecoB || st.stats.eco); $('putEco').disabled = fitE < 1; $('putEco').textContent = fitE ? `Włóż eko: ${eggs(fitE)}` : 'Brak jajek eko'; $('putAll').textContent = fit > 1 ? `Włóż ${eggs(fit)}` : 'Włóż wszystkie';
-  $('firstBox').hidden = !st.incLevel; $('first').innerHTML = [[1, 'Inkubator'], [0, 'Sąsiedzi']].map(([v, t]) => `<button data-v="${v}" aria-pressed="${+st.incFirst === v}">${t}</button>`).join('');
+  $('firstBox').hidden = !st.incLevel || !st.staff.includes('jadzia'); $('first').innerHTML = [[1, 'Inkubator'], [0, 'Sąsiedzi']].map(([v, t]) => `<button data-v="${v}" aria-pressed="${+st.incFirst === v}">${t}</button>`).join('');
   $('firstNote').textContent = st.incFirst ? 'Pani Jadzia zostawia w koszyku tyle jajek, ile jest wolnych miejsc w inkubatorze, i sprzedaje dopiero resztę. Wyjątek: gdy nie starcza na jutrzejszą pensję i worek paszy.' : 'Pani Jadzia sprzedaje sąsiadom wszystko, co zbierze.';
   $('hatchNote').textContent = !st.incLevel ? '' : stock(st) < 1 ? 'Koszyk jest pusty. Zbierz jajka z gniazd.' : slots(st) < 1 ? 'Wszystkie miejsca zajęte.' : space(st) < 1 ? 'W kurniku brakuje miejsca na nowe pisklęta. Powiększ go albo sprzedaj koguty.' : `W zapasie: ${eggs(st.basket)}${st.ecoB ? ` i ${st.ecoB} eko` : ''}. Pisklę dziedziczy rasę po Twoich kurach.`;
   $('buyInc').hidden = !next; if (next) { $('buyInc').textContent = `${st.incLevel ? 'Większy inkubator' : 'Kup inkubator'} (${next.slots} miejsc): ${zl(next.price)}`; $('buyInc').disabled = st.money < next.price; }
@@ -199,7 +205,7 @@ $('look').onclick = () => farm.fly(farm.view.zoom > 1.75 ? { zoom: 1 + st.yard *
 const deal = (id, f) => { $(id).onclick = () => { const t = f(); if (t) { say(t); save(); ui(); panels(); } }; };
 $('incBtn').onclick = () => { panels(); $('hatch').showModal(); }; $('flockBtn').onclick = () => { panels(); $('stado').showModal(); };
 deal('put1', () => putEggs(st, 1) && 'Jajko w inkubatorze. Pisklę za ' + days(HATCH.days) + '.'); deal('putEco', () => { const n = putEggs(st, 99, true); return n && `W inkubatorze: ${eggs(n)} eko.`; }); deal('putAll', () => { const n = putEggs(st, 99); return n && `W inkubatorze: ${eggs(n)}. Pisklęta za ${days(HATCH.days)}.`; });
-$('first').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.incFirst = b.dataset.v === '1'; save(); ui(); panels(); }; deal('buyInc', () => buyInc(st) && 'Inkubator stoi przy płocie. Włóż do niego jajka.'); $('buyYard').onclick = () => { if (buyYard(st)) { $('stado').close(); farm.fly({ zoom: 1 + st.yard * .32, x: st.yard * 3, z: .3, el: .62, az: .2 }); Sound.play('build'); say(`Wybieg ma teraz ${YARDS[st.yard].area} m².`); save(); ui(); } }; deal('buyCoop', () => buyCoop(st) && `Kurnik powiększony: ${capOf(st)} miejsc.`);
+$('first').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.incFirst = b.dataset.v === '1'; save(); ui(); panels(); }; deal('buyInc', () => buyInc(st) && (st.inc.some(e => e.sure) ? 'Pani Helena dorzuciła dwa jajka, które zaraz się wyklują!' : 'Inkubator stoi przy płocie. Włóż do niego jajka.')); $('buyYard').onclick = () => { if (buyYard(st)) { $('stado').close(); farm.fly({ zoom: 1 + st.yard * .32, x: st.yard * 3, z: .3, el: .62, az: .2 }); Sound.play('build'); say(`Wybieg ma teraz ${YARDS[st.yard].area} m².`); save(); ui(); } }; deal('buyCoop', () => buyCoop(st) && `Kurnik powiększony: ${capOf(st)} miejsc.`);
 deal('sellCock', () => { const p = sellCock(st); return p && `Kogut sprzedany za ${zl(p)}.`; });
 $('breeds').onclick = e => { const k = e.target.dataset.hen, h = k && buyHen(st, k); if (h) { say(`Nowa kura: ${h.name}, ${BREEDS[k].name.toLowerCase()}.`); save(); ui(); panels(); } };
 document.querySelectorAll('.shut').forEach(b => b.onclick = () => b.closest('dialog').close());
