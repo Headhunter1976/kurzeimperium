@@ -51,20 +51,32 @@ function buyRide(st) { const n = RIDES[st.ride + 1]; if (!n || st.trip || st.mon
 function barterRide(st) { if (st.ride || st.basket < BARTER) return false; st.basket -= BARTER; st.raw = Math.max(0, st.raw - BARTER); st.stats.sold += BARTER; st.today.sold += BARTER; st.ride = 1; return true; }
 function buyCrates(st) { const n = CRATES[st.crates + 1]; if (!n || st.money < n.price) return false; st.money -= n.price; st.crates++; return true; }
 // Podpowiada, co zabrać: najpierw to, co najpilniejsze.
-function suggest(st) {   // najpilniejsze najpierw; część zamówienia tylko wtedy, gdy zapełni pojazd
+function suggest(st, push) {   // push: magazyn się zapełnia, więc lepsza część zamówienia niż targ
+    // najpilniejsze najpierw; część zamówienia tylko wtedy, gdy zapełni pojazd
   const full = RIDES[st.ride]?.cap || 0; let cap = full, n = st.basket, e = st.ecoB, keep = ecoKeep(st); const l = [];
-  for (const d of [...st.deals].sort((a, b) => a.due - b.due)) { const s = shop(d.id); if (s.pickup || !open(st, d) || !cap) continue; const k = Math.min(owes(d), cap, s.eco ? e : n + ecoFree(st, e, keep)); if (!k || k < owes(d) && (k < full * .75 || owes(d) <= full)) continue; l.push(d.id); cap -= k; if (s.eco) { e -= k; keep -= k; } else { const m = Math.min(n, k); n -= m; e -= k - m; } }
+  for (const d of [...st.deals].sort((a, b) => a.due - b.due)) { const s = shop(d.id); if (s.pickup || !open(st, d) || !cap) continue; const k = Math.min(owes(d), cap, s.eco ? e : n + ecoFree(st, e, keep)); if (!k || k < owes(d) && (push ? k < full * .3 : k < full * .75 || owes(d) <= full)) continue; l.push(d.id); cap -= k; if (s.eco) { e -= k; keep = Math.max(0, keep - k); } else { const m = Math.min(n, k); n -= m; e -= k - m; } }
   return l;
 }
-// Zwykły kupiec weźmie też jajka eko, gdy brakuje zwykłych. Najpierw jednak odkładamy je dla kupców eko.
-const ecoKeep = st => st.deals.reduce((a, d) => a + (shop(d.id).eco && open(st, d) ? owes(d) : 0), 0), ecoFree = (st, e, keep) => st.mixEco ? Math.max(0, e - keep) : 0;
+// Zwykły kupiec weźmie też jajka eko, gdy brakuje zwykłych. Pan Rysiek i hurtownia zostawiają kupcom eko tyle, ilu jajek kury nie zdążą znieść do terminu. Gdy pakujesz sam, decydujesz o wszystkich.
+const ecoDay = st => (perHen(st) >= RUN.perHen ? st.hens.reduce((a, h) => a + (BREEDS[h.b].eco ? BREEDS[h.b].lay : 0), 0) : 0) + st.halls.reduce((a, h) => a + (h.eco ? hallPerDay(st, h) : 0), 0), farmDay = st => layPerDay(st) + st.halls.reduce((a, h) => a + hallPerDay(st, h), 0), wantDay = st => st.deals.reduce((a, d) => a + shop(d.id).n / shop(d.id).every, 0);
+const ecoKeep = st => st.deals.reduce((a, d) => a + (shop(d.id).eco && open(st, d) ? clamp(owes(d) - ecoDay(st) * .85 * Math.max(0, d.due - now(st) - .3), 0, owes(d)) : 0), 0), ecoFree = (st, e, keep) => st.mixEco ? Math.max(0, Math.floor(e - keep)) : 0;
 const owes = d => shop(d.id).n - (d.got || 0);                                 // ile jajek brakuje do pełnego zamówienia
+// Ile jajek trzeba trzymać na zamówienia: sprawdza każdy termin po kolei i odejmuje to, co kury zdążą znieść
+const holdFor = (st, deals, day) => { let need = 0, hold = 0; for (const d of [...deals].sort((a, b) => a.due - b.due)) { if (shop(d.id).pickup && shop(d.id).n > CRATES[st.crates].cap) continue; need += owes(d); hold = Math.max(hold, need - day * .7 * Math.max(0, d.due - now(st) - .4)); } return Math.ceil(hold); };
+// Plan Pana Rysieka: najpierw umowy, a na targ tylko prawdziwa nadwyżka
+function plan(st) {
+  if (!st.ride || st.trip) return null; const cap = CRATES[st.crates].cap, all = stock(st), full = RIDES[st.ride].cap, busy = all > cap * .75; let ids = suggest(st); if (busy) ids = [...new Set([...ids, ...suggest(st, true)])]; if (!load(st, ids, false).ok) ids = suggest(st);
+  const l = load(st, ids, false), rest = st.deals.map(d => { const k = l.q[d.id] || 0; return k < owes(d) ? { id: d.id, got: (d.got || 0) + k, due: d.due } : { id: d.id, got: 0, due: d.due + shop(d.id).every }; }), after = all - l.n; let spare = after - holdFor(st, rest, farmDay(st)); if (all > cap * .92) spare = Math.max(spare, after - cap * .6);
+  spare = Math.floor(clamp(spare, 0, full - l.n)); const ecoUsed = ids.reduce((a, id) => a + (shop(id).eco ? l.q[id] : l.qe[id] || 0), 0), eLeft = st.ecoB - ecoUsed, nLeft = after - eLeft, e = Math.min(spare, Math.max(0, eLeft - holdFor(st, rest.filter(d => shop(d.id).eco), ecoDay(st)))), n = Math.min(spare - e, nLeft);
+  return ids.length || busy && n + e >= Math.min(20, full * .25) ? { ids, n: all > cap * .5 ? n : 0, e: all > cap * .5 ? e : 0 } : null;
+}
 function load(st, ids, market) {   // q: ile jedzie do każdego sklepu, bo duże zamówienie można wozić w ratach; left i leftE: ile jeszcze można zabrać
-  let cap = RIDES[st.ride]?.cap || 0, a = st.basket, b = st.ecoB, n = 0, ok = true, keep = ecoKeep(st); const q = {}, qe = {};
-  for (const id of ids) { const s = shop(id), d = st.deals.find(d => d.id === id), k = q[id] = Math.max(0, Math.min(d ? owes(d) : 0, cap, s.eco ? b : a + ecoFree(st, b, keep))); if (!k) ok = false; cap -= k; n += k; if (s.eco) { b -= k; keep -= k; } else { const m = Math.min(a, k); a -= m; b -= qe[id] = k - m; } }
-  const me = market && ok ? Math.min(b, cap) : 0, mn = market && ok ? Math.min(a, cap - me) : 0;
+  let cap = RIDES[st.ride]?.cap || 0, a = st.basket, b = st.ecoB, n = 0, ok = true, keep = 0; const q = {}, qe = {};
+  for (const id of ids) { const s = shop(id), d = st.deals.find(d => d.id === id), k = q[id] = Math.max(0, Math.min(d ? owes(d) : 0, cap, s.eco ? b : a + ecoFree(st, b, keep))); if (!k) ok = false; cap -= k; n += k; if (s.eco) b -= k; else { const m = Math.min(a, k); a -= m; b -= qe[id] = k - m; } }
+  const me = market && ok ? Math.min(b, cap, market.e ?? 1e9) : 0, mn = market && ok ? Math.min(a, cap - me, market.n ?? 1e9) : 0;
   return { n, ok, q, qe, left: Math.min(a + ecoFree(st, b, keep), cap), leftE: Math.min(b, cap), mn, me, market: mn + me };
 }
+const quitDeal = (st, id) => { const n = st.deals.length; st.deals = st.deals.filter(d => d.id !== id); return st.deals.length < n; };   // rezygnacja bez kary, umowę można podpisać znowu
 function depart(st, ids, market) {
   const l = load(st, ids, market); if (!st.ride || st.trip || !l.ok || !(l.n + l.market)) return false;
   let pay = 0;
@@ -177,7 +189,7 @@ const pickJob = {
     if (st.cocks.length + 1 > cocksNeeded(st)) return { t: 'cock' };
     if (slots(st) > 0 && space(st) > 0 && (st.ecoB > 4 || (st.incFirst ? st.basket > 0 && !broke(st) : st.basket > 8))) return { t: 'inc' };
   },
-  rysiek(st) { if (st.ride && !st.trip && (suggest(st).length || stock(st) > CRATES[st.crates].cap * .75)) return st.loaded ? { t: 'ride', w: 1.5 } : { t: 'load', w: 2 }; st.loaded = false; },   // najpierw po jajka do magazynu, potem na rower
+  rysiek(st) { if (plan(st)) return st.loaded ? { t: 'ride', w: 1.5 } : { t: 'load', w: 2 }; st.loaded = false; },   // najpierw po jajka do magazynu, potem na rower
 };
 pickJob.bartek = st => { const i = st.halls.findIndex(h => canGrain(st, h)); return i >= 0 && { t: 'hall', i, w: 2.5 }; };
 function finish(st, j, ev) {
@@ -188,7 +200,7 @@ function finish(st, j, ev) {
   if (j.t === 'grain' && throwGrain(st)) { if (st.away) for (let i = 0; i < 4 * handful(st); i++) eatGrain(st.hens[Math.random() * st.hens.length | 0]); else ev('grain', j); }
   if (j.t === 'inc') { if (st.ecoB > 4) putEggs(st, st.ecoB - 4, true); else putEggs(st, st.incFirst ? st.basket : st.basket - 8); }
   if (j.t === 'load') st.loaded = true;
-  if (j.t === 'ride' && !st.trip) { st.loaded = false; const l = suggest(st), full = stock(st) > CRATES[st.crates].cap * .5; if (depart(st, l, full)) ev('driver', st.trip); }
+  if (j.t === 'ride' && !st.trip) { st.loaded = false; const l = plan(st); if (l && depart(st, l.ids, l)) ev('driver', st.trip); }
 }
 let atWork = null;   // scena mówi, kto doszedł już na miejsce; bez sceny (gdy Cię nie ma) liczy się sam czas
 function work(st, d, ev) {
