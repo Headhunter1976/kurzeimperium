@@ -1,7 +1,7 @@
 # Składa projekt w jeden plik HTML, w dwóch językach. Przerywa, jeśli jakiś napis nie ma angielskiej wersji.
 import re,pathlib,base64,json,subprocess,tempfile,sys
 r=pathlib.Path(__file__).parent; sys.path.insert(0,str(r/'jezyki')); sys.dont_write_bytecode=True; import en
-h=(r/'index.html').read_text(); LANGS=['data','logic','models','zaklad','waga','scene','vr','main']
+h=(r/'index.html').read_text(); LANGS=['data','logic','models','zaklad','waga','plac','scene','vr','main']
 # napisy na samej stronie
 body=re.sub(r'<(svg|script|style)\b.*?</\1>','',h[h.index('<body'):],flags=re.S); ALL={**en.T,**en.HTML}; H={}; miss=[]
 for m in re.finditer(r'>([^<]+)<|(?:aria-label|placeholder)="([^"]+)"',body):

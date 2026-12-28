@@ -158,7 +158,7 @@ function freeGrass(coop) {   // gdzie wolno rosnąć: nie na drodze, nie pod kur
 // Trawa: krótka na wybiegu, wyższa przy płotach i na poboczu. Sadzona od nowa, gdy przesunie się płot albo urośnie kurnik.
 function sowGrass(farm) {
   farm.mown = null;
-  const Y = YARD, tm = farm.tufts, n = 15000, o = new THREE.Object3D(), col = new THREE.Color(), free = freeGrass(farm.st.coop), R = Math.min(Y.r, 21), mid = (R - Y.x) / 2, half = (R + Y.x) / 2, gs = () => Math.random() + Math.random() + Math.random() - 1.5;
+  const Y = YARD, tm = farm.tufts, n = 15000, o = new THREE.Object3D(), col = new THREE.Color(), free0 = freeGrass(farm.st.coop), free = (x, z) => !(YARD.plac && x > -16.7 && x < -7.1 && z > -3.7 && z < 4.7) && !(YARD.feed && Math.abs(x - FEEDP.x) < 1.6 && Math.abs(z - FEEDP.z - .1) < .6) && free0(x, z), R = Math.min(Y.r, 21), mid = (R - Y.x) / 2, half = (R + Y.x) / 2, gs = () => Math.random() + Math.random() + Math.random() - 1.5;
   for (let i = 0; i < n;) {
     const q = i % 5, yard = q < 4, x = !yard ? gs() * 17 + 3 : q < 3 && half > 4 ? mid + rnd(-half - 1.2, half + 1.2) : mid + gs() * (half + 3.4), z = yard ? (half > 4 ? rnd(Y.z0 - 1.4, 5.4) : gs() * 6.4 + .3) : gs() * 13 + 1.5; if (!free(x, z)) continue;
     const inside = x > -Y.x && x < Y.r && z > Y.z0 && z < Y.z1 && !(Y.big && x < MAIN.edge && z < -1.3), nearF = inside ? Math.min(x + Y.x, Y.r - x, Y.z1 - z, z - Y.z0) : Math.hypot(Math.max(-Y.x - x, x - Y.r, 0), Math.max(Y.z0 - z, z - Y.z1, 0)), tall = inside ? (nearF < .16 ? 1.5 : .62) : 1 + 1.35 * Math.exp(-nearF * 2.6) + (nearF > 3 ? .25 : 0), s1 = tall * rnd(.65, 1.3), v = rnd(.75, 1.15);

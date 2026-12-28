@@ -11,9 +11,12 @@ function keepIn(o, m = .28) {   // cofa ptaka lub ziarno na dostępną trawę
 // PRZESZKODY: prostokąty [x, z, pół szerokości, pół głębokości, obrót]. Nikt przez nie nie przechodzi.
 let SOLIDS = [];
 const MEADOW_TREES = [[7.4, -2.5, .62], [12.6, 1.7, .7], [13.6, -2.8, .58]], PADDOCK_TREES = [[14.6, 1.9, .7], [17.5, -4.6, .75], [23, .6, .66], [28.5, -3.6, .78], [34.5, 1.4, .7], [40.5, -4, .74]], treesOn = () => YARD.big ? PADDOCK_TREES : MEADOW_TREES;
-function setSolids(inc, robot) {
+// SCHODKI nad taśmą na podwórku: jedyne przejście na drugą stronę. foot: gdzie zaczyna się wchodzić
+const CROSS = { x: 3.2, z: 1.52, foot: 1.58, on: false };
+function setSolids(inc, robot, belt) {
   SOLIDS = [[TROUGH.x, TROUGH.z, .58, .19, .5], [-2.55, -.35, .47, .27, 0], [-2.5, .1, .5, .19, 0], [-2.6, .42, .3, .2, 0], YARD.big ? [(MAIN.edge - YARD.x) / 2, -4.325, (MAIN.edge + YARD.x) / 2, 3.275, 0] : [-.8, -1.45, .17, .5, 0]]; if (robot) SOLIDS.push([ROBOT.x, ROBOT.z, .23, .24, 0]);
   for (const [x, z] of treesOn()) if (x < YARD.r - 1) SOLIDS.push([x, z, .1, .1, 0]);
+  CROSS.on = !!belt && YARD.r > 4; if (CROSS.on) SOLIDS.push([CROSS.x, CROSS.z, 1.19, .43, 0]);
   if (inc) SOLIDS.push([HATCHERY.x - (inc > 1 ? .1 : 0), HATCHERY.z, inc > 1 ? .67 : .45, .3, -.35]);
 }
 const toLocal = (o, x, z) => { const c = Math.cos(o[4]), n = Math.sin(o[4]), dx = x - o[0], dz = z - o[1]; return [dx * c - dz * n, dx * n + dz * c]; },
@@ -37,9 +40,27 @@ function route(x, z, X, Z, R) {   // najkrótsza droga po rogach przeszkód: zwr
   for (;;) { let i = -1; N.forEach((_, k) => { if (!done[k] && D[k] < 1e9 && (i < 0 || D[k] < D[i])) i = k; }); if (i < 0) return [X, Z]; if (i === 1) break; done[i] = true; N.forEach((n, k) => { if (!done[k]) { const d = D[i] + Math.hypot(n[0] - N[i][0], n[1] - N[i][1]); if (d < D[k] && clear(N[i], n)) { D[k] = d; from[k] = i; } } }); }
   let k = 1; while (from[k]) k = from[k]; return N[k];
 }
+// Droga pracownika po podwórku. Gdy cel jest po drugiej stronie taśmy, prowadzi przez schodki.
+function yardWay(p, g) {
+  if (!CROSS.on) return route(p.x, p.z, g[0], g[1], .2);
+  const a = p.x > CROSS.x, b = g[0] > CROSS.x, d = Math.abs(p.x - CROSS.x), on = Math.abs(p.z - CROSS.z) < .3 && d < CROSS.foot + .02;
+  if (on && (a !== b || d < 1.22)) return [CROSS.x + (b ? 1 : -1) * CROSS.foot, CROSS.z];
+  return a === b ? route(p.x, p.z, g[0], g[1], .2) : route(p.x, p.z, CROSS.x + (a ? 1 : -1) * CROSS.foot, CROSS.z, .2);
+}
+const farSide = (x, z) => x > CROSS.x || z < -1 && x > 1.3;   // druga strona taśmy, razem z kątem za gniazdami
+// Gdzie stanąć, żeby podnieść jajko: zawsze po tej stronie taśmy, po której leży
+const eggSpot = j => { const k = CROSS.on && j.x < CROSS.x && j.x > 2.1 ? -.3 : .3, q = pushOut({ x: j.x + k, z: j.z + .3 }, .22); if (CROSS.on) q.x = !farSide(j.x, j.z) ? Math.min(q.x, CROSS.x - .55) : Math.max(q.x, CROSS.x + .55); return [q.x, q.z]; };
+// Dwie osoby nie stają w tym samym miejscu: ta dalej na liście wybiera wolne miejsce tuż obok
+function sideSpot(crew, id, g) {
+  const taken = q => { for (const [o, w] of crew) { if (o === id) return false; if (!w.gone && w.tgt && Math.hypot(w.tgt[0] - q[0], w.tgt[1] - q[1]) < .72) return true; } return false; };
+  if (!taken(g)) return g;
+  for (const R of [.78, 1.1]) for (let k = 0; k < 8; k++) { const q = [g[0] + Math.cos(k * Math.PI / 4) * R, g[1] + Math.sin(k * Math.PI / 4) * R]; if (fits(q[0], q[1], .2) && (!CROSS.on || (q[0] > CROSS.x) === (g[0] > CROSS.x) && Math.abs(q[0] - CROSS.x) > .5) && !taken(q)) return q; }
+  return g;
+}
 const YOUNG = { w: [1, 1, 1], n: [.86, .5, .28], z: [.56, .43, .3], m: [.27, .21, .19] };   // pierwsze pióra
 const DOWN = { w: [1, 1, 1], n: [1, .74, .5], z: [.6, .47, .36], m: [.3, .24, .22] };   // kolor puchu po rodzicach
 const troughAt = b => (b.kd && b.kd !== 'chick' ? BIRD.kinds[b.kd].reach * b.sz + .05 : .19 + girth(b) + .02);   // skąd dziób trafia w środek koryta
+const HALL_DOORS = [0, 1, 2, 3, 4, 5, 7, 8].map(k => -5.25 + k * 1.31);
 const NIGHT = { moon: new THREE.Color(0xa9c0ff), sky: new THREE.Color(0x5f7ad0), top: new THREE.Color(0x101c42), low: new THREE.Color(0x33467a) };
 // Trap do kurnika: dół, próg i miejsce w środku
 const RAMP = { x: -.8, z0: -.6, foot: -.7, top: -1.92, in: -2.45 }, DOORS = FLAPS.map(x => ({ x: MAIN.x + x, z0: -.72, foot: -1.07, top: -1.68, in: -2.2, h: .42 })), doorOf = b => YARD.big ? DOORS[b.h.id % DOORS.length] : RAMP, rampY = (z, Q) => z > Q.foot ? 0 : Math.min(Q.h || .56, (Q.foot - z) / (Q.foot - Q.top) * (Q.h || .56));
@@ -57,7 +78,7 @@ const girth = b => b.h.age === undefined ? .23 : .1 + Math.min(.1, b.h.age * .02
 function puff() { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.5, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
 class Farm {
   constructor(canvas, st) {
-    this.st = st; this.canvas = canvas; setSolids(st.incLevel, st.robot);
+    this.st = st; this.canvas = canvas; setSolids(st.incLevel, st.robot, st.belt);
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.06; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     const s = this.s = new THREE.Scene(); s.fog = new THREE.Fog(0xdcecec, 26, 95);
@@ -132,9 +153,10 @@ class Farm {
     const L = [['white', [1, 1, 1]], ['farm', [1, .95, .9]], ['white', [.13, .1, .085]], ['white', [.62, .42, .24]], ['white', [.92, .8, .62]], ['farm', [.55, .45, .4]]][h.tint % 6]; return { k: L[0], c: L[1] };
   }
   // Pracownicy chodzą do swoich zajęć
-  pack(dt, egg) {   // kartoniki jadą, dopóki z taśmy spadają jajka
-    const m = this.packM; if (!m) return; const on = (this.packT = Math.max(0, (this.packT || 0) - dt)) > 0 && this.st.dark === undefined; if (on || this.packA === undefined) this.packA = ((this.packA || 0) + (on ? dt * .045 : 0)) % 1;
-    if (m.S) { if (!((this.mixT = (this.mixT || 0) - dt) > 0)) { this.mixT = 3; this.mixS = sizeMix(this.st); } if (on) gradeStep(m, dt, true, ecoShare(this.st), this.mixS); gradeDraw(m, egg); return; }
+  arrive() { this.fed0 = Math.min(40, (this.fed0 || 0) + 1); this.packT = Math.min(20, (this.packT || 0) + .556); }   // jajko dojechało do pakowania. Kartonik na 10 jajek przesuwa się o tyle, ile ich przyszło
+  pack(dt, egg) {   // pakowanie rusza tylko wtedy, gdy przyjechały jajka
+    const m = this.packM; if (!m) { this.fed0 = 0; return; } const on = (this.packT = Math.max(0, (this.packT || 0) - dt)) > 0; if (on || this.packA === undefined) this.packA = ((this.packA || 0) + (on ? dt * .045 : 0)) % 1;
+    if (m.S) { if (!((this.mixT = (this.mixT || 0) - dt) > 0)) { this.mixT = 3; this.mixS = sizeMix(this.st); } m.S.wait = this.fed0 || 0; if (m.S.wait || m.S.eggs.length || m.S.out.length) gradeStep(m, dt, m.S.wait > 0, ecoShare(this.st), this.mixS); this.fed0 = m.S.wait; gradeDraw(m, egg); return; } this.fed0 = 0;
     m.boxes.forEach((s, i) => {   // każdy kartonik ma jajka jednego rodzaju
       const u = (this.packA + i / 4) % 1, x = -.62 + u * 1.42; if (s.eco === undefined || u < (s.u ?? 0)) { this.mix = (this.mix ?? .5) + ecoShare(this.st); s.eco = this.mix >= 1; if (s.eco) this.mix--; } s.u = u;
       const on = (s.eco ? 2 : 0) + (u < .73 ? 0 : 1); s.forEach((q, k) => { q.visible = k === on; q.position.set(x, PACK.y - .008, 0); });
@@ -162,28 +184,29 @@ class Farm {
     if (this.gate) { let near = false; for (const p of this.crew?.values() || []) if (!p.gone && p.way !== undefined && Math.hypot(p.x + 2.8, p.z - 3) < 1.3) near = true;   // tylko gdy ktoś naprawdę przechodzi
       const to = near ? 1.45 : 0; this.gate.rotation.y += (to - this.gate.rotation.y) * Math.min(1, dt * 5); }
     if (this.house) { const [X, Z] = atHouse(DOOR.x, 2.4); let near = false; for (const p of this.crew?.values() || []) if (!p.gone && p.way !== undefined && Math.hypot(p.x - X, p.z - Z) < 1.9) near = true; const d = this.house.door; d.rotation.y += clamp((near ? 1.5 : 0) - d.rotation.y, -dt * 2.2, dt * 2.8); }   // drzwi otwierają się do środka
-    const P = { nest: this.st.belt ? [1.6, -.8] : [NEST.x + .55, NEST.z + .75], trough: [TROUGH.x + .2, TROUGH.z + .75], sack: [-1.7, -.35], guest: [GATE.x - .1, 3.5], inc: [HATCHERY.x - .55, HATCHERY.z + .85], cock: [.2, 3.4], ride: this.st.ride > 1 ? [this.parkX() - .9, 3.75] : [this.parkX() + .3, 4.6], load: [this.storeX(), 5.32] }, home = { jadzia: [.2, 3.3], mirek: [-1.35, 2.2], zosia: [1.35, 1.5], rysiek: [-2.4, 4.65], bartek: [-7.1, -7.6] };
+    const P = { nest: this.st.belt ? [1.6, -.8] : [NEST.x + .55, NEST.z + .75], trough: [TROUGH.x + .2, TROUGH.z + .75], sack: [-1.7, -.35], guest: [GATE.x - .1, 3.5], inc: [HATCHERY.x - .78, HATCHERY.z + .62], cock: [.2, 3.4], ride: this.st.ride > 3 ? [this.parkX() + 2.2, 4.6] : this.st.ride > 1 ? [this.parkX() - .9, 3.75] : [this.parkX() + .3, 4.6], load: [this.storeX(), 5.32] }, home = { jadzia: [.2, 3.3], mirek: [-1.35, 2.2], zosia: [.8, 1.75], rysiek: [-2.4, 4.65], bartek: [-7.1, -7.6] };
     this.crew ??= new Map();
     for (const w of STAFF) {
       let p = this.crew.get(w.id); if (!this.st.staff.includes(w.id)) { this.crew.delete(w.id); continue; }
       if (!p) { p = { x: home[w.id][0], z: home[w.id][1], yaw: 0, rest: 0 }; this.crew.set(w.id, p); }
       const night = this.st.dark !== undefined || this.st.t > .985;   // po pracy do domu, rano z powrotem
-      if (night && p.way === undefined && dt) { p.lag = (p.lag ?? STAFF.indexOf(w) * 1.7) - dt; if (p.lag > 0) { if (!(w.id === 'rysiek' && onRoad(this.st))) this.actor(p, w.k, 'Idle', dt, 1.4, w.c, stepY(this.linkM?.steps, p.x, p.z)); continue; } } else if (!night) p.lag = undefined;
+      if (night && p.way === undefined && dt) { p.lag = (p.lag ?? STAFF.indexOf(w) * 1.7) - dt; if (p.lag > 0) { if (!(w.id === 'rysiek' && onRoad(this.st))) this.actor(p, w.k, 'Idle', dt, 1.4, w.c, stepY(this.steps, p.x, p.z)); continue; } } else if (!night) p.lag = undefined;
       if (p.gone && !night && dt && (p.late = (p.late ?? STAFF.indexOf(w) * 1.7) - dt) > 0) continue; if (!p.gone) p.late = undefined;
       if (night || p.way !== undefined) {
         const W = w.id === 'rysiek' ? [[-3.3, 4], ...WAY.slice(1)] : w.id === 'bartek' ? WAY.slice(3) : WAY; if (p.gone) { if (night || !dt) continue; p.gone = false; p.way = W.length - 1; }
-        const i = night ? p.way = Math.max(p.way ?? 0, 0) : (p.way ??= 0), g = night ? W[Math.min(i, W.length - 1)] : i > 0 ? W[i - 1] : home[w.id], v = i > (w.id === 'bartek' ? 0 : 3) ? 1.35 : 2.1, [X, Z] = w.id === 'bartek' ? i > 0 ? g : this.keeper(p, g) : w.id === 'rysiek' && i < 2 ? this.rick(p, g) : i > 1 ? g : route(p.x, p.z, g[0], g[1], .2), ex = X - p.x, ez = Z - p.z, e = Math.hypot(ex, ez) || 1, m = Math.min(e, v * dt); p.x += ex / e * m; p.z += ez / e * m; this.turn(p, Math.atan2(ex, ez), dt);
+        const i = night ? p.way = Math.max(p.way ?? 0, 0) : (p.way ??= 0), g = night ? W[Math.min(i, W.length - 1)] : i > 0 ? W[i - 1] : home[w.id], v = i > (w.id === 'bartek' ? 0 : 3) ? 1.35 : 2.1, [X, Z] = w.id === 'bartek' ? i > 0 ? g : this.keeper(p, g) : w.id === 'rysiek' && i < 2 ? this.rick(p, g) : i > 1 ? g : yardWay(p, g), ex = X - p.x, ez = Z - p.z, e = Math.hypot(ex, ez) || 1, m = Math.min(e, v * dt); p.x += ex / e * m; p.z += ez / e * m; this.turn(p, Math.atan2(ex, ez), dt);
         if (Math.hypot(g[0] - p.x, g[1] - p.z) < .12) { if (night) { if (++p.way >= W.length) { p.gone = true; continue; } } else if (--p.way < 0) { p.way = undefined; p.goal = null; } }
-        if (!(w.id === 'rysiek' && onRoad(this.st))) this.actor(p, w.k, 'Walk', dt, v / 1.36, w.c, stepY(this.linkM?.steps, p.x, p.z) + doorStep(p.x, p.z)); continue;
+        if (!(w.id === 'rysiek' && onRoad(this.st))) this.actor(p, w.k, 'Walk', dt, v / 1.36, w.c, stepY(this.steps, p.x, p.z) + doorStep(p.x, p.z)); continue;
       }
       if (w.id === 'rysiek' && onRoad(this.st)) { [p.x, p.z] = P.ride; p.goal = null; p.rest = 0; if (this.carryM) this.carryM.visible = false; continue; }   // siedzi w aucie
-      const j = this.st.jobs[w.id]; if (j) { p.goal = j.t === 'hall' ? (c => [c.x + 2.6, c.z + 2.05])(HALL_AT(j.i)) : P[j.t] || (q => [q.x, q.z])(pushOut({ x: j.x + .3, z: j.z + .3 }, .22)); p.rest = 0; } else if ((p.rest += dt) > 3) p.goal = home[w.id];
-      const g = p.goal || home[w.id], dx = g[0] - p.x, dz = g[1] - p.z, d = Math.hypot(dx, dz), v = j ? 2.2 : 1.45, walk = d > .06; if (dt) { p.slow = j && walk ? (p.slow || 0) + dt : 0; p.at = !!j && (d < .5 || p.slow > (j.t === 'hall' ? 60 : 12)); }   // gdy ktoś zastawi drogę, po chwili pracuje i tak
-      if (walk) { const [X, Z] = w.id === 'bartek' ? this.keeper(p, g) : w.id === 'rysiek' ? this.rick(p, g) : route(p.x, p.z, g[0], g[1], .2), ex = X - p.x, ez = Z - p.z, e = Math.hypot(ex, ez) || 1, m = Math.min(e, (w.id === 'rysiek' && j ? 2.7 : v) * dt); p.x += ex / e * m; p.z += ez / e * m; this.turn(p, Math.atan2(ex, ez), dt); }
-      for (const [id, o] of this.crew) if (id !== w.id && dt) { const ax = p.x - o.x, az = p.z - o.z, ad = Math.hypot(ax, az); if (ad < .55) { const q = Math.min(1, dt * 3) * (.55 - ad), nx = ad > .01 ? ax / ad : 1; p.x += nx * q; p.z += (ad > .01 ? az / ad : 0) * q; } }
+      const j = this.st.jobs[w.id]; if (j) { p.goal = j.t === 'hall' ? (c => [c.x + 2.6, c.z + 2.05])(HALL_AT(j.i)) : P[j.t] || eggSpot(j); p.rest = 0; } else if ((p.rest += dt) > 3) p.goal = home[w.id];
+      const g = p.tgt = w.id === 'rysiek' || w.id === 'bartek' ? p.goal || home[w.id] : sideSpot(this.crew, w.id, p.goal || home[w.id]), dx = g[0] - p.x, dz = g[1] - p.z, d = Math.hypot(dx, dz), v = j ? 2.2 : 1.45, walk = d > .06; if (dt) { p.slow = j && walk ? (p.slow || 0) + dt : 0; p.at = !!j && (d < .5 || p.slow > (j.t === 'hall' ? 60 : j.t === 'egg' && CROSS.on ? 30 : 12)); }   // gdy ktoś zastawi drogę, po chwili pracuje i tak
+      if (walk) { const [X, Z] = w.id === 'bartek' ? this.keeper(p, g) : w.id === 'rysiek' ? this.rick(p, g) : yardWay(p, g), ex = X - p.x, ez = Z - p.z, e = Math.hypot(ex, ez) || 1, m = Math.min(e, (w.id === 'rysiek' && j ? 2.7 : v) * dt); p.x += ex / e * m; p.z += ez / e * m; this.turn(p, Math.atan2(ex, ez), dt); }
+      for (const [id, o] of this.crew) if (id !== w.id && dt && !o.gone) { const ax = p.x - o.x, az = p.z - o.z, ad = Math.hypot(ax, az); if (ad < .55) { const q = Math.min(1, dt * 3) * (.55 - ad), nx = ad > .01 ? ax / ad : 1; p.x += nx * q; p.z += (ad > .01 ? az / ad : 0) * q; } if (walk && ad < .85 && w.id !== 'rysiek' && w.id !== 'bartek' && -ax * Math.sin(p.yaw) - az * Math.cos(p.yaw) > .1) { const q = dt * 1.5 * (.85 - ad) / .3; p.x -= Math.cos(p.yaw) * q; p.z += Math.sin(p.yaw) * q; } }   // mijają się, każdy schodzi na swoją prawą
+      if (CROSS.on && Math.abs(p.x - CROSS.x) < 1.17 && Math.abs(p.z - CROSS.z) < .45) p.z = clamp(p.z, CROSS.z - .12, CROSS.z + .12);   // na schodkach nikt nikogo nie spycha
       if (w.id === 'rysiek') { const c = this.carryM ??= (() => { const c = solid(eggBox(0, 0, 0, .8)); this.s.add(c); return c; })(); c.visible = !!this.st.loaded && !onRoad(this.st); if (c.visible) { c.position.set(p.x + Math.sin(p.yaw) * .36, 1.02, p.z + Math.cos(p.yaw) * .36); c.rotation.y = p.yaw; } }
       const busy = !walk && j ? j.t === 'guest' || j.t === 'cock' ? 'Talk' : 'Work' : null; if (busy && dt) p.hold = .9; else p.hold = Math.max(0, (p.hold || 0) - dt);
-      if (!(w.id === 'rysiek' && onRoad(this.st))) this.actor(p, w.k, walk ? 'Walk' : busy || (p.hold > 0 && p.clip === 'Work' ? 'Work' : 'Idle'), dt, walk ? v / 1.36 : 1.4, w.c, stepY(this.linkM?.steps, p.x, p.z));
+      if (!(w.id === 'rysiek' && onRoad(this.st))) this.actor(p, w.k, walk ? 'Walk' : busy || (p.hold > 0 && p.clip === 'Work' ? 'Work' : 'Idle'), dt, walk ? v / 1.36 : 1.4, w.c, stepY(this.steps, p.x, p.z));
     }
   }
   parkX() { return [0, -5, -6.3, -6.5, -7.4][this.st.ride] || -5; }   // auta stoją na lewo od furtki, żeby nikt przez nie nie przechodził
@@ -211,17 +234,18 @@ class Farm {
     this.yard(); const st = this.st; if (isMain(st) && this.coopM?.flaps) { const k = eqKey(eqOf(st, -1)); if (this.coopM.eqK !== k) { this.coopM.eqK = k; if (this.coopM.eqM) this.coopM.remove(this.coopM.eqM); this.coopM.add(this.coopM.eqM = makeEquip(eqOf(st, -1))); } } this.mud.material.opacity = clamp((RUN.perHen - perHen(st)) / 2.2, 0, 1); GU.uMud.value = this.mud.material.opacity; GU.uLane.value = st.halls.length ? 1 : 0; GU.uWide.value.set(st.halls.slice(3).some(h => h.eco) ? -65 : -26, isMain(st) || st.halls.slice(0, 3).some(h => h.eco) ? 54 : 22);
     const swap = (key, level, make, x, z) => { if (this[key + 'L'] === level) return; this[key + 'L'] = level; if (this[key]) { this.s.remove(this[key]); this[key].traverse(m => m.geometry?.dispose()); } this[key] = make && make(level); if (this[key]) { this[key].position.set(x, 0, z); this.s.add(this[key]); } };
     YEAR.dry.value[0].set(MAIN.x, MAIN.z - .7, isMain(st) ? 5.92 : -1, 1.83);
-    const main = isMain(st); swap('coopM', st.coop, main ? () => makeMain('C') : makeCoop, main ? MAIN.x : COOP_SIZE[st.coop].x, main ? MAIN.z : COOP.z); NEST.x = main ? 3.2 : COOP_SIZE[st.coop].x + COOP_SIZE[st.coop].w / 2 + .4; { const k = st.coop + '|' + YARD.r; if (this.sown !== k) { this.sown = k; sowGrass(this); GU.uSpots.value[3].x = NEST.x + .2; } }
-    setSolids(st.incLevel, st.robot); swap('nestM', st.belt && !main ? st.coop + 1 : 0, st.belt && !main ? () => makeRollNest(st.coop) : null, main ? 0 : COOP_SIZE[st.coop].x, COOP.z);
+    const main = isMain(st); swap('coopM', st.coop, main ? () => makeMain('C') : makeCoop, main ? MAIN.x : COOP_SIZE[st.coop].x, main ? MAIN.z : COOP.z); NEST.x = main ? 3.2 : COOP_SIZE[st.coop].x + COOP_SIZE[st.coop].w / 2 + .4; { const k = st.coop + '|' + YARD.r + '|' + !!st.sorter + (st.halls.length || main ? 1 : 0); YARD.plac = !!st.sorter; YARD.feed = st.halls.length > 0 || main; if (this.sown !== k) { this.sown = k; sowGrass(this); GU.uSpots.value[3].x = NEST.x + .2; } }
+    setSolids(st.incLevel, st.robot, st.belt); swap('nestM', st.belt && !main ? st.coop + 1 : 0, st.belt && !main ? () => makeRollNest(st.coop) : null, main ? 0 : COOP_SIZE[st.coop].x, COOP.z);
     swap('dockM', st.robot, st.robot ? makeDock : null, ROBOT.x, ROBOT.z); swap('botM', st.robot, st.robot ? makeRobot : null, ROBOT.x, ROBOT.z - .02); if (!st.robot) this.bot = null;
     { const c = codeOf(st), k = st.belt && st.printer && c; swap('printM', k, k ? () => makePrinter(c) : null, 3.2, PRINT_Z); if (this.printM) this.printM.position.y = .77; if (this.codeK !== c) { this.codeK = c; this.paintCode(c); } }
     swap('incM', st.incLevel, st.incLevel ? makeIncubator : null, HATCHERY.x - (st.incLevel > 1 ? .1 : 0), HATCHERY.z); if (this.incM) this.incM.rotation.y = -.35;
     const bk = st.brand.name + '|' + st.brand.color; swap('rideM', st.ride > 3 ? '4' + bk : st.ride, () => makeRide(st.ride, st.brand), -1.6, 5.3); swap('sortM', st.sorter && bk, st.sorter ? () => makeSorter(st.brand) : null, SORTER_AT.x, SORTER_AT.z); this.park = st.ride > 3 ? -5.2 : -1.6;
     const key = st.belt ? st.coop + 1 : 0; if (this.beltK !== key) { this.beltK = key; if (this.belt) { this.s.remove(this.belt); this.belt.geometry.dispose(); } this.belt = null; if (key) { this.belt = main ? makeBelt([[3.2, .8, -5.25], [3.2, .8, -1.8], [3.2, .77, 3.3], [3.2, .76, 4.36]]) : (() => { const x = NEST.x + .46, c = COOP.z; return makeBelt([[x, .47, c - .5], [x, .47, c + .8], [x + .12, .5, c + 1.02], [3.05, .7, c + 1.5], [3.2, .77, c + 1.8], [3.2, .77, 3.3], [3.2, .76, 4.36]]); })(); this.s.add(this.belt); } }
-    { const eco = ecoShare(st) > 0, k = st.belt && st.packer && (st.grader ? 9 : 1 + eco), G = k === 9; swap('packM', k, G ? makeGrader : k ? () => makePacker(eco) : null, G ? GRADE.x : PACK.x, PACK.z); if (G && !this.packM.warm) { this.packM.warm = 1; for (let i = 0; i < 700; i++) gradeStep(this.packM, .1, true, ecoShare(st), sizeMix(st)); } }
+    { const eco = ecoShare(st) > 0, k = st.belt && st.packer && (st.grader ? 9 : 1 + eco), G = k === 9; swap('packM', k, G ? makeGrader : k ? () => makePacker(eco) : null, G ? GRADE.x : PACK.x, PACK.z); if (G && !this.packM.warm) { this.packM.warm = 1; for (let i = 0; i < 700; i++) gradeStep(this.packM, .1, true, ecoShare(st), sizeMix(st)); this.packM.S.eggs = []; this.packM.S.out = []; this.packM.S.lanes.forEach(l => { l.r = l.n; l.got.forEach((e, i) => e.slot = i); }); } }
     swap('storeM', st.crates, st.crates ? makeStore : null, 0, STORE.z); swap('trayM', st.belt && !st.packer, st.belt && !st.packer ? () => solid([[box(.62, .04, .46), 0xb08555, M(0, .5, 0)], ...[-.26, .26].flatMap(x => [-.18, .18].map(z => [box(.05, .5, .05), 0x6d4c30, M(x, .25, z)])), ...eggBox(0, .62, 0)]) : null, 3.2, 4.66);
     if (this.storeM) { const n = Math.ceil(clamp(stock(st) / CRATES[st.crates].cap, 0, 1) * storeCols(st.crates) * 3); const ne = st.ecoB && stock(st) ? Math.max(1, Math.round(n * st.ecoB / stock(st))) : 0; swap('goodsM', n ? [st.crates, n, ne, !!st.packer].join() : 0, n ? () => makeGoods(st.crates, n, st.packer, ne) : null, 0, STORE.z); this.storeM.position.x = this.storeX() - STORE.w[st.crates] / 2; if (this.goodsM) this.goodsM.position.x = this.storeM.position.x; } else swap('goodsM', 0, null, 0, 0);
     const how = st.link ? 'L' : st.belt && st.halls.length ? 'F' : ''; if (this.linkedK !== how) { this.linkedK = how; while (this.halls.length) this.s.remove(this.halls.pop()); } { const k = how && how + st.halls.length + '|' + st.coop; swap('linkM', k, k ? () => how === 'L' ? makeLink(st.halls.length) : makeFeed(st.halls.length, this.belt, main) : null, 0, 0); if (this.linkM && !this.linkM.ways) this.linkM.ways = st.halls.map((_, i) => this.linkM.way(i)); }
+    swap('crossM', CROSS.on, CROSS.on ? () => makeSteps(CROSS.x, CROSS.z) : null, 0, 0); this.steps = [...(this.linkM?.steps || []), ...(CROSS.on ? [[CROSS.x, CROSS.z]] : [])];
     while (this.halls.length > st.halls.length) this.s.remove(this.halls.pop());
     while (this.halls.length < st.halls.length) { const h = makeHall(this.halls.length, how === 'F' ? this.halls.length < 3 && 'F' : st.link); this.halls.push(h); this.s.add(h); }
     { const set = (m, i, zb) => { if (!m) return; const on = !!(eqOf(st, i).perch && eqOf(st, i).manure); if (on === !!m.dung) return; if (m.dung) { m.remove(m.dung); m.dung = null; } else m.add(m.dung = makeDungOut(zb)); }; if (main) set(this.coopM, -1, -2.6); this.halls.forEach((m, i) => set(m, i, -3.2)); }
@@ -231,7 +255,12 @@ class Farm {
   }
   newBird(h, tint) { const b = { h, tint, y: 0, yaw: rnd(0, 6), walk: rnd(0, 6), peck: 0, sit: 0, moving: false, s: 'idle', wait: rnd(.2, 2), hop: 0 }; [b.x, b.z] = this.freeSpot(); this.birds.set(h.id, b); return b; }
   freeSpot() { for (;;) { const x = rnd(-YARD.x + .35, Math.min(YARD.r, 17.5) - .35), z = rnd(YARD.z0 + .4, YARD.z1 - .45); if (onGrass(x, z) && (z > front() + .15 || x > coopEdge()) && !SOLIDS.some(o => hits(o, x, z, .27))) return [x, z]; } }
-  spot(h) { const b = this.birds.get(h.id); if (b && !(this.st.belt && !this.st.robot && b.x > 2.45)) return { x: b.x, z: b.z }; const [x, z] = this.freeSpot(); return { x: this.st.belt && !this.st.robot && x > 2.45 ? rnd(-1, 1.2) : x, z: this.st.belt && !this.st.robot && x > 2.45 ? rnd(1.6, 3) : z }; }   // przy taśmie bez robota jajka z trawy leżą po stronie stolika, żeby nikt nie przechodził przez taśmę
+  spot(h) {   // jajko leży tam, gdzie stała kura, ale nie pod taśmą ani pod schodkami
+    const b = this.birds.get(h.id); let [x, z] = b ? [b.x, b.z] : this.freeSpot(); if (!this.st.belt || this.st.robot) return { x, z };
+    if (!CROSS.on) return x > 2.45 || farSide(x, z) ? { x: rnd(-1, 1.2), z: rnd(1.6, 3) } : { x, z };
+    if (farSide(x, z)) x = Math.max(x, CROSS.x + .6); else if (x > 2.35) { if (x < CROSS.x - .3 && z > 2.1) x = Math.min(x, CROSS.x - .6); else x = CROSS.x + .6; }
+    if (hits([CROSS.x, CROSS.z, 1.19, .43, 0], x, z, .15)) z = CROSS.z + .7; return { x, z };
+  }
   // Miejsce przy korycie jest wolne, gdy nikt tam nie stoi ani nie idzie
   freeSeat(b) { for (const o of this.birds.values()) if (o !== b) { const go = o.eat && o.s === 'walk', x = go ? o.tx : o.x, z = go ? o.tz : o.z; if ((go || !o.moving) && Math.hypot(b.tx - x, b.tz - z) < .32) return false; } return true; }
   // Wieczorem gęsiego po trapie do kurnika, rano tak samo z powrotem
@@ -259,7 +288,7 @@ class Farm {
     b.moving = !near; if (!near) { b.x += Math.sin(b.yaw) * s * dt; b.z += Math.cos(b.yaw) * s * dt; } b.stray = (b.stray || 0) + dt; if (b.stray < 45) this.settle(b, R, X0, Z0, dt);   // gdyby jednak utknęła, po chwili idzie prosto do celu
   }
   bird(b, dt) {
-    const late = this.st.dark !== undefined || this.st.t > (this.st.live ? .95 : .84); if (late || b.bed) { if (b.nap === undefined || !late) b.nap = rnd(0, this.st.live ? 20 : 2.5); if (b.bed || (b.nap -= dt) < 0) return this.roost(b, dt); } else b.nap = undefined;
+    const late = this.st.dark !== undefined || this.st.t > bedTime(this.st); if (late || b.bed) { if (b.nap === undefined || !late) b.nap = rnd(0, this.st.live ? 20 : 2.5); if (b.bed || (b.nap -= dt) < 0) return this.roost(b, dt); } else b.nap = undefined;
     b.hop = Math.max(0, b.hop - dt * 2.5); b.y = Math.sin(b.hop * Math.PI) * .2;
     if (Math.random() < dt * .025) b.fl = 1; b.fl = Math.max(0, (b.fl || 0) - dt * .9);   // od czasu do czasu trzepie skrzydłami
     const want = b.hop > 0 ? .5 + .5 * Math.sin(b.hop * 24) : b.fl > 0 ? Math.abs(Math.sin(b.fl * 17)) * Math.min(1, b.fl * 4) : b.s === 'grain' && b.moving ? .12 + .22 * Math.abs(Math.sin(b.walk * 1.3)) : 0; b.flap = (b.flap || 0) + (want - (b.flap || 0)) * Math.min(1, dt * 22);
@@ -295,16 +324,31 @@ class Farm {
     if (full > 0) { b.slow = Math.hypot(b.x - X0, b.z - Z0) < full * .25 ? (b.slow || 0) + dt : Math.max(0, (b.slow || 0) - dt); if (b.slow > .7) { b.slow = 0; if (b.s === 'grain') b.skip = 1.5; b.eat = false; b.s = 'idle'; b.wait = rnd(.3, 1); b.moving = false; } } else b.slow = 0;   // nie drepcze w miejscu, gdy droga zajęta
   }
   throwAt(x, z) { const k = handful(this.st, Math.min(MAIN.sim, this.st.hens.length)), R = .55 * Math.sqrt(k); for (let i = 0; i < 12 * k; i++) if (this.grains.length < 400) { const a = rnd(0, 6.28), r = Math.sqrt(Math.random()) * R; const g = { x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, y: rnd(.7, 1.2), life: 25 }; keepIn(g); this.grains.push(keepIn(pushOut(g, .24))); } }
+  // POWRÓT NA NOC: kury z tła wieczorem idą gęsiego do swojej klapy i wchodzą po trapie, rano tą samą drogą wychodzą.
+  // o.d: ile drogi już przeszły, o.a: jak szeroko spacerują wokół swojego miejsca. Zwraca null, gdy kura jest w środku.
+  goHome(id, base, Q, mid, wan, dt) {
+    const st = this.st, H = this.herd ??= new Map(), late = st.dark !== undefined || st.t > bedTime(st); let o = H.get(id), L = 0; if (o && (o.d > 0 || o.a < 1)) Q = o.Q; const P = o && Q === o.Q ? o.P : [base, ...mid, [Q.x, Q.z0], [Q.x, Q.in]];   // w drodze trzyma się raz wybranej trasy
+    const D = P.slice(1).map((p, i) => { const d = Math.hypot(p[0] - P[i][0], p[1] - P[i][1]); L += d; return d; });
+    if (!o || this.farSnap) { const on = st.dark !== undefined; H.set(id, o = { d: on ? L : 0, a: on ? 0 : 1, yaw: rnd(0, 6), was: on, lag: rnd(0, st.live ? 25 : 3) }); }
+    o.P = P; o.Q = Q; o.L = L; if (o.was !== late) { o.was = late; o.lag = rnd(0, st.live ? 25 : 2.5); } const v = st.live ? .95 : 2.5, G = (this.gates ??= {})[Q.id] ??= new Map(), left = L - o.d; let go = 0;
+    if ((o.lag -= dt) < 0) { let free = true; if (left < 7) for (const [k, l] of G) { const x = (left - l) * (late ? 1 : -1); if (k !== id && x > -.001 && x < .42 && (x > .001 || k < id)) { free = false; break; } }
+      if (late) { if (o.a > 0) o.a = Math.max(0, o.a - dt); else if (o.d < L && free) { o.d = Math.min(L, o.d + v * dt); go = 1; } } else if (o.d > 0) { if (free) { o.d = Math.max(0, o.d - v * dt); go = -1; } } else o.a = Math.min(1, o.a + dt / 3); }
+    if (o.d > 0 && L - o.d < 9 && !(late && o.d >= L)) G.set(id, L - o.d); else G.delete(id); o.go = go; if (o.d >= L) return null;
+    let e = o.d, i = 0; while (i < D.length - 1 && e > D[i]) e -= D[i++]; const A = P[i], B = P[i + 1], k = D[i] ? e / D[i] : 0; o.x = A[0] + (B[0] - A[0]) * k + wan[0] * o.a; o.z = A[1] + (B[1] - A[1]) * k + wan[1] * o.a; o.y = i === D.length - 1 ? rampY(o.z - (Q.oz || 0), Q.ramp) : 0;
+    if (o.d > 0 || o.a < 1) { const f = late ? 1 : -1; if (o.d > 0) this.turn(o, Math.atan2((B[0] - A[0]) * f, (B[1] - A[1]) * f), dt); } else o.yaw = wan[2]; return o;
+  }
   // Reszta dużego stada: spaceruje po dalekiej łące, a kilka kur zostaje w hali
-  crowd(T) {
-    const st = this.st; if (!YARD.big || this.nf >= .25) return; const C = BIRD.meta.clips;
+  crowd(T, dt) {
+    const st = this.st; if (!YARD.big) return; const C = BIRD.meta.clips, far = DOORS.filter(d => d.x > CROSS.x + .4);
     for (let j = MAIN.sim; j < st.hens.length; j++) { const h = st.hens[j], s = h.id * 12.9898, f = v => { const q = Math.sin(v) * 43758.5; return q - Math.floor(q); }, w = .16 + f(s + 2) * .2, inn = j % 7 === 0, wx = Math.sin(T * w + s), wz = Math.cos(T * w * .8 + s);
       const x = inn ? MAIN.x - 5.2 + f(s) * 10.4 + wx * .3 : 13.2 + Math.pow(f(s), 1.35) * 32 + wx * 1.1, z = inn ? MAIN.z - 1.2 + f(s + 1) * 1.7 + wz * .2 : YARD.z0 + 1.4 + f(s + 1) * 8.6 + wz * 1.1;
-      if (!inn && treesOn().some(t => Math.hypot(t[0] - x, t[1] - z) < .3)) continue; const cl = Math.sin(T * w + s) > .1 ? 'Walk' : 'Eat', q = C[cl], lk = this.look(h); this.kinds[lk.k].put({ x, y: inn ? .06 : .01, z, yaw: Math.atan2(Math.cos(T * w + s), -Math.sin(T * w * .8 + s) * .8), f1: q[0] + Math.floor((T * (cl === 'Walk' ? 22 : 30) + s * 7) % q[1]), f2: 0, mix: 0 }, 1, lk.c, lk.leg, this.eye.distanceTo(this.v.set(x, .2, z)) < 11 ? 1 : 2); }
+      if (inn && this.nf >= .25) continue; let X = x, Z = z, Y = inn ? .06 : .01, yaw = Math.atan2(Math.cos(T * w + s), -Math.sin(T * w * .8 + s) * .8), cl = Math.sin(T * w + s) > .1 ? 'Walk' : 'Eat';
+      if (!inn) { const Q = far[j % far.length], bx = x - wx * 1.1, bz = z - wz * 1.1, o = this.goHome('m' + h.id, [bx, bz], { id: 'm' + Q.x, x: Q.x, z0: Q.z0 + .35, in: Q.in, ramp: Q }, [[12.7, -.3 + (j % 5) * .08]], [wx * 1.1, wz * 1.1, yaw], dt); if (!o) continue; X = o.x; Z = o.z; Y = .01 + o.y; yaw = o.yaw; if (o.d > 0 || o.a < 1) cl = o.go ? st.live ? 'Walk' : 'Run' : 'Idle'; if (!o.d && treesOn().some(t => Math.hypot(t[0] - X, t[1] - Z) < .3)) continue; }
+      const q = C[cl], lk = this.look(h); this.kinds[lk.k].put({ x: X, y: Y, z: Z, yaw, f1: q[0] + Math.floor((T * (cl === 'Walk' ? 22 : 30) + s * 7) % q[1]), f2: 0, mix: 0 }, 1, lk.c, lk.leg, this.eye.distanceTo(this.v.set(X, .2, Z)) < 11 ? 1 : 2); }
   }
   // Rano klapy idą w górę i brama się odsuwa, wieczorem wszystko się zamyka za ostatnią kurą
   doors(dt) {
-    const g = this.coopM; if (!g?.flaps) return; const st = this.st; if (g.fan) g.fan.rotation.x -= dt * fanSpeed(st); g.eqM?.live?.(this.clock || 0); g.lamps.visible = !!st.clima; g.collect?.live(this.clock || 0, ecoShare(st) > .5); let out = st.dark === undefined; if (!out) for (const b of this.birds.values()) if (b.bed !== 'in') { out = true; break; }
+    const g = this.coopM; if (!g?.flaps) return; const st = this.st; if (g.fan) g.fan.rotation.x -= dt * fanSpeed(st); g.eqM?.live?.(this.clock || 0); g.lamps.visible = !!st.clima; g.collect?.draw(this.S || 0, this.lines?.[-1]); let out = st.dark === undefined; if (!out) for (const b of this.birds.values()) if (b.bed !== 'in') { out = true; break; }
     const to = out ? 1 : 0; g.open += clamp(to - g.open, -dt * .7, dt * .7); const e = g.open * g.open * (3 - 2 * g.open); for (const f of g.flaps) f.rotation.x = Math.PI / 2 - e * 2.15; const day = st.dark === undefined ? 1 : 0; g.slid = (g.slid ?? day) + clamp(day - (g.slid ?? day), -dt * .5, dt * .5); g.gate.position.x = g.gx + g.slid * g.slid * (3 - 2 * g.slid) * 1.3;
   }
   // --- OBCHÓD: jesteś w środku hali. Prawdziwy budynek na ten czas znika, a w jego miejscu stoi pusta w środku sala. ---
@@ -324,15 +368,34 @@ class Farm {
     this.ray.setFromCamera({ x: px / this.w * 2 - 1, y: 1 - py / this.h * 2 }, this.cam); const t = this.tour, d = this.ray.ray.direction, o = this.ray.ray.origin, k = d.y < -.03 ? Math.min(7, (.07 - o.y) / d.y) : 3.2; return { x: clamp(o.x + d.x * k - t.c.x, -5.3, 5.3), z: clamp(o.z + d.z * k - t.c.z, -2, .95) };
   }
   tourGrain(q) { const t = this.tour; if (t.deck && q.x < DECK.x1 + .3 && q.z > DECK.z0 - .3 && q.z < DECK.z1 + .3) q = q.x > DECK.x1 - .8 ? { x: DECK.x1 + .5, z: q.z } : { x: q.x, z: DECK.z1 + .36 }; t.pt = q; t.g = 11; t.gr = Array.from({ length: 110 }, () => { const a = rnd(0, 6.28), r = Math.sqrt(Math.random()) * 1.15; return { x: clamp(q.x + Math.cos(a) * r, -5.7, 5.7), z: clamp(q.z + Math.sin(a) * r * .8, -2.3, 1), y: rnd(.8, 1.5), life: rnd(5, 11) }; }); }
+  // GNIAZDA od środka: kura podchodzi, wskakuje za zasłonkę, znosi jajko i wychodzi. Jajko na taśmie pochodzi właśnie od niej.
+  nesting(t, n, N, eq, dt) {
+    const st = this.st, first = !t.nest, L = t.nest ??= [], want = st.dark !== undefined || !n ? 0 : Math.min(N >> 1, clamp(Math.ceil(n * (st.live ? .1 : .16)), 2, 9)), deckAt = x => !!eq.perch && x < DECK.x1 + .15;
+    if (!first && ((t.nt = (t.nt || 0) - dt) > 0 || L.length >= want)) return; t.nt = st.live ? 2 : .7;
+    for (let g = first ? want : 1; g > 0; g--) for (let c = 0; c < 20; c++) {
+      const x = NEST_X[Math.random() * NEST_X.length | 0], up = Math.random() < .5 ? 1 : 0, D = deckAt(x); if (L.some(e => Math.abs(e.x - x) < .1 && e.up === up)) continue; let k = -1, bd = 1e9;
+      for (let a = 0; a < N; a++) { const q = t.mem?.[a], sit = eq.perch && a % 4 === 0, deck = eq.perch && !sit && a % 9 === 5; if (sit || deck !== D || L.some(e => e.k === a)) continue; const d = q ? Math.abs(q.x - x) : Math.random(); if (d < bd) { bd = d; k = a; } } if (k < 0 || !first && bd > 3.5) continue;
+      L.push({ k, x, up, D, s: first ? 'in' : 'go', tm: first ? rnd(4, 9) : 0, u: 0 }); break;
+    }
+  }
+  nestHen(t, e, q, dt, C) {
+    const F = e.D ? [e.x, DECK.y, -.62] : [e.x, .07, -1.42], S = [e.x + .02, NEST_Y[e.up] - .075, -2.12]; let clip = 'Idle'; q.go = q.face = null;
+    if (e.s === 'go') { e.tm += dt; const dx = F[0] - q.x, dz = F[2] - q.z, d = Math.hypot(dx, dz), w = Math.min(d, (this.st.live ? .5 : .95) * dt); q.y = F[1]; if (d > .05) { q.x += dx / d * w; q.z += dz / d * w; this.turn(q, Math.atan2(dx, dz), dt); clip = 'Walk'; } else { this.turn(q, Math.PI, dt); if (Math.abs(Math.sin(q.yaw)) < .3) { e.s = 'up'; e.u = 0; } } if (e.tm > 14) { t.nest.splice(t.nest.indexOf(e), 1); } }
+    else if (e.s === 'in') { e.tm += dt; q.x = S[0]; q.y = S[1]; q.z = S[2]; q.yaw = Math.sin(e.k * 7) * .22; clip = (e.tm + e.k) % 7 < 2.5 ? 'LookAround' : 'Idle'; if (e.laid ? (e.laid -= dt) <= 0 : e.tm > 400 || this.st.dark !== undefined) { e.s = 'out'; e.u = 0; } }
+    else { const out = e.s === 'out'; e.u = Math.min(1, e.u + dt * 1.25); const k = out ? 1 - e.u : e.u, m = k * k * (3 - 2 * k); q.x = F[0] + (S[0] - F[0]) * m; q.z = F[2] + (S[2] - F[2]) * m; q.y = F[1] + (S[1] - F[1]) * Math.min(1, k * 1.5) + Math.sin(k * Math.PI) * .16; q.yaw = out ? Math.sin(e.k * 7) * .22 * k : Math.PI * (1 - clamp((k - .75) * 4, 0, 1)); clip = 'Jump'; if (e.u >= 1) { if (out) { q.y = F[1]; q.rest = 1; t.nest.splice(t.nest.indexOf(e), 1); } else { e.s = 'in'; e.tm = 0; } } }
+    animate(q, clip, dt, 1, C);
+  }
   inside(dt, T) {
     const t = this.tour, st = this.st; if (!t) return; const h = t.i < 0 ? null : st.halls[t.i]; if (t.i >= 0 && !h) return this.leave(); const eq = eqOf(st, t.i), key = eqKey(eq); if (key !== t.key) { t.key = key; this.hallRoom.remove(this.roomEq); this.hallRoom.add(this.roomEq = makeEquip(eq)); }
-    t.deck = !!eq.perch; this.roomEq.live?.(T); this.hallRoom.collect.live(st.stop ? 0 : T, h ? h.eco : ecoShare(st) > .5);
+    t.deck = !!eq.perch; this.roomEq.live?.(T); this.hallRoom.collect.draw(this.S || 0, this.lines?.[t.i]);
     { const g = this.hallRoom, b = h ? hallPerDay(st, h) : layPerDay(st), k = h ? h.n * HALL.eat : eatPerDay(st); g.fan.rotation.x -= dt * fanSpeed(st); g.lamps.visible = !!st.clima; g.panel([['Temperatura', Math.round(warmIn(st, tempOut(st))) + '°C'], ['Światło', Math.round(st.clima ? Math.max(CLIMATE.lamps, weather(st).len) : weather(st).len) + ' godz.'], ['Pasza na dzień', Math.round(k) + ' kg'], ['Woda na dzień', Math.round(k * 1.9) + ' l'], ['Jajka na dzień', '' + Math.round(b)]]); }
     const m = Math.min(1, dt * 5); t.u += (t.uu - t.u) * m; t.yaw += (t.yy - t.yaw) * m; if (t.g > 0) t.g -= dt; const n = h ? h.n : st.hens.length, N = Math.min(this.vr ? 24 : this.low ? 26 : 46, Math.ceil(n * .6)), C = BIRD.meta.clips, mix = h ? Object.entries(h.k) : null, step = Math.max(1, n / N);
+    this.nesting(t, n, N, eq, dt);
     for (let k = 0; k < N; k++) {
       const f = v => { const q = Math.sin(k * 12.9898 + v * 37.7) * 43758.5; return q - Math.floor(q); }; let b = 'w'; if (mix) { let a = (k * .618034 + .31) % 1 * n; for (const [x, c] of mix) { if (a < c) { b = x; break; } a -= c; } } const lk = this.look(h ? { b, tint: k } : st.hens[Math.floor(k * step)]);
       const s = t.mem ??= [], q = s[k] ??= { x: -5.3 + f(1) * 10.6, z: -1.75 + f(2) * 2.7, y: .07, yaw: f(3) * 6.28, f1: 0, f2: 0, mix: 0, rest: f(4) * 6 }, sit = eq.perch && k % 4 === 0, deck = eq.perch && !sit && k % 9 === 5, bath = !sit && !deck && eq.dust && k % 9 === 1;
-      if (sit) { const n = k / 4, [z, y] = PERCHES[n % 4]; q.x = DECK.x0 + .3 + ((n >> 2) * 1.13 + (n % 4) * .41) % (DECK.x1 - DECK.x0 - .5); q.z = z; q.y = y + .018; q.yaw = z > -.3 ? .15 : 3; animate(q, f(6) > .5 ? 'LookAround' : 'Idle', dt, 1, C); }
+      const ne = t.nest.find(e => e.k === k); if (ne) this.nestHen(t, ne, q, dt, C);
+      else if (sit) { const n = k / 4, [z, y] = PERCHES[n % 4]; q.x = DECK.x0 + .3 + ((n >> 2) * 1.13 + (n % 4) * .41) % (DECK.x1 - DECK.x0 - .5); q.z = z; q.y = y + .018; q.yaw = z > -.3 ? .15 : 3; animate(q, f(6) > .5 ? 'LookAround' : 'Idle', dt, 1, C); }
       else if (deck) {   // spacer po ruszcie między grzędami
         if (q.y < DECK.y) { q.z = [-.62, .02][k % 2]; q.x = DECK.x0 + .4 + (k * .29) % 3.7; q.y = DECK.y; } for (let j = 5; j < k; j += 9) { const o = s[j]; if (o && o.y === DECK.y && o.z === q.z && Math.abs(q.x - o.x) < .48) { q.x += (q.x < o.x ? -1 : 1) * dt * .5; q.go = null; } } q.x = clamp(q.x, DECK.x0 + .25, DECK.x1 - .2); if ((q.rest -= dt) < 0) { q.rest = 4 + Math.random() * 7; q.go = clamp(q.x + rnd(-1.2, 1.2), DECK.x0 + .3, DECK.x1 - .3); } let clip = q.rest % 4 > 2 ? 'LookAround' : 'Eat'; if (typeof q.go === 'number') { const d = q.go - q.x; if (Math.abs(d) > .04) { q.x += Math.sign(d) * Math.min(Math.abs(d), .35 * dt); this.turn(q, Math.sign(d) * Math.PI / 2, dt); clip = 'Walk'; } else q.go = null; } animate(q, clip, dt, 1, C); }
       else {
@@ -349,6 +412,14 @@ class Farm {
     }
     const G = this.tourM ??= (() => { const m = new THREE.InstancedMesh(ball(.018, 6, 5), new THREE.MeshLambertMaterial({ color: 0xffc83d }), 120); m.frustumCulled = false; this.s.add(m); return m; })(); t.gr = t.gr.filter(g => (g.life -= dt) > 0); G.count = t.gr.length; const M4 = this.tourMx ??= new THREE.Matrix4(); t.gr.forEach((g, i) => { g.y = Math.max(.085, g.y - dt * 3); G.setMatrixAt(i, M4.makeTranslation(t.c.x + g.x, g.y, t.c.z + g.z)); }); G.instanceMatrix.needsUpdate = true;
   }
+  // Plac przy sortowni i dostawa paszy
+  supply(dt) {
+    const st = this.st, day = st.dark === undefined; if (!st.sorter) { if (this.yardW) { this.yardW.drop(); this.yardW = null; } } else { const y = this.yardW ??= new Yard(this.s), here = st.ride > 3 && (!st.trip || st.trip.k < 0); y.step(dt, Math.floor(stock(st) / FK.egg), here && (st.deals.some(d => open(st, d)) || stock(st) > CRATES[st.crates].cap * .5), day && st.t < .97 && st.t > .03); if (this.sortM?.roll) this.sortM.roll.scale.y = Math.max(.06, 1 - y.door * .94);
+      const rear = this.rideM?.rear, o = here && y.kind === 'truck' && y.path.length && !y.path.some(p => p[0] === 'rear') && y.path.length > 5 ? 1 : 0; if (rear) rear.forEach((d, i) => d.rotation.y += clamp((i ? -1 : 1) * o * 1.9 - d.rotation.y, -dt * 2.4, dt * 2.4)); }
+    const n = st.halls.length + isMain(st); if (this.feedN !== n) { this.feedN = n; if (this.feedP) this.s.remove(this.feedP); this.feedP = n ? makeFeedPoint(n) : null; if (n) { this.feedP.position.set(FEEDP.x, 0, FEEDP.z); this.s.add(this.feedP); } }
+    if (this.bulkT === undefined) this.bulkT = st.bulk || 0; if ((st.bulk || 0) !== this.bulkT) { this.bulkT = st.bulk; if (n && this.feedF === undefined && now(st) - st.bulk < .2) this.feedF = 0; }
+    if (this.feedF !== undefined) { this.feedF += dt; const v = feedVisit(this.feedF), m = this.feedM ??= (() => { const m = makeFeedTruck(); this.s.add(m); return m; })(); if (!v) { m.visible = false; this.feedF = undefined; } else { const X = FEEDP.x + .62 + v.d; if (m.visible) for (const w of m.wheels) w.rotation.z -= (X - m.position.x) / w.r; m.visible = true; m.position.set(X, 0, FEEDP.z + 1.2); m.hose.visible = !!v.pump; m.lamp.visible = (this.clock * 2.4 | 0) % 2 === 0; if (v.pump) m.position.y = Math.sin(this.clock * 60) * .0025; } }
+  }
   // Rolnik: nocą cofa traktorem za halę, zaczepia pełną przyczepę i odjeżdża
   farmer(dt) {
     const st = this.st, full = [], on = st.dark !== undefined; this.visit = null; for (let i = isMain(st) ? -1 : 0; i < st.halls.length; i++) { const m = i < 0 ? this.coopM : this.halls[i]; if (m?.dung) { m.dung.clumps.visible = !on; if (on && (eqOf(st, i).dung || 0) >= DUNG.cap - .01) full.push([i, m.dung]); else { const d = m.dung; d.took = false; d.trailer.visible = true; d.trailer.position.x = TRAILER; if (d.tractor) d.tractor.visible = false; } } }
@@ -362,20 +433,21 @@ class Farm {
   look2(i) { const c = i < 0 ? { x: MAIN.x, z: MAIN.z - 3.4 } : { x: HALL_AT(i).x, z: HALL_AT(i).z - 4 }; this.leave(); this.peek = { i, c, s: i > 2 ? -1 : 1, az: .42, r: 6.4, f: 0 }; }
   // Kury przed halami i jajka na taśmach
   factory(dt, egg) {
-    const st = this.st, o = this.tmp, T = this.clock = (this.clock || 0) + dt; let n = 0; if (st.dark === undefined) BELT_TEX.offset.y = -(T * 2.2 % 1);
+    const st = this.st, o = this.tmp, T = this.clock = (this.clock || 0) + dt; let n = 0; this.eggLines(dt); if (st.dark === undefined || this.busy) BELT_TEX.offset.y = -(T * 2.2 % 1);
     for (const b of [this.belt, this.linkM?.main, this.linkM?.left, ...this.halls.map(h => h.belt)]) b?.rods?.(T * .55);
-    this.farmer(dt); for (const m of [this.coopM, ...this.halls]) if (st.dark === undefined) m?.dung?.live(T); { const v = fanSpeed(st) * dt; for (const m of this.halls) for (const f of m.fans || []) f.rotation.x -= v; } { const f = (m, i) => m?.dung?.fill(m.dung.took ? 0 : (eqOf(st, i).dung || 0) / DUNG.cap); if (isMain(st)) f(this.coopM, -1); this.halls.forEach((m, i) => st.halls[i] && f(m, i)); } this.inside(dt, T); this.crowd(T); st.halls.forEach((h, i) => {
+    this.farmer(dt); this.supply(dt); for (const m of [this.coopM, ...this.halls]) if (st.dark === undefined) m?.dung?.live(T); { const v = fanSpeed(st) * dt; for (const m of this.halls) for (const f of m.fans || []) f.rotation.x -= v; } { const f = (m, i) => m?.dung?.fill(m.dung.took ? 0 : (eqOf(st, i).dung || 0) / DUNG.cap); if (isMain(st)) f(this.coopM, -1); this.halls.forEach((m, i) => st.halls[i] && f(m, i)); } this.inside(dt, T); this.crowd(T, dt); st.halls.forEach((h, i) => {
       const eats = (this.fed?.[i] || 0) > 0; if (eats) this.fed[i] -= dt; const mix = Object.entries(hallFix(h).k); const kind = k => { let a = (k * .618034 + .31) % 1 * h.n; for (const [b, n] of mix) { if (a < n) return b; a -= n; } return mix[0]?.[0] || 'w'; };
       const c = HALL_AT(i), m = Math.min(this.vr ? 16 : st.halls.length > 3 ? 30 : 36, Math.ceil(h.n / 3.4));
-      if (this.nf < .25) for (let k = 0; k < m; k++) { const s = k * 12.9898 + i * 78, f = v => { const q = Math.sin(v) * 43758.5; return q - Math.floor(q); }, bx = -6 + f(s) * 12, bz = 1.9 + f(s + 1) * 2.1, w = .25 + f(s + 2) * .3, x = bx + Math.sin(T * w + s) * .7, z = clamp(bz + Math.cos(T * w * .8 + s) * .4, 1.7, 4.1), peck = Math.max(0, Math.sin(T * 1.3 + s * 3) - .35) * .9;
-        const out = h.eco && k % 4 ? (i < 3 ? 1 : -1) * (8 + f(s + 3) * 38.4) : 0; o.position.set(c.x + (out ? out + (x - bx) : Math.max(-6.2, Math.min(6.2, x))), .05, c.z + (out ? -2.8 + f(s + 4) * 6.6 : z)); if (!out && Math.abs(x + 2.6) < 1 && z > 2.8) o.position.z = c.z + 2.5; o.rotation.set(peck * Math.abs(Math.sin(T * 5 + s)), Math.atan2(Math.cos(T * w + s), -Math.sin(T * w * .8 + s) * .5), 0, 'YXZ'); o.scale.setScalar(1.05); o.updateMatrix(); { const C = BIRD.meta.clips, cl = !eats && Math.sin(T * w + s) > .2 ? 'Walk' : 'Eat', q = C[cl], lk = this.look({ b: kind(k), tint: k % 5 === 2 ? 0 : k }); this.kinds[lk.k].put({ x: o.position.x, y: .01, z: o.position.z, yaw: o.rotation.y, f1: q[0] + Math.floor((T * 30 + s * 7) % q[1]), f2: 0, mix: 0 }, 1, lk.c, lk.leg, this.view.zoom < 1.4 ? 1 : 2); } }
-      if (h.n && !st.stop && st.dark === undefined) { const lk = this.linkM?.ways?.[i], B = this.halls[i].belt; if (lk) {   // jajko jedzie kolejno po wszystkich odcinkach swojej drogi
-          const W = [[B, 0, 1, c], ...lk], L = W.reduce((a, w) => a + w[0].len * (w[2] - w[1]), 0), q = Math.max(3, Math.round(h.n / hallCap(h) * Math.min(30, L / 1.05)));
-          for (let k = 0; k < q; k++) { let e = ((k + (k * .37 % 1) * .5) / q * L + T * .55) % L; for (const [b, u0, u1, at] of W) { const l = b.len * (u1 - u0); if (e < l) { const a = b.curve.getPointAt(u0 + e / b.len); const done = b === this.belt && st.printer && a.z > PRINT_Z; if (b === this.belt) this.packT = Math.max(this.packT || 0, 6); let ox = (k % 3 - 1) * .05, oz = (k % 2 - .5) * .05; if (b.lane) { const l1 = u0 * b.len + e, t = b.curve.getTangentAt(l1 / b.len), w = b.lane(l1, u0 * b.len) + (k % 3 - 1) * .03, m = Math.hypot(t.x, t.z); ox = t.z / m * w; oz = -t.x / m * w; } else if (b !== this.belt) { const t = b.curve.getTangentAt(u0 + e / b.len), w = (k % 3 - 1) * .035, m = Math.hypot(t.x, t.z); ox = t.z / m * w; oz = -t.x / m * w; } egg(a.x + (at?.x || 0) + ox, a.y + .024, a.z + (at?.z || 0) + oz, done ? Math.PI + (k % 3 - 1) * .15 : k, h.eco, 1, done); break; } e -= l; } } return; } const q = Math.max(3, Math.round(h.n / hallCap(h) * 22)); for (let k = 0; k < q; k++) { const u = (k / q + T * .55 / B.len + (k * .37 % 1) * .02) % 1, a = B.curve.getPointAt(u); egg(c.x + a.x + (k % 3 - 1) * .07, a.y + .024, c.z + a.z, k, h.eco); } }
+      for (let k = 0; k < m; k++) { const s = k * 12.9898 + i * 78, f = v => { const q = Math.sin(v) * 43758.5; return q - Math.floor(q); }, bx = -6 + f(s) * 12, bz = 1.9 + f(s + 1) * 2.1, w = .25 + f(s + 2) * .3, x = bx + Math.sin(T * w + s) * .7, z = clamp(bz + Math.cos(T * w * .8 + s) * .4, 1.7, 4.1), peck = Math.max(0, Math.sin(T * 1.3 + s * 3) - .35) * .9;
+        const out = h.eco && k % 4 ? (i < 3 ? 1 : -1) * (8 + f(s + 3) * 38.4) : 0; o.position.set(c.x + (out ? out + (x - bx) : Math.max(-6.2, Math.min(6.2, x))), .05, c.z + (out ? -2.8 + f(s + 4) * 6.6 : z)); if (!out) o.position.z = c.z + Math.min(z, 2.5 + Math.max(0, Math.abs(x + 2.6) - 1) * 1.5);
+        const px = o.position.x, pz = o.position.z, wx = out ? x - bx : Math.sin(T * w + s) * .7, wz = out ? 0 : Math.cos(T * w * .8 + s) * .4, nd = HALL_DOORS.reduce((a, d) => Math.abs(d + c.x - px + wx) < Math.abs(a + c.x - px + wx) ? d : a), dx = c.x + (out ? HALL_DOORS[out > 0 ? HALL_DOORS.length - 1 - k % 3 : k % 3] : nd), HO = this.goHome(i + '_' + k, [px - wx, pz - wz], { id: i + '_' + dx, x: dx, z0: c.z + 2.05, in: c.z + 1.05, oz: c.z, ramp: { foot: 1.86, top: 1.28, h: .46 } }, out ? [[c.x + Math.sign(out) * 6.8, c.z + 2.4 + (k % 4) * .1]] : [], [wx, wz, Math.atan2(Math.cos(T * w + s), -Math.sin(T * w * .8 + s) * .5)], dt); if (!HO) continue; const busy = HO.d > 0 || HO.a < 1; if (busy) o.position.set(HO.x, .05 + HO.y, HO.z); o.rotation.set(peck * Math.abs(Math.sin(T * 5 + s)), Math.atan2(Math.cos(T * w + s), -Math.sin(T * w * .8 + s) * .5), 0, 'YXZ'); o.scale.setScalar(1.05); o.updateMatrix(); { const C = BIRD.meta.clips, cl = busy ? HO.go ? st.live ? 'Walk' : 'Run' : 'Idle' : !eats && Math.sin(T * w + s) > .2 ? 'Walk' : 'Eat', q = C[cl], lk = this.look({ b: kind(k), tint: k % 5 === 2 ? 0 : k }); this.kinds[lk.k].put({ x: o.position.x, y: busy ? .01 + HO.y : .01, z: o.position.z, yaw: busy ? HO.yaw : o.rotation.y, f1: q[0] + Math.floor((T * 30 + s * 7) % q[1]), f2: 0, mix: 0 }, 1, lk.c, lk.leg, this.view.zoom < 1.4 ? 1 : 2); } }
+      const go = this.flow?.[i]; if (go?.length) { const lk = this.linkM?.ways?.[i], B = this.halls[i].belt; if (lk) {   // jajko jedzie kolejno po wszystkich odcinkach swojej drogi
+          const W = [[B, 0, 1, c], ...lk], L = W.reduce((a, w) => a + w[0].len * (w[2] - w[1]), 0); go.L = L; go.end = W.at(-1)[0] === this.belt;
+          for (const { e: e0, k, eco } of go) { let e = e0; for (const [b, u0, u1, at] of W) { const l = b.len * (u1 - u0); if (e < l) { const a = b.curve.getPointAt(u0 + e / b.len); const done = b === this.belt && st.printer && a.z > PRINT_Z; let ox = (k % 3 - 1) * .05, oz = (k % 2 - .5) * .05; if (b.lane) { const l1 = u0 * b.len + e, t = b.curve.getTangentAt(l1 / b.len), w = b.lane(l1, u0 * b.len) + (k % 3 - 1) * .03, m = Math.hypot(t.x, t.z); ox = t.z / m * w; oz = -t.x / m * w; } else if (b !== this.belt) { const t = b.curve.getTangentAt(u0 + e / b.len), w = (k % 3 - 1) * .035, m = Math.hypot(t.x, t.z); ox = t.z / m * w; oz = -t.x / m * w; } egg(a.x + (at?.x || 0) + ox, a.y + .024, a.z + (at?.z || 0) + oz, done ? Math.PI + (k % 3 - 1) * .15 : k, eco, 1, done); break; } e -= l; } } return; } go.L = B.len; for (const { e, k, eco } of go) { if (e >= B.len) continue; const a = B.curve.getPointAt(e / B.len); egg(c.x + a.x + (k % 3 - 1) * .07, a.y + .024, c.z + a.z, k, eco); } }
     });
-    o.rotation.order = 'XYZ'; for (const k in this.kinds) this.kinds[k].end();
+    this.farSnap = false; o.rotation.order = 'XYZ'; for (const k in this.kinds) this.kinds[k].end();
     if (!this.belt) { this.rolling = []; return; } const B = this.belt, z0 = COOP.z - .5;   // jajko zjeżdża po macie, wpada na taśmę, a pod drukarką dostaje kod
-    this.rolling = this.rolling.filter(r => { if (r.p < 1) { r.p += dt * 1.1; if (YARD.big && r.p > 0) r.p = 1; if (r.p >= 1) r.u = YARD.big ? (2.2 + r.c * .4) / B.len : (COOP.z - .26 + r.c * .405 - z0) / B.len; } else r.u += dt * .5 / B.len; return r.p < 1 || r.u < 1; }); if (this.rolling.length) this.packT = 14; this.pack(dt, egg);
+    this.rolling = this.rolling.filter(r => { if (r.p < 1) { r.p += dt * 1.1; if (YARD.big && r.p > 0) r.p = 1; if (r.p >= 1) r.u = YARD.big ? 3.55 / B.len : (COOP.z - .26 + r.c * .405 - z0) / B.len; } else r.u += dt * .5 / B.len; if (r.p < 1 || r.u < 1) return true; this.arrive(); return false; }); this.pack(dt, egg);
     for (const r of this.rolling) if (r.p > 0) { if (r.p < 1) { const q = r.p * r.p; egg(NEST.x + .05 + q * .41, r.p < .8 ? .628 - q * .055 : .59 - (r.p - .8) * .48, COOP.z - .26 + r.c * .405, r.p * 9, r.e); } else { const a = B.curve.getPointAt(r.u), done = st.printer && a.z > PRINT_Z; egg(a.x + r.o * .9, a.y + .024, a.z, done ? Math.PI + r.o * 3 : r.o * 9 + 1, r.e, 1, done); } }
   }
   // Oszczędna grafika: mniej punktów obrazu i bez cieni
@@ -387,7 +459,21 @@ class Farm {
     p.bad = fps < 34 ? p.bad + 1 : Math.min(p.bad, 0); if (p.bad < 2 || p.s > 3) return; p.bad = 0; p.s++; const base = this.low ? 1 : Math.min(devicePixelRatio || 1, 2); this.r.setPixelRatio(Math.max(.6, base * [1, .8, .65, .5, .5][p.s])); if (p.s > 1) this.tufts.count = Math.min(this.tufts.count, [0, 0, 9000, 5000, 3000][p.s]); this.resize();
   }
   quality(q) { this.pc = null; const low = this.low = q === 'low'; this.r.setPixelRatio(low ? 1 : Math.min(devicePixelRatio || 1, 2)); this.sun.castShadow = !low; this.tufts.count = low ? 3500 : 15000; this.resize(); }
-  roll(n, eco = 0) { const k = Math.min(n, 12); for (let i = 0; i < k; i++) this.rolling.push({ e: Math.floor((i + 1) * eco / n + .5) > Math.floor(i * eco / n + .5), c: Math.random() * 3 | 0, p: -i * .5, o: rnd(-.06, .06) }); }
+  // JAJKA NA TAŚMACH: każde zniesione w hali jajko jedzie od gniazda do sortowania, ani jednego więcej. S: ile przejechały taśmy
+  eggLines(dt) {
+    const st = this.st; this.lines ??= {}; this.flow ??= {}; this.wait ??= {}; this.seenEgg ??= {}; this.S = (this.S || 0) + dt * .3; let busy = this.rolling.length > 0;
+    for (let i = -1; i < 6; i++) {
+      const h = st.halls[i], on = i < 0 ? isMain(st) : !!h; if (!on) { delete this.lines[i]; delete this.flow[i]; delete this.wait[i]; delete this.seenEgg[i]; continue; }
+      const to = i < 0 ? 'C' : i > 2 && st.link ? 'R' : 'L', runs = EGG_RUNS[to] || (makeCollect(to, -2.6), EGG_RUNS[to]); let l = this.lines[i]; if (!l || l.to !== to) { l = this.lines[i] = []; l.to = to; } const w = this.wait[i] ??= [], go = this.flow[i] ??= [];
+      if (h) { const n = h.egg || 0, d = n - (this.seenEgg[i] ?? n); this.seenEgg[i] = n; for (let k = 0; k < Math.min(d, 12); k++) w.push(h.eco); }
+      if (w.length > 40) w.length = 40; w.t = (w.t || 0) - dt; if (w.length && w.t <= 0) {   // gdy jesteś w tej hali, jajko znosi kura, która siedzi w gnieździe
+        let hen = null; if (this.tour?.i === i) for (const e of this.tour.nest || []) if (e.s === 'in' && !e.laid && e.tm > 2.5 && (!hen || e.tm > hen.tm)) hen = e;
+        if (hen || this.tour?.i !== i || w.length > 4 || (w.hold = (w.hold || 0) + dt) > 8) { if (layEgg(runs, l, this.S, w[0], hen)) { w.shift(); if (hen) hen.laid = rnd(1.5, 3); } w.hold = 0; w.t = .3; } }
+      for (let k = l.length - 1; k >= 0; k--) { const e = l[k], over = e.b + this.S - runs[e.r].L; if (over < 0) continue; l.splice(k, 1); if (i < 0) this.rolling.push({ e: e.eco, c: 0, p: 1, u: 3.55 / (this.belt?.len || 9), o: -runs[e.r].s * .042 }); else go.push({ e: over, eco: e.eco, k: this.eggNo = ((this.eggNo || 0) + 1) % 997 }); }
+      for (let k = go.length - 1; k >= 0; k--) { go[k].e += dt * .55; if (go.L && go[k].e >= go.L) { go.splice(k, 1); if (go.end) this.arrive(); } } if (l.length || go.length || w.length) busy = true;
+    } this.busy = busy;
+  }
+  roll(n, eco = 0) { if (YARD.big) { const w = (this.wait ??= {})[-1] ??= []; for (let i = 0; i < Math.min(n, 12); i++) w.push(i < eco); return; } const k = Math.min(n, 12); for (let i = 0; i < k; i++) this.rolling.push({ e: Math.floor((i + 1) * eco / n + .5) > Math.floor(i * eco / n + .5), c: Math.random() * 3 | 0, p: -i * .5, o: rnd(-.06, .06) }); }
   // Płynny przelot kamery
   fly(to) { this.trip = { from: { ...this.view }, to: { ...this.view, ...to }, k: 0 }; }
   // Wyjazd: pojazd rusza drogą w prawo i wraca z lewej strony
@@ -397,10 +483,10 @@ class Farm {
     if (!t || t.k < 0) { m.visible = true; m.position.set(this.parkX(), 0, this.st.ride > 3 ? 6.1 : 5.3); m.rotation.y = Math.PI / 2; car?.('Stop', 0); if (m.stand) { m.stand.visible = true; m.load.visible = !!t; } return; }
     // Ktoś jest jeszcze na jezdni: kierowca czeka z ruszeniem, aż zejdzie
     if (this.tripT !== t) { this.tripT = t; this.held = 0; this.off = t.k * t.dur * lightSec(this.st) > 3; }
-    if (!this.off) { if (this.held < 6 && this.st.cust.some(c => { const q = this.people.get(c.id); return q && q.z > 4.95 && q.z < 8.3; })) this.held = t.k * t.dur * lightSec(this.st); else this.off = true; }
+    if (!this.off) { if (this.held < 6 && (this.yardW?.atTruck || this.st.cust.some(c => { const q = this.people.get(c.id); return q && q.z > 4.95 && q.z < 8.3; }))) this.held = t.k * t.dur * lightSec(this.st); else this.off = true; }
     const out = Math.max(0, t.k * t.dur * lightSec(this.st) - this.held), home = (1 - t.k) * t.dur * lightSec(this.st), v = this.st.ride > 1 ? 7 : 4.5;
     const q0 = Math.max(0, Math.min(out, home)), go = v * q0 * q0 / (q0 + 1.6), away = go > 26; m.visible = !away; const e = Math.min(1, go / 3);
-    m.position.set(out < home ? this.parkX() + go : this.parkX() - go, 0, this.st.ride > 3 ? 6.1 + e * .5 : 5.3 + e * 1.15); m.rotation.y = Math.PI / 2 - (out < home ? 1 : -1) * Math.sin(e * Math.PI) * .25; if (away) return; if (m.spin && this.st.ride > 1) for (const [w, r] of m.spin) w.rotation.x += v * dt / r;
+    m.position.set(out < home ? this.parkX() + go : this.parkX() - go, 0, this.st.ride > 3 ? 6.1 + e * .5 : 5.3 + e * 1.15); m.rotation.y = Math.PI / 2 - (out < home ? 1 : -1) * Math.sin(e * Math.PI) * .25; if (this.feedM?.visible) { const u = clamp(1.6 - Math.abs(m.position.x - this.feedM.position.x - 2.9) / 5, 0, 1); m.position.z += 1.9 * u * u * (3 - 2 * u); } if (away) return; if (m.spin && this.st.ride > 1) for (const [w, r] of m.spin) w.rotation.x += v * dt / r;
     if (car) car('Roll', v / (2 * Math.PI * .36) * .8); if (this.st.ride === 1) { const q = this.bikeP ??= { yaw: 0 }, a = m.rotation.y; q.yaw = a; q.x = m.position.x; q.z = m.position.z; this.actor(q, 'man', 'Bike', dt, 1.3, [.42, .16, .05]);
       m.stand.visible = false; m.load.visible = out < home; for (const [w, r] of m.spin) w.rotation.x += v * dt / r; const c = BIRD.kinds.man.clips.Bike, th = (q.f1 - c[0]) / c[1] * Math.PI * 2; m.crank.rotation.x = th; for (const s of m.pedals) s.rotation.x = -th; }
   }
@@ -475,7 +561,7 @@ class Farm {
     const ids = new Set(all.map(a => a.h.id));
     for (const id of this.birds.keys()) if (!ids.has(id)) this.birds.delete(id);
     for (const a of all) { if (!this.birds.has(a.h.id)) { const b = this.newBird(a.h, a.tint); if (a.h.age < .05) { b.x = HATCHERY.x - .5; b.z = HATCHERY.z + .7; b.hop = 1; } } a.b = this.birds.get(a.h.id); a.b.h = a.h; a.b.tint = a.tint; a.b.kd = a.k; a.b.sz = a.size; a.b.head = a.head; a.b.leg = a.leg; }
-    if (this.bedAll) { this.bedAll = false; const on = st.dark !== undefined; for (const b of this.birds.values()) { b.bed = on ? 'in' : null; b.wake = rnd(0, 6); b.y = 0; } }
+    if (this.bedAll) { this.bedAll = false; this.farSnap = true; this.gates = {}; const on = st.dark !== undefined; for (const b of this.birds.values()) { b.bed = on ? 'in' : null; b.wake = rnd(0, 6); b.y = 0; } }
     if (move) { const n = Math.ceil(dt / .05); for (let i = 0; i < n; i++) for (const b of this.birds.values()) this.bird(b, dt / n); }
     // wybór ruchu i poziomu szczegółów: duże tylko te, które naprawdę widać z bliska
     for (const k in this.kinds) this.kinds[k].begin(); const pm = this.perMeter, big = all.filter(a => a.k).map(a => { a.px = pm * (a.k === 'chick' ? .26 : .45) * a.size / this.eye.distanceTo(this.v.set(a.b.x, .2, a.b.z)); return a; }).sort((p, q) => q.px - p.px), ad = move ? dt : 0;
