@@ -122,7 +122,7 @@ function makeHall(i, link) {
   if (!link) p.push([box(1.35, .035, .78), 0xd0d5d7, M(-2.6, .79, 3.4), 'chrome'], ...pair(a => pair(b => rod([-2.6 + a * .6, 0, 3.4 + b * .32], [-2.6 + a * .6, .78, 3.4 + b * .32], .018, 0x8f979b))), [box(1.2, .02, .64), 0xb2b8bb, M(-2.6, .25, 3.4), 'chrome'], ...eggBox(-2.35, .91, 3.4, .9), ...[0, 1, 2].map(k => [box(.36, .2, .3), k % 2 ? 0xb98d58 : 0xc79a64, M(-2.95 + (k % 2) * .4, .36 + (k > 1 ? .2 : 0), 3.4, 0, k * .1), 'matte']));
   const glow = []; for (let k = 0; k < 9; k++) if (k !== 6) glow.push([box(.94, .47, .06), 0xffffff, M(-W / 2 + .75 + k * 1.31, 1.76, zf + .035)]); for (const x of [-3.3, 1.0, 4.9]) glow.push([ball(.04, 8, 6), 0xffffff, M(x, 2.08, zf + .3)]);
   const g = solid(p), c = HALL_AT(i); g.add(makeFence(-7, 4.35, 7, 4.35));
-  g.belt = makeBelt(link ? hallExit(i) : [[-5.95, .95, -.4], [-6.75, .95, -.4], [-6.75, .9, .6], [-6.75, .86, 3.4], [-6.2, .85, 3.4], [-3.2, .85, 3.4]]); g.add(g.belt, glowing(glow)); g.position.set(c.x, 0, c.z); return g;
+  g.belt = makeBelt(link === 'F' ? FEED_EXIT : link ? hallExit(i) : [[-5.95, .95, -.4], [-6.75, .95, -.4], [-6.75, .9, .6], [-6.75, .86, 3.4], [-6.2, .85, 3.4], [-3.2, .85, 3.4]]); g.add(g.belt, glowing(glow)); g.position.set(c.x, 0, c.z); return g;
 }
 // SORTOWNIA: magazyn z trzema bramami, rampą i podświetlonym szyldem
 function makeSorter(brand) {
@@ -203,3 +203,29 @@ function makePacker() {
   const stack = makeCarton(false); for (const [a, b, c] of [[.86, 0, -.17], [.86, 1, -.17], [.86, 2, -.17], [.86, 0, .19], [.86, 1, .19], [.55, 0, .2]]) { const m = stack.clone(); m.position.set(a, y - .03 + b * .084, c); m.rotation.y = (b % 2) * .06; g.add(m); }
   g.boxes = Array.from({ length: 4 }, () => { const a = makeCarton(true), b = stack.clone(); g.add(a, b); return [a, b]; }); g.press = glow; return g;
 }
+
+// --- Magazyn jajek przy płocie: wiata z półkami, która rośnie, a towaru jest w niej tyle, ile naprawdę masz ---
+const STORE = { z: 4.24, w: [0, 1.3, 2, 3, 4], d: .92 }, storeCols = l => Math.floor((STORE.w[l] - .16) / .56);
+function makeStore(l) {
+  const W = STORE.w[l], D = STORE.d, cold = l === 4, p = [], wd = 0x9c7048, dk = 0x6d4c30, wt = 0xe9edee, kind = cold ? 'tin' : undefined, H = 1.95;
+  for (const x of [0, W]) for (const z of [0, D]) p.push([box(.08, z ? H + .16 : H - .1, .08), cold ? 0xc3cbce : dk, M(x, (z ? H + .16 : H - .1) / 2, z), kind]);
+  if (cold) p.push([box(W, H - .1, .06), wt, M(W / 2, (H - .1) / 2, .0), 'tin'], ...[0, W].map(x => [box(.06, H - .1, D), wt, M(x, (H - .1) / 2, D / 2), 'tin']));
+  else { const n = Math.round(W / .16); for (let i = 0; i < n; i++) p.push([box(W / n - .008, H - .14, .024), i % 3 ? wd : 0x8d6440, M((i + .5) * W / n, (H - .1) / 2, 0)]); for (const x of [0, W]) for (let i = 0; i < 5; i++) p.push([box(.022, 1.62, D / 5 - .008), i % 2 ? wd : 0x8d6440, M(x, .86, (i + .5) * D / 5)]); }
+  for (const y of [.14, .68, 1.22]) p.push([box(W - .06, .03, D - .1), cold ? 0xb9c2c6 : 0xb08555, M(W / 2, y, D / 2 - .01), cold ? 'chrome' : undefined], [box(W - .06, .05, .025), cold ? 0x9aa5aa : dk, M(W / 2, y - .02, D - .07), kind]);
+  if (W > 1.6) for (let x = W / 2; x < W - .1; x += W) p.push([box(.05, H, .05), cold ? 0xc3cbce : dk, M(x, H / 2, D - .06), kind]);
+  const a = .235, R = D + .42; p.push([box(W + .34, .05, R), cold ? 0xdfe5e7 : dk, M(W / 2, H + .06, D / 2 + .03, -a), kind]);   // dach podnosi się ku drodze, żeby było widać półki
+  if (!cold) for (let r = 0; r < 5; r++) { const z = -.17 + r * R / 5, y = H - .075 + r * R / 5 * Math.tan(a); for (let i = 0, n = Math.round((W + .34) / .2); i < n; i++) p.push([box((W + .34) / n - .006, .022, R / 5 + .05), [0xa8472f, 0xb5523a, 0x9c3f2a][(i * 2 + r) % 3], M(-.17 + (i + .5) * (W + .34) / n, y + .055, z + .09, -a + .05), 'matte']); }
+  else { p.push([box(.7, .42, .3), 0xf4f6f6, M(W - .55, H + .42, .34), 'lak'], [cyl(.15, .15, .02, 24), 0x2b3236, M(W - .62, H + .42, .5, Math.PI / 2), 'rubber'], [box(.12, .3, .01), 0x9aa5aa, M(W - .32, H + .42, .495), 'tin']); for (let i = 0; i < 5; i++) p.push([box(.012, .27, .012), 0xaab3b7, M(W - .62, H + .42, .512, 0, 0, i * Math.PI / 5), 'chrome']); }
+  const g = solid(p), s = decal(Math.min(1.5, W * .72), .2, (x, w, h) => { x.fillStyle = cold ? '#2d5f8a' : '#f1e4c8'; x.fillRect(0, 0, w, h); x.fillStyle = cold ? '#fff' : '#4a2f1c'; x.font = `700 ${h * .62}px Fredoka, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('MAGAZYN JAJ', w / 2, h * .54, w * .92); }); s.position.set(W / 2, H + .02, D + .075); g.add(s); return g;
+}
+function makeGoods(l, n, boxed) {   // n: ile miejsc na półkach jest zajętych
+  const p = [], C = storeCols(l), W = STORE.w[l], x0 = (W - C * .56) / 2 + .28; for (let i = 0; i < n; i++) { const y = .155 + (i / C | 0) * .54, x = x0 + (i % C) * .56, z = .42; if (!boxed) p.push(...eggBox(x, y + .1, z), ...(l > 2 ? [] : [])); else for (let k = 0; k < 9; k++) { const X = x + (k % 2 ? .14 : -.14), Y = y + (k >> 1) * .083, c = [0x9aa58a, 0x8f9b80][k % 2]; if (k < 8) p.push([box(.262, .076, .3), c, M(X, Y + .04, z + .06), 'matte'], [box(.17, .05, .004), 0xf6efdd, M(X, Y + .04, z + .212), 'matte'], [box(.17, .012, .005), 0xcf3324, M(X, Y + .03, z + .2125), 'matte']); } }
+  return solid(p);
+}
+// --- Taśma z hal na podwórko: jajka z hal przechodzą przez drukarkę i stół pakujący ---
+const beltNear = (b, x, z) => { let m = 0, d = 1e9; for (let k = 0; k <= 300; k++) { const c = b.curve.getPointAt(k / 300), q = Math.hypot(c.x - x, c.z - z); if (q < d) { d = q; m = k / 300; } } return m; };
+function makeFeed(n, yard) {
+  const g = new THREE.Group(), last = HALL_AT(Math.min(n, 3) - 1).z - .75, X = LINE.x; g.main = makeBelt([[X, .92, last], [X, .92, -6.4], [X + .3, .92, -6.1], [2.9, .92, -6.1], [3.2, .92, -5.8], [3.2, .9, -1.3]], { gap: 1.9 }); g.add(g.main);
+  g.way = i => { if (i > 2) return null; const c = HALL_AT(i), e = FEED_EXIT.at(-1); return [[g.main, beltNear(g.main, c.x + e[0], c.z + e[2]), 1], [yard, beltNear(yard, 3.2, -.95), 1]]; }; return g;
+}
+const FEED_EXIT = [[-5.95, .97, -.4], [-7.34, .955, -.4]];

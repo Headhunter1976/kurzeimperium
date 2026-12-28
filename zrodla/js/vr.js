@@ -56,7 +56,7 @@ function makeGlove(s) {   // rękawica robocza, s: 1 prawa, -1 lewa
   for (let i = 0; i < 4; i++) { const x = (i - 1.5) * .0195, l = [.062, .072, .069, .054][s > 0 ? i : 3 - i]; p.push(rod([x, 0, -.034], [x * 1.1, -.004, -.034 - l * .55], .0098, c, 'matte', 10), rod([x * 1.1, -.004, -.034 - l * .55], [x * 1.12, -.022, -.034 - l], .0092, d, 'matte', 10), [ball(.0094, 10, 8), d, M(x * 1.12, -.022, -.034 - l), 'matte']); }
   p.push(rod([-s * .034, -.004, .004], [-s * .058, -.012, -.034], .0115, c, 'matte', 10), [ball(.0112, 10, 8), d, M(-s * .058, -.012, -.034), 'matte']); return solid(p);
 }
-const VR_NAME = { guest: 'Sprzedaj jajka', egg: 'Podnieś jajko', nest: 'Zbierz jajka', trough: 'Dosyp paszy', inc: 'Inkubator', bird: 'Pogłaszcz', ride: 'Miasteczko', sorter: 'Marka', hall: 'Hale', grain: 'Rzuć ziarno', go: 'Idź tutaj' };
+const VR_NAME = { guest: 'Sprzedaj jajka', egg: 'Podnieś jajko', nest: 'Zbierz jajka', trough: 'Dosyp paszy', inc: 'Inkubator', store: 'Magazyn', bird: 'Pogłaszcz', ride: 'Miasteczko', sorter: 'Marka', hall: 'Hale', grain: 'Rzuć ziarno', go: 'Idź tutaj' };
 class Goggles {
   constructor(api) { this.api = api; this.farm = api.farm; this.pad = new Tablet(); this.main = 'right'; try { this.main = localStorage.getItem('kurze-reka') || 'right'; } catch {} }
   async enter() {
@@ -83,7 +83,7 @@ class Goggles {
   targets() {
     const st = this.api.st(), f = this.farm, T = [], add = (x, y, z, r, hit) => T.push({ x, y, z, r, hit }); for (const c of st.cust) if (c.s === 'wait') { const p = f.people.get(c.id); if (p) add(p.position.x, 1.2, p.position.z, .5, { k: 'guest', id: c.id }); }
     st.grass.forEach((e, i) => add(e.x, .04, e.z, .16, { k: 'egg', i })); if (nestAll(st)) add(NEST.x, .72, NEST.z, .42, { k: 'nest' }); if (st.trough < FEED.trough - .3) add(TROUGH.x, .15, TROUGH.z, .42, { k: 'trough' }); if (st.incLevel) add(HATCHERY.x, .65, HATCHERY.z, .42, { k: 'inc' });
-    for (const b of f.birds.values()) if (b.bed !== 'in' && !b.h.pet) add(b.x, .24, b.z, .22, { k: 'bird', b }); if (st.ride && !st.trip) add(f.parkX(), .8, 5.3, 1, { k: 'ride' }); if (st.sorter) add(SORTER_AT.x, 1.6, SORTER_AT.z, 2.6, { k: 'sorter' }); st.halls.forEach((h, i) => { const c = HALL_AT(i); add(c.x, 1.5, c.z, 2.6, { k: 'hall' }); }); return T;
+    for (const b of f.birds.values()) if (b.bed !== 'in' && !b.h.pet) add(b.x, .24, b.z, .22, { k: 'bird', b }); if (st.ride && !st.trip) add(f.parkX(), .8, 5.3, 1, { k: 'ride' }); if (st.crates) add(f.storeX(), 1, 4.7, .8, { k: 'store' }); if (st.sorter) add(SORTER_AT.x, 1.6, SORTER_AT.z, 2.6, { k: 'sorter' }); st.halls.forEach((h, i) => { const c = HALL_AT(i); add(c.x, 1.5, c.z, 2.6, { k: 'hall' }); }); return T;
   }
   aim(h) {   // na co wskazuje ręka
     h.ray.getWorldPosition(this.o); this.d.set(0, 0, -1).applyQuaternion(h.ray.getWorldQuaternion(this.q)).normalize(); const S = this.rig.scale.x, o = this.o, d = this.d;

@@ -503,6 +503,8 @@ function upgrade(s) {
   if (s.raw === undefined) { s.raw = 0; s.task = s.task > 20 ? s.task + 2 : Math.min(s.task, 18); } if (s.packer === undefined) { const old = TASKS.filter(t => !t.fresh); s.task = s.task < old.length ? TASKS.indexOf(old[s.task]) : TASKS.length; s.packer = s.link = false; } s.printer ??= false; s.robot ??= false; s.bot = null; s.farmNo ??= '0000' + String(1000 + Math.random() * 9000 | 0);
   s.ecoB ??= 0; s.ecoNest ??= 0; s.staff ??= []; s.paid ??= []; s.jobs ??= {}; for (const h of s.hens) h.b ??= 'w'; for (const c of [...s.chicks, ...s.inc]) c.b ??= 'w';
   for (const k of ['put', 'hatched', 'cocks', 'signed', 'deliveries', 'market', 'town', 'eco']) s.stats[k] ??= 0;
+  if (!s.fix40) { s.fix40 = 1; const id = 'koszyczek', d = s.deals.find(d => d.id === id);   // zamówienia nie dało się zawieźć rowerem, zanim doszły raty: oddajemy umowę i zaufanie
+    if (d) d.trust = TRUST; else if (s.pause[id] > now(s)) { delete s.pause[id]; s.deals.push({ id, from: now(s), due: now(s) + 2, trust: TRUST }); s.sorry = true; } }
   if (!s.tv) { s.tv = 1; if (s.task < 15) { const i = TASKS.slice(0, 15).findIndex(t => t.now(s) < t.goal); s.task = i < 0 ? 15 : i; } } s.sur ??= { i: s.day > 3 ? 9 : 0, at: s.day > 3 ? s.day + 1.3 : SURPRISE.first[0][0] }; s.stray ??= null;
   return s;
 }
@@ -522,21 +524,22 @@ function buyRide(st) { const n = RIDES[st.ride + 1]; if (!n || st.trip || st.mon
 function barterRide(st) { if (st.ride || st.basket < BARTER) return false; st.basket -= BARTER; st.raw = Math.max(0, st.raw - BARTER); st.stats.sold += BARTER; st.today.sold += BARTER; st.ride = 1; return true; }
 function buyCrates(st) { const n = CRATES[st.crates + 1]; if (!n || st.money < n.price) return false; st.money -= n.price; st.crates++; return true; }
 // Podpowiada, co zabrać: najpierw to, co najpilniejsze.
-function suggest(st) {
-  let cap = RIDES[st.ride]?.cap || 0, n = st.basket, e = st.ecoB; const l = [];
-  for (const d of [...st.deals].sort((a, b) => a.due - b.due)) { const s = shop(d.id); if (s.pickup || !open(st, d) || s.n > cap || s.n > (s.eco ? e : n)) continue; l.push(d.id); cap -= s.n; if (s.eco) e -= s.n; else n -= s.n; }
+function suggest(st) {   // najpilniejsze najpierw; część zamówienia tylko wtedy, gdy zapełni pojazd
+  const full = RIDES[st.ride]?.cap || 0; let cap = full, n = st.basket, e = st.ecoB; const l = [];
+  for (const d of [...st.deals].sort((a, b) => a.due - b.due)) { const s = shop(d.id); if (s.pickup || !open(st, d) || !cap) continue; const k = Math.min(owes(d), cap, s.eco ? e : n); if (!k || k < owes(d) && (k < full * .75 || owes(d) <= full)) continue; l.push(d.id); cap -= k; if (s.eco) e -= k; else n -= k; }
   return l;
 }
-function load(st, ids, market) {   // left i leftE: ile jeszcze można zabrać zwykłych i eko
-  let cap = RIDES[st.ride]?.cap || 0, a = st.basket, b = st.ecoB, n = 0;
-  for (const id of ids) { const s = shop(id); cap -= s.n; n += s.n; if (s.eco) b -= s.n; else a -= s.n; }
-  const ok = cap >= 0 && a >= 0 && b >= 0, me = market && ok ? Math.min(b, cap) : 0, mn = market && ok ? Math.min(a, cap - me) : 0;
-  return { n, ok, left: Math.min(a, cap), leftE: Math.min(b, cap), mn, me, market: mn + me };
+const owes = d => shop(d.id).n - (d.got || 0);                                 // ile jajek brakuje do pełnego zamówienia
+function load(st, ids, market) {   // q: ile jedzie do każdego sklepu, bo duże zamówienie można wozić w ratach; left i leftE: ile jeszcze można zabrać
+  let cap = RIDES[st.ride]?.cap || 0, a = st.basket, b = st.ecoB, n = 0, ok = true; const q = {};
+  for (const id of ids) { const s = shop(id), d = st.deals.find(d => d.id === id), k = q[id] = Math.max(0, Math.min(d ? owes(d) : 0, cap, s.eco ? b : a)); if (!k) ok = false; cap -= k; n += k; if (s.eco) b -= k; else a -= k; }
+  const me = market && ok ? Math.min(b, cap) : 0, mn = market && ok ? Math.min(a, cap - me) : 0;
+  return { n, ok, q, left: Math.min(a, cap), leftE: Math.min(b, cap), mn, me, market: mn + me };
 }
 function depart(st, ids, market) {
   const l = load(st, ids, market); if (!st.ride || st.trip || !l.ok || !(l.n + l.market)) return false;
   let pay = 0;
-  for (const id of ids) { const d = st.deals.find(d => d.id === id), s = shop(id); pay += s.n * dealPrice(st, s); st[s.eco ? 'ecoB' : 'basket'] -= s.n; d.from = d.due; d.due += s.every; d.trust = Math.min(TRUST, d.trust + 1); st.stats.deliveries++; }
+  for (const id of ids) { const d = st.deals.find(d => d.id === id), s = shop(id), k = l.q[id]; pay += k * dealPrice(st, s); st[s.eco ? 'ecoB' : 'basket'] -= k; if (k < owes(d)) { d.got = (d.got || 0) + k; continue; } d.got = 0; d.from = d.due; d.due += s.every; d.trust = Math.min(TRUST, d.trust + 1); st.stats.deliveries++; }
   if (l.market) { const q = quoteMarket(st, l.mn, l.me); pay += q.pay; st.rate = q.r; st.stats.market += l.market; st.basket -= l.mn; st.ecoB -= l.me; }
   st.stats.sold += l.n + l.market; st.today.sold += l.n + l.market;
   const load1 = l.n + l.market, all = stock(st) + load1, bare = Math.min(st.raw, all), raw = Math.max(0, load1 - (all - bare)); st.raw = bare - raw;   // najpierw jadą te już ostemplowane
@@ -548,7 +551,7 @@ function trade(st, d, ev) {
   tripStep(st, d, ev);
   if (st.away) for (const c of st.deals) c.due += d;                  // terminy stoją, gdy nikogo nie ma
   for (const c of [...st.deals]) if (now(st) > c.due) {
-    c.trust--; c.from = now(st); c.due = now(st) + shop(c.id).every;
+    c.trust--; c.got = 0; c.from = now(st); c.due = now(st) + shop(c.id).every;
     if (c.trust < 1) { st.deals.splice(st.deals.indexOf(c), 1); st.pause[c.id] = now(st) + 4; ev('lost', shop(c.id)); } else ev('late', shop(c.id));
   }
 }
@@ -620,7 +623,7 @@ const pickJob = {
     if (st.cocks.length + 1 > cocksNeeded(st)) return { t: 'cock' };
     if (slots(st) > 0 && space(st) > 0 && (st.ecoB > 4 || (st.incFirst ? st.basket > 0 && !broke(st) : st.basket > 8))) return { t: 'inc' };
   },
-  rysiek(st) { if (st.ride && !st.trip && (suggest(st).length || stock(st) > CRATES[st.crates].cap * .75)) return { t: 'ride' }; },
+  rysiek(st) { if (st.ride && !st.trip && (suggest(st).length || stock(st) > CRATES[st.crates].cap * .75)) return st.loaded ? { t: 'ride', w: 2 } : { t: 'load', w: 2.5 }; st.loaded = false; },   // najpierw po jajka do magazynu, potem na rower
 };
 function finish(st, j, ev) {
   if (j.t === 'guest') { const r = sellTo(st, j.id, spare(st)); if (r?.n) ev('sold', r); }
@@ -628,10 +631,11 @@ function finish(st, j, ev) {
   if (j.t === 'nest') takeNest(st); if (j.t === 'trough') fillTrough(st); if (j.t === 'sack') buyFeed(st); if (j.t === 'cock') sellCock(st);
   if (j.t === 'grain' && throwGrain(st)) { if (st.away) for (let i = 0; i < 4 * handful(st); i++) eatGrain(st.hens[Math.random() * st.hens.length | 0]); else ev('grain', j); }
   if (j.t === 'inc') { if (st.ecoB > 4) putEggs(st, st.ecoB - 4, true); else putEggs(st, st.incFirst ? st.basket : st.basket - 8); }
-  if (j.t === 'ride' && !st.trip) { const l = suggest(st), full = stock(st) > CRATES[st.crates].cap * .5; if (depart(st, l, full)) ev('driver', st.trip); }
+  if (j.t === 'load') st.loaded = true;
+  if (j.t === 'ride' && !st.trip) { st.loaded = false; const l = suggest(st), full = stock(st) > CRATES[st.crates].cap * .5; if (depart(st, l, full)) ev('driver', st.trip); }
 }
 function work(st, d, ev) {
-  for (const id of st.paid) { const j = st.jobs[id]; if (j) { j.k += d / Math.min(WORK, 4 / lightSec(st)); if (j.k >= 1) { delete st.jobs[id]; finish(st, j, ev); } } else { const n = pickJob[id](st); if (n) st.jobs[id] = { ...n, k: 0 }; } }
+  for (const id of st.paid) { const j = st.jobs[id]; if (j) { j.k += d / Math.min(WORK, 4 / lightSec(st)) / (j.w || 1); if (j.k >= 1) { delete st.jobs[id]; finish(st, j, ev); } } else { const n = pickJob[id](st); if (n) st.jobs[id] = { ...n, k: 0 }; } }
 }
 // --- Stado i inkubator ---
 const capOf = st => COOPS[st.coop].cap;
@@ -800,6 +804,8 @@ function upgrade(s) {
   if (s.raw === undefined) { s.raw = 0; s.task = s.task > 20 ? s.task + 2 : Math.min(s.task, 18); } if (s.packer === undefined) { const old = TASKS.filter(t => !t.fresh); s.task = s.task < old.length ? TASKS.indexOf(old[s.task]) : TASKS.length; s.packer = s.link = false; } s.printer ??= false; s.robot ??= false; s.bot = null; s.farmNo ??= '0000' + String(1000 + Math.random() * 9000 | 0);
   s.ecoB ??= 0; s.ecoNest ??= 0; s.staff ??= []; s.paid ??= []; s.jobs ??= {}; for (const h of s.hens) h.b ??= 'w'; for (const c of [...s.chicks, ...s.inc]) c.b ??= 'w';
   for (const k of ['put', 'hatched', 'cocks', 'signed', 'deliveries', 'market', 'town', 'eco']) s.stats[k] ??= 0;
+  if (!s.fix40) { s.fix40 = 1; const id = 'koszyczek', d = s.deals.find(d => d.id === id);   // zamówienia nie dało się zawieźć rowerem, zanim doszły raty: oddajemy umowę i zaufanie
+    if (d) d.trust = TRUST; else if (s.pause[id] > now(s)) { delete s.pause[id]; s.deals.push({ id, from: now(s), due: now(s) + 2, trust: TRUST }); s.sorry = true; } }
   if (!s.tv) { s.tv = 1; if (s.task < 15) { const i = TASKS.slice(0, 15).findIndex(t => t.now(s) < t.goal); s.task = i < 0 ? 15 : i; } } s.sur ??= { i: s.day > 3 ? 9 : 0, at: s.day > 3 ? s.day + 1.3 : SURPRISE.first[0][0] }; s.stray ??= null;
   return s;
 }
@@ -819,21 +825,22 @@ function buyRide(st) { const n = RIDES[st.ride + 1]; if (!n || st.trip || st.mon
 function barterRide(st) { if (st.ride || st.basket < BARTER) return false; st.basket -= BARTER; st.raw = Math.max(0, st.raw - BARTER); st.stats.sold += BARTER; st.today.sold += BARTER; st.ride = 1; return true; }
 function buyCrates(st) { const n = CRATES[st.crates + 1]; if (!n || st.money < n.price) return false; st.money -= n.price; st.crates++; return true; }
 // Podpowiada, co zabrać: najpierw to, co najpilniejsze.
-function suggest(st) {
-  let cap = RIDES[st.ride]?.cap || 0, n = st.basket, e = st.ecoB; const l = [];
-  for (const d of [...st.deals].sort((a, b) => a.due - b.due)) { const s = shop(d.id); if (s.pickup || !open(st, d) || s.n > cap || s.n > (s.eco ? e : n)) continue; l.push(d.id); cap -= s.n; if (s.eco) e -= s.n; else n -= s.n; }
+function suggest(st) {   // najpilniejsze najpierw; część zamówienia tylko wtedy, gdy zapełni pojazd
+  const full = RIDES[st.ride]?.cap || 0; let cap = full, n = st.basket, e = st.ecoB; const l = [];
+  for (const d of [...st.deals].sort((a, b) => a.due - b.due)) { const s = shop(d.id); if (s.pickup || !open(st, d) || !cap) continue; const k = Math.min(owes(d), cap, s.eco ? e : n); if (!k || k < owes(d) && (k < full * .75 || owes(d) <= full)) continue; l.push(d.id); cap -= k; if (s.eco) e -= k; else n -= k; }
   return l;
 }
-function load(st, ids, market) {   // left i leftE: ile jeszcze można zabrać zwykłych i eko
-  let cap = RIDES[st.ride]?.cap || 0, a = st.basket, b = st.ecoB, n = 0;
-  for (const id of ids) { const s = shop(id); cap -= s.n; n += s.n; if (s.eco) b -= s.n; else a -= s.n; }
-  const ok = cap >= 0 && a >= 0 && b >= 0, me = market && ok ? Math.min(b, cap) : 0, mn = market && ok ? Math.min(a, cap - me) : 0;
-  return { n, ok, left: Math.min(a, cap), leftE: Math.min(b, cap), mn, me, market: mn + me };
+const owes = d => shop(d.id).n - (d.got || 0);                                 // ile jajek brakuje do pełnego zamówienia
+function load(st, ids, market) {   // q: ile jedzie do każdego sklepu, bo duże zamówienie można wozić w ratach; left i leftE: ile jeszcze można zabrać
+  let cap = RIDES[st.ride]?.cap || 0, a = st.basket, b = st.ecoB, n = 0, ok = true; const q = {};
+  for (const id of ids) { const s = shop(id), d = st.deals.find(d => d.id === id), k = q[id] = Math.max(0, Math.min(d ? owes(d) : 0, cap, s.eco ? b : a)); if (!k) ok = false; cap -= k; n += k; if (s.eco) b -= k; else a -= k; }
+  const me = market && ok ? Math.min(b, cap) : 0, mn = market && ok ? Math.min(a, cap - me) : 0;
+  return { n, ok, q, left: Math.min(a, cap), leftE: Math.min(b, cap), mn, me, market: mn + me };
 }
 function depart(st, ids, market) {
   const l = load(st, ids, market); if (!st.ride || st.trip || !l.ok || !(l.n + l.market)) return false;
   let pay = 0;
-  for (const id of ids) { const d = st.deals.find(d => d.id === id), s = shop(id); pay += s.n * dealPrice(st, s); st[s.eco ? 'ecoB' : 'basket'] -= s.n; d.from = d.due; d.due += s.every; d.trust = Math.min(TRUST, d.trust + 1); st.stats.deliveries++; }
+  for (const id of ids) { const d = st.deals.find(d => d.id === id), s = shop(id), k = l.q[id]; pay += k * dealPrice(st, s); st[s.eco ? 'ecoB' : 'basket'] -= k; if (k < owes(d)) { d.got = (d.got || 0) + k; continue; } d.got = 0; d.from = d.due; d.due += s.every; d.trust = Math.min(TRUST, d.trust + 1); st.stats.deliveries++; }
   if (l.market) { const q = quoteMarket(st, l.mn, l.me); pay += q.pay; st.rate = q.r; st.stats.market += l.market; st.basket -= l.mn; st.ecoB -= l.me; }
   st.stats.sold += l.n + l.market; st.today.sold += l.n + l.market;
   const load1 = l.n + l.market, all = stock(st) + load1, bare = Math.min(st.raw, all), raw = Math.max(0, load1 - (all - bare)); st.raw = bare - raw;   // najpierw jadą te już ostemplowane
@@ -845,7 +852,7 @@ function trade(st, d, ev) {
   tripStep(st, d, ev);
   if (st.away) for (const c of st.deals) c.due += d;                  // terminy stoją, gdy nikogo nie ma
   for (const c of [...st.deals]) if (now(st) > c.due) {
-    c.trust--; c.from = now(st); c.due = now(st) + shop(c.id).every;
+    c.trust--; c.got = 0; c.from = now(st); c.due = now(st) + shop(c.id).every;
     if (c.trust < 1) { st.deals.splice(st.deals.indexOf(c), 1); st.pause[c.id] = now(st) + 4; ev('lost', shop(c.id)); } else ev('late', shop(c.id));
   }
 }
@@ -917,7 +924,7 @@ const pickJob = {
     if (st.cocks.length + 1 > cocksNeeded(st)) return { t: 'cock' };
     if (slots(st) > 0 && space(st) > 0 && (st.ecoB > 4 || (st.incFirst ? st.basket > 0 && !broke(st) : st.basket > 8))) return { t: 'inc' };
   },
-  rysiek(st) { if (st.ride && !st.trip && (suggest(st).length || stock(st) > CRATES[st.crates].cap * .75)) return { t: 'ride' }; },
+  rysiek(st) { if (st.ride && !st.trip && (suggest(st).length || stock(st) > CRATES[st.crates].cap * .75)) return st.loaded ? { t: 'ride', w: 2 } : { t: 'load', w: 2.5 }; st.loaded = false; },   // najpierw po jajka do magazynu, potem na rower
 };
 function finish(st, j, ev) {
   if (j.t === 'guest') { const r = sellTo(st, j.id, spare(st)); if (r?.n) ev('sold', r); }
@@ -925,10 +932,11 @@ function finish(st, j, ev) {
   if (j.t === 'nest') takeNest(st); if (j.t === 'trough') fillTrough(st); if (j.t === 'sack') buyFeed(st); if (j.t === 'cock') sellCock(st);
   if (j.t === 'grain' && throwGrain(st)) { if (st.away) for (let i = 0; i < 4 * handful(st); i++) eatGrain(st.hens[Math.random() * st.hens.length | 0]); else ev('grain', j); }
   if (j.t === 'inc') { if (st.ecoB > 4) putEggs(st, st.ecoB - 4, true); else putEggs(st, st.incFirst ? st.basket : st.basket - 8); }
-  if (j.t === 'ride' && !st.trip) { const l = suggest(st), full = stock(st) > CRATES[st.crates].cap * .5; if (depart(st, l, full)) ev('driver', st.trip); }
+  if (j.t === 'load') st.loaded = true;
+  if (j.t === 'ride' && !st.trip) { st.loaded = false; const l = suggest(st), full = stock(st) > CRATES[st.crates].cap * .5; if (depart(st, l, full)) ev('driver', st.trip); }
 }
 function work(st, d, ev) {
-  for (const id of st.paid) { const j = st.jobs[id]; if (j) { j.k += d / Math.min(WORK, 4 / lightSec(st)); if (j.k >= 1) { delete st.jobs[id]; finish(st, j, ev); } } else { const n = pickJob[id](st); if (n) st.jobs[id] = { ...n, k: 0 }; } }
+  for (const id of st.paid) { const j = st.jobs[id]; if (j) { j.k += d / Math.min(WORK, 4 / lightSec(st)) / (j.w || 1); if (j.k >= 1) { delete st.jobs[id]; finish(st, j, ev); } } else { const n = pickJob[id](st); if (n) st.jobs[id] = { ...n, k: 0 }; } }
 }
 // --- Stado i inkubator ---
 const capOf = st => COOPS[st.coop].cap;
@@ -2124,7 +2132,7 @@ function makeHall(i, link) {
   if (!link) p.push([box(1.35, .035, .78), 0xd0d5d7, M(-2.6, .79, 3.4), 'chrome'], ...pair(a => pair(b => rod([-2.6 + a * .6, 0, 3.4 + b * .32], [-2.6 + a * .6, .78, 3.4 + b * .32], .018, 0x8f979b))), [box(1.2, .02, .64), 0xb2b8bb, M(-2.6, .25, 3.4), 'chrome'], ...eggBox(-2.35, .91, 3.4, .9), ...[0, 1, 2].map(k => [box(.36, .2, .3), k % 2 ? 0xb98d58 : 0xc79a64, M(-2.95 + (k % 2) * .4, .36 + (k > 1 ? .2 : 0), 3.4, 0, k * .1), 'matte']));
   const glow = []; for (let k = 0; k < 9; k++) if (k !== 6) glow.push([box(.94, .47, .06), 0xffffff, M(-W / 2 + .75 + k * 1.31, 1.76, zf + .035)]); for (const x of [-3.3, 1.0, 4.9]) glow.push([ball(.04, 8, 6), 0xffffff, M(x, 2.08, zf + .3)]);
   const g = solid(p), c = HALL_AT(i); g.add(makeFence(-7, 4.35, 7, 4.35));
-  g.belt = makeBelt(link ? hallExit(i) : [[-5.95, .95, -.4], [-6.75, .95, -.4], [-6.75, .9, .6], [-6.75, .86, 3.4], [-6.2, .85, 3.4], [-3.2, .85, 3.4]]); g.add(g.belt, glowing(glow)); g.position.set(c.x, 0, c.z); return g;
+  g.belt = makeBelt(link === 'F' ? FEED_EXIT : link ? hallExit(i) : [[-5.95, .95, -.4], [-6.75, .95, -.4], [-6.75, .9, .6], [-6.75, .86, 3.4], [-6.2, .85, 3.4], [-3.2, .85, 3.4]]); g.add(g.belt, glowing(glow)); g.position.set(c.x, 0, c.z); return g;
 }
 // SORTOWNIA: magazyn z trzema bramami, rampą i podświetlonym szyldem
 function makeSorter(brand) {
@@ -2205,6 +2213,32 @@ function makePacker() {
   const stack = makeCarton(false); for (const [a, b, c] of [[.86, 0, -.17], [.86, 1, -.17], [.86, 2, -.17], [.86, 0, .19], [.86, 1, .19], [.55, 0, .2]]) { const m = stack.clone(); m.position.set(a, y - .03 + b * .084, c); m.rotation.y = (b % 2) * .06; g.add(m); }
   g.boxes = Array.from({ length: 4 }, () => { const a = makeCarton(true), b = stack.clone(); g.add(a, b); return [a, b]; }); g.press = glow; return g;
 }
+
+// --- Magazyn jajek przy płocie: wiata z półkami, która rośnie, a towaru jest w niej tyle, ile naprawdę masz ---
+const STORE = { z: 4.24, w: [0, 1.3, 2, 3, 4], d: .92 }, storeCols = l => Math.floor((STORE.w[l] - .16) / .56);
+function makeStore(l) {
+  const W = STORE.w[l], D = STORE.d, cold = l === 4, p = [], wd = 0x9c7048, dk = 0x6d4c30, wt = 0xe9edee, kind = cold ? 'tin' : undefined, H = 1.95;
+  for (const x of [0, W]) for (const z of [0, D]) p.push([box(.08, z ? H + .16 : H - .1, .08), cold ? 0xc3cbce : dk, M(x, (z ? H + .16 : H - .1) / 2, z), kind]);
+  if (cold) p.push([box(W, H - .1, .06), wt, M(W / 2, (H - .1) / 2, .0), 'tin'], ...[0, W].map(x => [box(.06, H - .1, D), wt, M(x, (H - .1) / 2, D / 2), 'tin']));
+  else { const n = Math.round(W / .16); for (let i = 0; i < n; i++) p.push([box(W / n - .008, H - .14, .024), i % 3 ? wd : 0x8d6440, M((i + .5) * W / n, (H - .1) / 2, 0)]); for (const x of [0, W]) for (let i = 0; i < 5; i++) p.push([box(.022, 1.62, D / 5 - .008), i % 2 ? wd : 0x8d6440, M(x, .86, (i + .5) * D / 5)]); }
+  for (const y of [.14, .68, 1.22]) p.push([box(W - .06, .03, D - .1), cold ? 0xb9c2c6 : 0xb08555, M(W / 2, y, D / 2 - .01), cold ? 'chrome' : undefined], [box(W - .06, .05, .025), cold ? 0x9aa5aa : dk, M(W / 2, y - .02, D - .07), kind]);
+  if (W > 1.6) for (let x = W / 2; x < W - .1; x += W) p.push([box(.05, H, .05), cold ? 0xc3cbce : dk, M(x, H / 2, D - .06), kind]);
+  const a = .235, R = D + .42; p.push([box(W + .34, .05, R), cold ? 0xdfe5e7 : dk, M(W / 2, H + .06, D / 2 + .03, -a), kind]);   // dach podnosi się ku drodze, żeby było widać półki
+  if (!cold) for (let r = 0; r < 5; r++) { const z = -.17 + r * R / 5, y = H - .075 + r * R / 5 * Math.tan(a); for (let i = 0, n = Math.round((W + .34) / .2); i < n; i++) p.push([box((W + .34) / n - .006, .022, R / 5 + .05), [0xa8472f, 0xb5523a, 0x9c3f2a][(i * 2 + r) % 3], M(-.17 + (i + .5) * (W + .34) / n, y + .055, z + .09, -a + .05), 'matte']); }
+  else { p.push([box(.7, .42, .3), 0xf4f6f6, M(W - .55, H + .42, .34), 'lak'], [cyl(.15, .15, .02, 24), 0x2b3236, M(W - .62, H + .42, .5, Math.PI / 2), 'rubber'], [box(.12, .3, .01), 0x9aa5aa, M(W - .32, H + .42, .495), 'tin']); for (let i = 0; i < 5; i++) p.push([box(.012, .27, .012), 0xaab3b7, M(W - .62, H + .42, .512, 0, 0, i * Math.PI / 5), 'chrome']); }
+  const g = solid(p), s = decal(Math.min(1.5, W * .72), .2, (x, w, h) => { x.fillStyle = cold ? '#2d5f8a' : '#f1e4c8'; x.fillRect(0, 0, w, h); x.fillStyle = cold ? '#fff' : '#4a2f1c'; x.font = `700 ${h * .62}px Fredoka, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('MAGAZYN JAJ', w / 2, h * .54, w * .92); }); s.position.set(W / 2, H + .02, D + .075); g.add(s); return g;
+}
+function makeGoods(l, n, boxed) {   // n: ile miejsc na półkach jest zajętych
+  const p = [], C = storeCols(l), W = STORE.w[l], x0 = (W - C * .56) / 2 + .28; for (let i = 0; i < n; i++) { const y = .155 + (i / C | 0) * .54, x = x0 + (i % C) * .56, z = .42; if (!boxed) p.push(...eggBox(x, y + .1, z), ...(l > 2 ? [] : [])); else for (let k = 0; k < 9; k++) { const X = x + (k % 2 ? .14 : -.14), Y = y + (k >> 1) * .083, c = [0x9aa58a, 0x8f9b80][k % 2]; if (k < 8) p.push([box(.262, .076, .3), c, M(X, Y + .04, z + .06), 'matte'], [box(.17, .05, .004), 0xf6efdd, M(X, Y + .04, z + .212), 'matte'], [box(.17, .012, .005), 0xcf3324, M(X, Y + .03, z + .2125), 'matte']); } }
+  return solid(p);
+}
+// --- Taśma z hal na podwórko: jajka z hal przechodzą przez drukarkę i stół pakujący ---
+const beltNear = (b, x, z) => { let m = 0, d = 1e9; for (let k = 0; k <= 300; k++) { const c = b.curve.getPointAt(k / 300), q = Math.hypot(c.x - x, c.z - z); if (q < d) { d = q; m = k / 300; } } return m; };
+function makeFeed(n, yard) {
+  const g = new THREE.Group(), last = HALL_AT(Math.min(n, 3) - 1).z - .75, X = LINE.x; g.main = makeBelt([[X, .92, last], [X, .92, -6.4], [X + .3, .92, -6.1], [2.9, .92, -6.1], [3.2, .92, -5.8], [3.2, .9, -1.3]], { gap: 1.9 }); g.add(g.main);
+  g.way = i => { if (i > 2) return null; const c = HALL_AT(i), e = FEED_EXIT.at(-1); return [[g.main, beltNear(g.main, c.x + e[0], c.z + e[2]), 1], [yard, beltNear(yard, 3.2, -.95), 1]]; }; return g;
+}
+const FEED_EXIT = [[-5.95, .97, -.4], [-7.34, .955, -.4]];
 </script>
 <script type="text/plain" id="en-zaklad">
 // HALE, SORTOWNIA, TAŚMA I AUTA. Blacha, szkło, guma i lakier zamiast desek. Zastępuje proste wersje z models.js.
@@ -2331,7 +2365,7 @@ function makeHall(i, link) {
   if (!link) p.push([box(1.35, .035, .78), 0xd0d5d7, M(-2.6, .79, 3.4), 'chrome'], ...pair(a => pair(b => rod([-2.6 + a * .6, 0, 3.4 + b * .32], [-2.6 + a * .6, .78, 3.4 + b * .32], .018, 0x8f979b))), [box(1.2, .02, .64), 0xb2b8bb, M(-2.6, .25, 3.4), 'chrome'], ...eggBox(-2.35, .91, 3.4, .9), ...[0, 1, 2].map(k => [box(.36, .2, .3), k % 2 ? 0xb98d58 : 0xc79a64, M(-2.95 + (k % 2) * .4, .36 + (k > 1 ? .2 : 0), 3.4, 0, k * .1), 'matte']));
   const glow = []; for (let k = 0; k < 9; k++) if (k !== 6) glow.push([box(.94, .47, .06), 0xffffff, M(-W / 2 + .75 + k * 1.31, 1.76, zf + .035)]); for (const x of [-3.3, 1.0, 4.9]) glow.push([ball(.04, 8, 6), 0xffffff, M(x, 2.08, zf + .3)]);
   const g = solid(p), c = HALL_AT(i); g.add(makeFence(-7, 4.35, 7, 4.35));
-  g.belt = makeBelt(link ? hallExit(i) : [[-5.95, .95, -.4], [-6.75, .95, -.4], [-6.75, .9, .6], [-6.75, .86, 3.4], [-6.2, .85, 3.4], [-3.2, .85, 3.4]]); g.add(g.belt, glowing(glow)); g.position.set(c.x, 0, c.z); return g;
+  g.belt = makeBelt(link === 'F' ? FEED_EXIT : link ? hallExit(i) : [[-5.95, .95, -.4], [-6.75, .95, -.4], [-6.75, .9, .6], [-6.75, .86, 3.4], [-6.2, .85, 3.4], [-3.2, .85, 3.4]]); g.add(g.belt, glowing(glow)); g.position.set(c.x, 0, c.z); return g;
 }
 // SORTOWNIA: magazyn z trzema bramami, rampą i podświetlonym szyldem
 function makeSorter(brand) {
@@ -2412,6 +2446,32 @@ function makePacker() {
   const stack = makeCarton(false); for (const [a, b, c] of [[.86, 0, -.17], [.86, 1, -.17], [.86, 2, -.17], [.86, 0, .19], [.86, 1, .19], [.55, 0, .2]]) { const m = stack.clone(); m.position.set(a, y - .03 + b * .084, c); m.rotation.y = (b % 2) * .06; g.add(m); }
   g.boxes = Array.from({ length: 4 }, () => { const a = makeCarton(true), b = stack.clone(); g.add(a, b); return [a, b]; }); g.press = glow; return g;
 }
+
+// --- Magazyn jajek przy płocie: wiata z półkami, która rośnie, a towaru jest w niej tyle, ile naprawdę masz ---
+const STORE = { z: 4.24, w: [0, 1.3, 2, 3, 4], d: .92 }, storeCols = l => Math.floor((STORE.w[l] - .16) / .56);
+function makeStore(l) {
+  const W = STORE.w[l], D = STORE.d, cold = l === 4, p = [], wd = 0x9c7048, dk = 0x6d4c30, wt = 0xe9edee, kind = cold ? 'tin' : undefined, H = 1.95;
+  for (const x of [0, W]) for (const z of [0, D]) p.push([box(.08, z ? H + .16 : H - .1, .08), cold ? 0xc3cbce : dk, M(x, (z ? H + .16 : H - .1) / 2, z), kind]);
+  if (cold) p.push([box(W, H - .1, .06), wt, M(W / 2, (H - .1) / 2, .0), 'tin'], ...[0, W].map(x => [box(.06, H - .1, D), wt, M(x, (H - .1) / 2, D / 2), 'tin']));
+  else { const n = Math.round(W / .16); for (let i = 0; i < n; i++) p.push([box(W / n - .008, H - .14, .024), i % 3 ? wd : 0x8d6440, M((i + .5) * W / n, (H - .1) / 2, 0)]); for (const x of [0, W]) for (let i = 0; i < 5; i++) p.push([box(.022, 1.62, D / 5 - .008), i % 2 ? wd : 0x8d6440, M(x, .86, (i + .5) * D / 5)]); }
+  for (const y of [.14, .68, 1.22]) p.push([box(W - .06, .03, D - .1), cold ? 0xb9c2c6 : 0xb08555, M(W / 2, y, D / 2 - .01), cold ? 'chrome' : undefined], [box(W - .06, .05, .025), cold ? 0x9aa5aa : dk, M(W / 2, y - .02, D - .07), kind]);
+  if (W > 1.6) for (let x = W / 2; x < W - .1; x += W) p.push([box(.05, H, .05), cold ? 0xc3cbce : dk, M(x, H / 2, D - .06), kind]);
+  const a = .235, R = D + .42; p.push([box(W + .34, .05, R), cold ? 0xdfe5e7 : dk, M(W / 2, H + .06, D / 2 + .03, -a), kind]);   // dach podnosi się ku drodze, żeby było widać półki
+  if (!cold) for (let r = 0; r < 5; r++) { const z = -.17 + r * R / 5, y = H - .075 + r * R / 5 * Math.tan(a); for (let i = 0, n = Math.round((W + .34) / .2); i < n; i++) p.push([box((W + .34) / n - .006, .022, R / 5 + .05), [0xa8472f, 0xb5523a, 0x9c3f2a][(i * 2 + r) % 3], M(-.17 + (i + .5) * (W + .34) / n, y + .055, z + .09, -a + .05), 'matte']); }
+  else { p.push([box(.7, .42, .3), 0xf4f6f6, M(W - .55, H + .42, .34), 'lak'], [cyl(.15, .15, .02, 24), 0x2b3236, M(W - .62, H + .42, .5, Math.PI / 2), 'rubber'], [box(.12, .3, .01), 0x9aa5aa, M(W - .32, H + .42, .495), 'tin']); for (let i = 0; i < 5; i++) p.push([box(.012, .27, .012), 0xaab3b7, M(W - .62, H + .42, .512, 0, 0, i * Math.PI / 5), 'chrome']); }
+  const g = solid(p), s = decal(Math.min(1.5, W * .72), .2, (x, w, h) => { x.fillStyle = cold ? '#2d5f8a' : '#f1e4c8'; x.fillRect(0, 0, w, h); x.fillStyle = cold ? '#fff' : '#4a2f1c'; x.font = `700 ${h * .62}px Fredoka, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText("EGG STORE", w / 2, h * .54, w * .92); }); s.position.set(W / 2, H + .02, D + .075); g.add(s); return g;
+}
+function makeGoods(l, n, boxed) {   // n: ile miejsc na półkach jest zajętych
+  const p = [], C = storeCols(l), W = STORE.w[l], x0 = (W - C * .56) / 2 + .28; for (let i = 0; i < n; i++) { const y = .155 + (i / C | 0) * .54, x = x0 + (i % C) * .56, z = .42; if (!boxed) p.push(...eggBox(x, y + .1, z), ...(l > 2 ? [] : [])); else for (let k = 0; k < 9; k++) { const X = x + (k % 2 ? .14 : -.14), Y = y + (k >> 1) * .083, c = [0x9aa58a, 0x8f9b80][k % 2]; if (k < 8) p.push([box(.262, .076, .3), c, M(X, Y + .04, z + .06), 'matte'], [box(.17, .05, .004), 0xf6efdd, M(X, Y + .04, z + .212), 'matte'], [box(.17, .012, .005), 0xcf3324, M(X, Y + .03, z + .2125), 'matte']); } }
+  return solid(p);
+}
+// --- Taśma z hal na podwórko: jajka z hal przechodzą przez drukarkę i stół pakujący ---
+const beltNear = (b, x, z) => { let m = 0, d = 1e9; for (let k = 0; k <= 300; k++) { const c = b.curve.getPointAt(k / 300), q = Math.hypot(c.x - x, c.z - z); if (q < d) { d = q; m = k / 300; } } return m; };
+function makeFeed(n, yard) {
+  const g = new THREE.Group(), last = HALL_AT(Math.min(n, 3) - 1).z - .75, X = LINE.x; g.main = makeBelt([[X, .92, last], [X, .92, -6.4], [X + .3, .92, -6.1], [2.9, .92, -6.1], [3.2, .92, -5.8], [3.2, .9, -1.3]], { gap: 1.9 }); g.add(g.main);
+  g.way = i => { if (i > 2) return null; const c = HALL_AT(i), e = FEED_EXIT.at(-1); return [[g.main, beltNear(g.main, c.x + e[0], c.z + e[2]), 1], [yard, beltNear(yard, 3.2, -.95), 1]]; }; return g;
+}
+const FEED_EXIT = [[-5.95, .97, -.4], [-7.34, .955, -.4]];
 </script>
 <script>runLang("zaklad")</script>
 <script type="text/plain" id="pl-scene">
@@ -2546,6 +2606,7 @@ class Farm {
     const m = this.packM; if (!m) return; const on = (this.packT = Math.max(0, (this.packT || 0) - dt)) > 0 && this.st.dark === undefined; if (on || this.packA === undefined) this.packA = ((this.packA || 0) + (on ? dt * .045 : 0)) % 1;
     m.boxes.forEach(([a, b], i) => { const u = (this.packA + i / 4) % 1, x = -.62 + u * 1.42; a.visible = u < .73; b.visible = !a.visible; a.position.set(x, PACK.y - .008, 0); b.position.copy(a.position); });
   }
+  storeX() { return (this.st.packer && this.st.belt ? 5.55 : this.st.belt ? 3.75 : 3) + STORE.w[this.st.crates] / 2; }   // środek magazynu
   paintCode(c) {
     const C = this.codeC ??= document.createElement('canvas'), x = C.getContext('2d'); C.width = 512; C.height = 256; x.fillStyle = '#fff'; x.fillRect(0, 0, 512, 256); x.fillStyle = '#b3201c'; x.font = '700 50px monospace'; x.textAlign = 'center'; x.save(); x.translate(384, 128); x.fillText(c.slice(0, 4), 0, 0); x.font = '700 34px monospace'; x.fillText(c.slice(5), 0, 40); x.restore();
     if (!this.codeM) { const t = this.codeT = new THREE.CanvasTexture(C); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; this.codeM = new THREE.InstancedMesh(eggGeo, new THREE.MeshStandardMaterial({ map: t, color: 0xf0c79c, roughness: .55 }), 80); this.codeM.castShadow = true; this.codeM.frustumCulled = false; this.s.add(this.codeM); } this.codeT.needsUpdate = true;
@@ -2566,7 +2627,7 @@ class Farm {
   staff(dt) {
     if (this.gate) { let near = false; for (const p of this.crew?.values() || []) if (!p.gone && p.way !== undefined && Math.hypot(p.x + 2.8, p.z - 3) < 1.3) near = true;   // tylko gdy ktoś naprawdę przechodzi
       const to = near ? 1.45 : 0; this.gate.rotation.y += (to - this.gate.rotation.y) * Math.min(1, dt * 5); }
-    const P = { nest: [NEST.x + .55, NEST.z + .75], trough: [TROUGH.x + .2, TROUGH.z + .75], sack: [-1.7, -.35], guest: [GATE.x - .1, 3.5], inc: [HATCHERY.x - .55, HATCHERY.z + .85], cock: [.2, 3.4], ride: [-1.3, 4.75] }, home = { jadzia: [.2, 3.3], mirek: [-1.35, 2.2], zosia: [1.35, 1.5], rysiek: [-2.4, 4.65] };
+    const P = { nest: [NEST.x + .55, NEST.z + .75], trough: [TROUGH.x + .2, TROUGH.z + .75], sack: [-1.7, -.35], guest: [GATE.x - .1, 3.5], inc: [HATCHERY.x - .55, HATCHERY.z + .85], cock: [.2, 3.4], ride: [this.parkX() + .3, 4.75], load: [this.storeX(), 5.32] }, home = { jadzia: [.2, 3.3], mirek: [-1.35, 2.2], zosia: [1.35, 1.5], rysiek: [-2.4, 4.65] };
     this.crew ??= new Map();
     for (const w of STAFF) {
       let p = this.crew.get(w.id); if (!this.st.staff.includes(w.id)) { this.crew.delete(w.id); continue; }
@@ -2582,8 +2643,9 @@ class Farm {
       }
       const j = this.st.jobs[w.id]; if (j) { p.goal = P[j.t] || (q => [q.x, q.z])(pushOut({ x: j.x + .3, z: j.z + .3 }, .22)); p.rest = 0; } else if ((p.rest += dt) > 3) p.goal = home[w.id];
       const g = p.goal || home[w.id], dx = g[0] - p.x, dz = g[1] - p.z, d = Math.hypot(dx, dz), v = j ? 2.2 : 1.45, walk = d > .06;
-      if (walk) { const [X, Z] = route(p.x, p.z, g[0], g[1], .2), ex = X - p.x, ez = Z - p.z, e = Math.hypot(ex, ez) || 1, m = Math.min(e, v * dt); p.x += ex / e * m; p.z += ez / e * m; this.turn(p, Math.atan2(ex, ez), dt); }
+      if (walk) { const out = w.id === 'rysiek' && Math.abs(dx) > .7, [X, Z] = out ? [p.z > 5.15 ? g[0] : p.x + Math.sign(dx) * .35, 5.38] : w.id === 'rysiek' ? g : route(p.x, p.z, g[0], g[1], .2), ex = X - p.x, ez = Z - p.z, e = Math.hypot(ex, ez) || 1, m = Math.min(e, (w.id === 'rysiek' && j ? 2.7 : v) * dt); p.x += ex / e * m; p.z += ez / e * m; this.turn(p, Math.atan2(ex, ez), dt); }
       for (const [id, o] of this.crew) if (id !== w.id && dt) { const ax = p.x - o.x, az = p.z - o.z, ad = Math.hypot(ax, az); if (ad < .55) { const q = Math.min(1, dt * 3) * (.55 - ad), nx = ad > .01 ? ax / ad : 1; p.x += nx * q; p.z += (ad > .01 ? az / ad : 0) * q; } }
+      if (w.id === 'rysiek') { const c = this.carryM ??= (() => { const c = solid(eggBox(0, 0, 0, .8)); this.s.add(c); return c; })(); c.visible = !!this.st.loaded && !onRoad(this.st); if (c.visible) { c.position.set(p.x + Math.sin(p.yaw) * .36, 1.02, p.z + Math.cos(p.yaw) * .36); c.rotation.y = p.yaw; } }
       const busy = !walk && j ? j.t === 'guest' || j.t === 'cock' ? 'Talk' : 'Work' : null; if (busy && dt) p.hold = .9; else p.hold = Math.max(0, (p.hold || 0) - dt);
       if (!(w.id === 'rysiek' && onRoad(this.st))) this.actor(p, w.k, walk ? 'Walk' : busy || (p.hold > 0 && p.clip === 'Work' ? 'Work' : 'Idle'), dt, walk ? v / 1.36 : 1.4, w.c);
     }
@@ -2615,12 +2677,14 @@ class Farm {
     swap('dockM', st.robot, st.robot ? makeDock : null, ROBOT.x, ROBOT.z); swap('botM', st.robot, st.robot ? makeRobot : null, ROBOT.x, ROBOT.z - .02); if (!st.robot) this.bot = null;
     { const c = codeOf(st), k = st.belt && st.printer && c; swap('printM', k, k ? () => makePrinter(c) : null, 3.2, PRINT_Z); if (this.printM) this.printM.position.y = .77; if (this.codeK !== c) { this.codeK = c; this.paintCode(c); } }
     swap('incM', st.incLevel, st.incLevel ? makeIncubator : null, HATCHERY.x - (st.incLevel > 1 ? .1 : 0), HATCHERY.z); if (this.incM) this.incM.rotation.y = -.35;
-    const bk = st.brand.name + '|' + st.brand.color; swap('rideM', st.ride > 3 ? '4' + bk : st.ride, () => makeRide(st.ride, st.brand), -1.6, 5.3); swap('sortM', st.sorter && bk, st.sorter ? () => makeSorter(st.brand) : null, SORTER_AT.x, SORTER_AT.z); this.park = st.ride > 3 ? -5.2 : -1.6; swap('crateM', st.crates, makeCrates, st.belt ? 3 : -.35, 4.55);
-    const key = st.belt ? st.coop + 1 : 0; if (this.beltK !== key) { this.beltK = key; if (this.crateM) { this.crateM.position.x = st.belt ? 3 : -.35; } if (this.belt) { this.s.remove(this.belt); this.belt.geometry.dispose(); } this.belt = null; if (key) { this.belt = (() => { const x = NEST.x + .46, c = COOP.z; return makeBelt([[x, .47, c - .5], [x, .47, c + .8], [x + .12, .5, c + 1.02], [3.05, .7, c + 1.5], [3.2, .77, c + 1.8], [3.2, .77, 3.3], [3.2, .76, 4.36]]); })(); this.s.add(this.belt); } }
-    swap('packM', st.belt && st.packer, st.belt && st.packer ? makePacker : null, PACK.x, PACK.z); if (this.crateM) this.crateM.position.x = this.packM ? 5.6 : st.belt ? 3 : -.35;
-    if (this.linkedK !== st.link) { this.linkedK = st.link; while (this.halls.length) this.s.remove(this.halls.pop()); } { const k = st.link && st.halls.length; swap('linkM', k, k ? makeLink : null, 0, 0); if (this.linkM && !this.linkM.ways) this.linkM.ways = st.halls.map((_, i) => this.linkM.way(i)); }
+    const bk = st.brand.name + '|' + st.brand.color; swap('rideM', st.ride > 3 ? '4' + bk : st.ride, () => makeRide(st.ride, st.brand), -1.6, 5.3); swap('sortM', st.sorter && bk, st.sorter ? () => makeSorter(st.brand) : null, SORTER_AT.x, SORTER_AT.z); this.park = st.ride > 3 ? -5.2 : -1.6;
+    const key = st.belt ? st.coop + 1 : 0; if (this.beltK !== key) { this.beltK = key; if (this.belt) { this.s.remove(this.belt); this.belt.geometry.dispose(); } this.belt = null; if (key) { this.belt = (() => { const x = NEST.x + .46, c = COOP.z; return makeBelt([[x, .47, c - .5], [x, .47, c + .8], [x + .12, .5, c + 1.02], [3.05, .7, c + 1.5], [3.2, .77, c + 1.8], [3.2, .77, 3.3], [3.2, .76, 4.36]]); })(); this.s.add(this.belt); } }
+    swap('packM', st.belt && st.packer, st.belt && st.packer ? makePacker : null, PACK.x, PACK.z);
+    swap('storeM', st.crates, st.crates ? makeStore : null, 0, STORE.z); swap('trayM', st.belt && !st.packer, st.belt && !st.packer ? () => solid([[box(.62, .04, .46), 0xb08555, M(0, .5, 0)], ...[-.26, .26].flatMap(x => [-.18, .18].map(z => [box(.05, .5, .05), 0x6d4c30, M(x, .25, z)])), ...eggBox(0, .62, 0)]) : null, 3.2, 4.66);
+    if (this.storeM) { const n = Math.ceil(clamp(stock(st) / CRATES[st.crates].cap, 0, 1) * storeCols(st.crates) * 3); swap('goodsM', n ? st.crates * 1000 + n * 2 + +!!st.packer : 0, n ? () => makeGoods(st.crates, n, st.packer) : null, 0, STORE.z); this.storeM.position.x = this.storeX() - STORE.w[st.crates] / 2; if (this.goodsM) this.goodsM.position.x = this.storeM.position.x; } else swap('goodsM', 0, null, 0, 0);
+    const how = st.link ? 'L' : st.belt && st.halls.length ? 'F' : ''; if (this.linkedK !== how) { this.linkedK = how; while (this.halls.length) this.s.remove(this.halls.pop()); } { const k = how && how + st.halls.length + '|' + st.coop; swap('linkM', k, k ? () => how === 'L' ? makeLink(st.halls.length) : makeFeed(st.halls.length, this.belt) : null, 0, 0); if (this.linkM && !this.linkM.ways) this.linkM.ways = st.halls.map((_, i) => this.linkM.way(i)); }
     while (this.halls.length > st.halls.length) this.s.remove(this.halls.pop());
-    while (this.halls.length < st.halls.length) { const h = makeHall(this.halls.length, st.link); this.halls.push(h); this.s.add(h); }
+    while (this.halls.length < st.halls.length) { const h = makeHall(this.halls.length, how === 'F' ? this.halls.length < 3 && 'F' : st.link); this.halls.push(h); this.s.add(h); }
     if (0) { this.lane = solid([[box(2, .03, 42), 0xd6bd92, M(-5.6, .015, -16)], [box(.16, .035, 42), 0xc4a878, M(-6.1, .017, -16)], [box(.16, .035, 42), 0xc4a878, M(-5.1, .017, -16)]], false); this.s.add(this.lane); }
     if (this.lane) this.lane.visible = st.halls.length > 0; for (const t of this.trees) t.visible = !(st.halls.length && t.position.x > -7.5 && t.position.x < 13 && t.position.z < -6) && !(st.sorter && t.position.x > -17 && t.position.x < -5 && t.position.z > -6 && t.position.z < 5) && !(st.yard && t.position.x > 4 && t.position.x < 17 && t.position.z > -6 && t.position.z < 5) && !(st.halls.length && t.position.x < -5 && t.position.x > -7.5);
     for (let i = 0; i < 6; i++) { this.past ??= []; const on = !!st.halls[i]?.eco; if (on && !this.past[i]) { const c = HALL_AT(i), m = makePasture(i); m.position.set(c.x, 0, c.z); this.past[i] = m; this.s.add(m); } else if (!on && this.past[i]) { this.s.remove(this.past[i]); this.past[i] = null; } }
@@ -2700,7 +2764,7 @@ class Farm {
         const out = h.eco && k % 4 ? (i < 3 ? 1 : -1) * (8 + f(s + 3) * 38.4) : 0; o.position.set(c.x + (out ? out + (x - bx) : Math.max(-6.2, Math.min(6.2, x))), .05, c.z + (out ? -2.8 + f(s + 4) * 6.6 : z)); if (!out && Math.abs(x + 2.6) < 1 && z > 2.8) o.position.z = c.z + 2.5; o.rotation.set(peck * Math.abs(Math.sin(T * 5 + s)), Math.atan2(Math.cos(T * w + s), -Math.sin(T * w * .8 + s) * .5), 0, 'YXZ'); o.scale.setScalar(1.05); o.updateMatrix(); { const C = BIRD.meta.clips, cl = Math.sin(T * w + s) > .2 ? 'Walk' : 'Eat', q = C[cl], lk = this.look({ b: h.eco ? (k % 3 ? 'z' : 'm') : 'w', tint: k % 5 === 2 ? 0 : k }); this.kinds[lk.k].put({ x: o.position.x, y: .01, z: o.position.z, yaw: o.rotation.y, f1: q[0] + Math.floor((T * 30 + s * 7) % q[1]), f2: 0, mix: 0 }, 1, lk.c, lk.leg, this.view.zoom < 1.4 ? 1 : 2); } }
       if (h.n && !st.stop && st.dark === undefined) { const lk = this.linkM?.ways?.[i], B = this.halls[i].belt; if (lk) {   // jajko jedzie kolejno po wszystkich odcinkach swojej drogi
           const W = [[B, 0, 1, c], ...lk], L = W.reduce((a, w) => a + w[0].len * (w[2] - w[1]), 0), q = Math.max(3, Math.round(h.n / hallCap(h) * Math.min(30, L / 1.05)));
-          for (let k = 0; k < q; k++) { let e = ((k + (k * .37 % 1) * .5) / q * L + T * .55) % L; for (const [b, u0, u1, at] of W) { const l = b.len * (u1 - u0); if (e < l) { const a = b.curve.getPointAt(u0 + e / b.len); egg(a.x + (at?.x || 0) + (k % 3 - 1) * .05, a.y + .024, a.z + (at?.z || 0) + (k % 2 - .5) * .05, k, h.eco); break; } e -= l; } } return; } const q = Math.max(3, Math.round(h.n / hallCap(h) * 22)); for (let k = 0; k < q; k++) { const u = (k / q + T * .55 / B.len + (k * .37 % 1) * .02) % 1, a = B.curve.getPointAt(u); egg(c.x + a.x + (k % 3 - 1) * .07, a.y + .024, c.z + a.z, k, h.eco); } }
+          for (let k = 0; k < q; k++) { let e = ((k + (k * .37 % 1) * .5) / q * L + T * .55) % L; for (const [b, u0, u1, at] of W) { const l = b.len * (u1 - u0); if (e < l) { const a = b.curve.getPointAt(u0 + e / b.len); const done = b === this.belt && st.printer && a.z > PRINT_Z; if (b === this.belt) this.packT = Math.max(this.packT || 0, 6); egg(a.x + (at?.x || 0) + (k % 3 - 1) * .05, a.y + .024, a.z + (at?.z || 0) + (k % 2 - .5) * .05, done ? Math.PI + (k % 3 - 1) * .15 : k, h.eco, 1, done); break; } e -= l; } } return; } const q = Math.max(3, Math.round(h.n / hallCap(h) * 22)); for (let k = 0; k < q; k++) { const u = (k / q + T * .55 / B.len + (k * .37 % 1) * .02) % 1, a = B.curve.getPointAt(u); egg(c.x + a.x + (k % 3 - 1) * .07, a.y + .024, c.z + a.z, k, h.eco); } }
     });
     o.rotation.order = 'XYZ'; for (const k in this.kinds) this.kinds[k].end();
     if (!this.belt) { this.rolling = []; return; } const B = this.belt, z0 = COOP.z - .5;   // jajko zjeżdża po macie, wpada na taśmę, a pod drukarką dostaje kod
@@ -2726,7 +2790,7 @@ class Farm {
     if (!t || t.k < 0) { m.visible = true; m.position.set(this.parkX(), 0, this.st.ride > 3 ? 6.1 : 5.3); m.rotation.y = Math.PI / 2; car?.('Stop', 0); if (m.stand) { m.stand.visible = true; m.load.visible = !!t; } return; }
     const out = t.k * t.dur * lightSec(this.st), home = (1 - t.k) * t.dur * lightSec(this.st), v = this.st.ride > 1 ? 7 : 4.5;
     const go = Math.min(out, home) * v, away = go > 26; m.visible = !away; const e = Math.min(1, go / 3);
-    m.position.set(out < home ? this.parkX() + go : this.parkX() - go, 0, this.st.ride > 3 ? 6.1 : 5.3 + e * .9); m.rotation.y = Math.PI / 2 - (out < home ? 1 : -1) * Math.sin(e * Math.PI) * .25; if (away) return; if (m.spin && this.st.ride > 1) for (const [w, r] of m.spin) w.rotation.x += v * dt / r;
+    m.position.set(out < home ? this.parkX() + go : this.parkX() - go, 0, this.st.ride > 3 ? 6.1 : 5.3 + e * 1.15); m.rotation.y = Math.PI / 2 - (out < home ? 1 : -1) * Math.sin(e * Math.PI) * .25; if (away) return; if (m.spin && this.st.ride > 1) for (const [w, r] of m.spin) w.rotation.x += v * dt / r;
     if (car) car('Roll', v / (2 * Math.PI * .36) * .8); if (this.st.ride === 1) { const q = this.bikeP ??= { yaw: 0 }, a = m.rotation.y; q.yaw = a; q.x = m.position.x; q.z = m.position.z; this.actor(q, 'man', 'Bike', dt, 1.3, [.42, .16, .05]);
       m.stand.visible = false; m.load.visible = out < home; for (const [w, r] of m.spin) w.rotation.x += v * dt / r; const c = BIRD.kinds.man.clips.Bike, th = (q.f1 - c[0]) / c[1] * Math.PI * 2; m.crank.rotation.x = th; for (const s of m.pedals) s.rotation.x = -th; }
   }
@@ -2818,7 +2882,7 @@ class Farm {
     if (this.st.incLevel) test(HATCHERY.x, .5, HATCHERY.z, size(.55, 12, 36), { k: 'inc' });
     if (!best) for (const b of this.birds.values()) if (!b.h.pet && b.bed !== 'in') test(b.x, .28 * (b.y + 1), b.z, size(.2, 5, 24), { k: 'bird', b });          // pogłaskana już dziś kura też nie
     if (best || g) return best;   // na trawie nic innego nie przeszkadza
-    if (this.st.ride && !this.st.trip) test(this.parkX(), .7, 5.3, size(1.6, 20, 60), { k: 'ride' }); if (this.st.sorter) test(SORTER_AT.x, 1.5, SORTER_AT.z, size(3.6, 24, 120), { k: 'sorter' });
+    if (this.st.ride && !this.st.trip) test(this.parkX(), .7, 5.3, size(1.6, 20, 60), { k: 'ride' }); if (this.st.crates) test(this.storeX(), .9, 4.7, size(1.3, 20, 60), { k: 'store' }); if (this.st.sorter) test(SORTER_AT.x, 1.5, SORTER_AT.z, size(3.6, 24, 120), { k: 'sorter' });
     this.st.halls.forEach((h, i) => { const c = HALL_AT(i); test(c.x, 1.5, c.z, size(5, 24, 120), { k: 'hall' }); });
     return best;
   }
@@ -2957,6 +3021,7 @@ class Farm {
     const m = this.packM; if (!m) return; const on = (this.packT = Math.max(0, (this.packT || 0) - dt)) > 0 && this.st.dark === undefined; if (on || this.packA === undefined) this.packA = ((this.packA || 0) + (on ? dt * .045 : 0)) % 1;
     m.boxes.forEach(([a, b], i) => { const u = (this.packA + i / 4) % 1, x = -.62 + u * 1.42; a.visible = u < .73; b.visible = !a.visible; a.position.set(x, PACK.y - .008, 0); b.position.copy(a.position); });
   }
+  storeX() { return (this.st.packer && this.st.belt ? 5.55 : this.st.belt ? 3.75 : 3) + STORE.w[this.st.crates] / 2; }   // środek magazynu
   paintCode(c) {
     const C = this.codeC ??= document.createElement('canvas'), x = C.getContext('2d'); C.width = 512; C.height = 256; x.fillStyle = '#fff'; x.fillRect(0, 0, 512, 256); x.fillStyle = '#b3201c'; x.font = '700 50px monospace'; x.textAlign = 'center'; x.save(); x.translate(384, 128); x.fillText(c.slice(0, 4), 0, 0); x.font = '700 34px monospace'; x.fillText(c.slice(5), 0, 40); x.restore();
     if (!this.codeM) { const t = this.codeT = new THREE.CanvasTexture(C); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; this.codeM = new THREE.InstancedMesh(eggGeo, new THREE.MeshStandardMaterial({ map: t, color: 0xf0c79c, roughness: .55 }), 80); this.codeM.castShadow = true; this.codeM.frustumCulled = false; this.s.add(this.codeM); } this.codeT.needsUpdate = true;
@@ -2977,7 +3042,7 @@ class Farm {
   staff(dt) {
     if (this.gate) { let near = false; for (const p of this.crew?.values() || []) if (!p.gone && p.way !== undefined && Math.hypot(p.x + 2.8, p.z - 3) < 1.3) near = true;   // tylko gdy ktoś naprawdę przechodzi
       const to = near ? 1.45 : 0; this.gate.rotation.y += (to - this.gate.rotation.y) * Math.min(1, dt * 5); }
-    const P = { nest: [NEST.x + .55, NEST.z + .75], trough: [TROUGH.x + .2, TROUGH.z + .75], sack: [-1.7, -.35], guest: [GATE.x - .1, 3.5], inc: [HATCHERY.x - .55, HATCHERY.z + .85], cock: [.2, 3.4], ride: [-1.3, 4.75] }, home = { jadzia: [.2, 3.3], mirek: [-1.35, 2.2], zosia: [1.35, 1.5], rysiek: [-2.4, 4.65] };
+    const P = { nest: [NEST.x + .55, NEST.z + .75], trough: [TROUGH.x + .2, TROUGH.z + .75], sack: [-1.7, -.35], guest: [GATE.x - .1, 3.5], inc: [HATCHERY.x - .55, HATCHERY.z + .85], cock: [.2, 3.4], ride: [this.parkX() + .3, 4.75], load: [this.storeX(), 5.32] }, home = { jadzia: [.2, 3.3], mirek: [-1.35, 2.2], zosia: [1.35, 1.5], rysiek: [-2.4, 4.65] };
     this.crew ??= new Map();
     for (const w of STAFF) {
       let p = this.crew.get(w.id); if (!this.st.staff.includes(w.id)) { this.crew.delete(w.id); continue; }
@@ -2993,8 +3058,9 @@ class Farm {
       }
       const j = this.st.jobs[w.id]; if (j) { p.goal = P[j.t] || (q => [q.x, q.z])(pushOut({ x: j.x + .3, z: j.z + .3 }, .22)); p.rest = 0; } else if ((p.rest += dt) > 3) p.goal = home[w.id];
       const g = p.goal || home[w.id], dx = g[0] - p.x, dz = g[1] - p.z, d = Math.hypot(dx, dz), v = j ? 2.2 : 1.45, walk = d > .06;
-      if (walk) { const [X, Z] = route(p.x, p.z, g[0], g[1], .2), ex = X - p.x, ez = Z - p.z, e = Math.hypot(ex, ez) || 1, m = Math.min(e, v * dt); p.x += ex / e * m; p.z += ez / e * m; this.turn(p, Math.atan2(ex, ez), dt); }
+      if (walk) { const out = w.id === 'rysiek' && Math.abs(dx) > .7, [X, Z] = out ? [p.z > 5.15 ? g[0] : p.x + Math.sign(dx) * .35, 5.38] : w.id === 'rysiek' ? g : route(p.x, p.z, g[0], g[1], .2), ex = X - p.x, ez = Z - p.z, e = Math.hypot(ex, ez) || 1, m = Math.min(e, (w.id === 'rysiek' && j ? 2.7 : v) * dt); p.x += ex / e * m; p.z += ez / e * m; this.turn(p, Math.atan2(ex, ez), dt); }
       for (const [id, o] of this.crew) if (id !== w.id && dt) { const ax = p.x - o.x, az = p.z - o.z, ad = Math.hypot(ax, az); if (ad < .55) { const q = Math.min(1, dt * 3) * (.55 - ad), nx = ad > .01 ? ax / ad : 1; p.x += nx * q; p.z += (ad > .01 ? az / ad : 0) * q; } }
+      if (w.id === 'rysiek') { const c = this.carryM ??= (() => { const c = solid(eggBox(0, 0, 0, .8)); this.s.add(c); return c; })(); c.visible = !!this.st.loaded && !onRoad(this.st); if (c.visible) { c.position.set(p.x + Math.sin(p.yaw) * .36, 1.02, p.z + Math.cos(p.yaw) * .36); c.rotation.y = p.yaw; } }
       const busy = !walk && j ? j.t === 'guest' || j.t === 'cock' ? 'Talk' : 'Work' : null; if (busy && dt) p.hold = .9; else p.hold = Math.max(0, (p.hold || 0) - dt);
       if (!(w.id === 'rysiek' && onRoad(this.st))) this.actor(p, w.k, walk ? 'Walk' : busy || (p.hold > 0 && p.clip === 'Work' ? 'Work' : 'Idle'), dt, walk ? v / 1.36 : 1.4, w.c);
     }
@@ -3026,12 +3092,14 @@ class Farm {
     swap('dockM', st.robot, st.robot ? makeDock : null, ROBOT.x, ROBOT.z); swap('botM', st.robot, st.robot ? makeRobot : null, ROBOT.x, ROBOT.z - .02); if (!st.robot) this.bot = null;
     { const c = codeOf(st), k = st.belt && st.printer && c; swap('printM', k, k ? () => makePrinter(c) : null, 3.2, PRINT_Z); if (this.printM) this.printM.position.y = .77; if (this.codeK !== c) { this.codeK = c; this.paintCode(c); } }
     swap('incM', st.incLevel, st.incLevel ? makeIncubator : null, HATCHERY.x - (st.incLevel > 1 ? .1 : 0), HATCHERY.z); if (this.incM) this.incM.rotation.y = -.35;
-    const bk = st.brand.name + '|' + st.brand.color; swap('rideM', st.ride > 3 ? '4' + bk : st.ride, () => makeRide(st.ride, st.brand), -1.6, 5.3); swap('sortM', st.sorter && bk, st.sorter ? () => makeSorter(st.brand) : null, SORTER_AT.x, SORTER_AT.z); this.park = st.ride > 3 ? -5.2 : -1.6; swap('crateM', st.crates, makeCrates, st.belt ? 3 : -.35, 4.55);
-    const key = st.belt ? st.coop + 1 : 0; if (this.beltK !== key) { this.beltK = key; if (this.crateM) { this.crateM.position.x = st.belt ? 3 : -.35; } if (this.belt) { this.s.remove(this.belt); this.belt.geometry.dispose(); } this.belt = null; if (key) { this.belt = (() => { const x = NEST.x + .46, c = COOP.z; return makeBelt([[x, .47, c - .5], [x, .47, c + .8], [x + .12, .5, c + 1.02], [3.05, .7, c + 1.5], [3.2, .77, c + 1.8], [3.2, .77, 3.3], [3.2, .76, 4.36]]); })(); this.s.add(this.belt); } }
-    swap('packM', st.belt && st.packer, st.belt && st.packer ? makePacker : null, PACK.x, PACK.z); if (this.crateM) this.crateM.position.x = this.packM ? 5.6 : st.belt ? 3 : -.35;
-    if (this.linkedK !== st.link) { this.linkedK = st.link; while (this.halls.length) this.s.remove(this.halls.pop()); } { const k = st.link && st.halls.length; swap('linkM', k, k ? makeLink : null, 0, 0); if (this.linkM && !this.linkM.ways) this.linkM.ways = st.halls.map((_, i) => this.linkM.way(i)); }
+    const bk = st.brand.name + '|' + st.brand.color; swap('rideM', st.ride > 3 ? '4' + bk : st.ride, () => makeRide(st.ride, st.brand), -1.6, 5.3); swap('sortM', st.sorter && bk, st.sorter ? () => makeSorter(st.brand) : null, SORTER_AT.x, SORTER_AT.z); this.park = st.ride > 3 ? -5.2 : -1.6;
+    const key = st.belt ? st.coop + 1 : 0; if (this.beltK !== key) { this.beltK = key; if (this.belt) { this.s.remove(this.belt); this.belt.geometry.dispose(); } this.belt = null; if (key) { this.belt = (() => { const x = NEST.x + .46, c = COOP.z; return makeBelt([[x, .47, c - .5], [x, .47, c + .8], [x + .12, .5, c + 1.02], [3.05, .7, c + 1.5], [3.2, .77, c + 1.8], [3.2, .77, 3.3], [3.2, .76, 4.36]]); })(); this.s.add(this.belt); } }
+    swap('packM', st.belt && st.packer, st.belt && st.packer ? makePacker : null, PACK.x, PACK.z);
+    swap('storeM', st.crates, st.crates ? makeStore : null, 0, STORE.z); swap('trayM', st.belt && !st.packer, st.belt && !st.packer ? () => solid([[box(.62, .04, .46), 0xb08555, M(0, .5, 0)], ...[-.26, .26].flatMap(x => [-.18, .18].map(z => [box(.05, .5, .05), 0x6d4c30, M(x, .25, z)])), ...eggBox(0, .62, 0)]) : null, 3.2, 4.66);
+    if (this.storeM) { const n = Math.ceil(clamp(stock(st) / CRATES[st.crates].cap, 0, 1) * storeCols(st.crates) * 3); swap('goodsM', n ? st.crates * 1000 + n * 2 + +!!st.packer : 0, n ? () => makeGoods(st.crates, n, st.packer) : null, 0, STORE.z); this.storeM.position.x = this.storeX() - STORE.w[st.crates] / 2; if (this.goodsM) this.goodsM.position.x = this.storeM.position.x; } else swap('goodsM', 0, null, 0, 0);
+    const how = st.link ? 'L' : st.belt && st.halls.length ? 'F' : ''; if (this.linkedK !== how) { this.linkedK = how; while (this.halls.length) this.s.remove(this.halls.pop()); } { const k = how && how + st.halls.length + '|' + st.coop; swap('linkM', k, k ? () => how === 'L' ? makeLink(st.halls.length) : makeFeed(st.halls.length, this.belt) : null, 0, 0); if (this.linkM && !this.linkM.ways) this.linkM.ways = st.halls.map((_, i) => this.linkM.way(i)); }
     while (this.halls.length > st.halls.length) this.s.remove(this.halls.pop());
-    while (this.halls.length < st.halls.length) { const h = makeHall(this.halls.length, st.link); this.halls.push(h); this.s.add(h); }
+    while (this.halls.length < st.halls.length) { const h = makeHall(this.halls.length, how === 'F' ? this.halls.length < 3 && 'F' : st.link); this.halls.push(h); this.s.add(h); }
     if (0) { this.lane = solid([[box(2, .03, 42), 0xd6bd92, M(-5.6, .015, -16)], [box(.16, .035, 42), 0xc4a878, M(-6.1, .017, -16)], [box(.16, .035, 42), 0xc4a878, M(-5.1, .017, -16)]], false); this.s.add(this.lane); }
     if (this.lane) this.lane.visible = st.halls.length > 0; for (const t of this.trees) t.visible = !(st.halls.length && t.position.x > -7.5 && t.position.x < 13 && t.position.z < -6) && !(st.sorter && t.position.x > -17 && t.position.x < -5 && t.position.z > -6 && t.position.z < 5) && !(st.yard && t.position.x > 4 && t.position.x < 17 && t.position.z > -6 && t.position.z < 5) && !(st.halls.length && t.position.x < -5 && t.position.x > -7.5);
     for (let i = 0; i < 6; i++) { this.past ??= []; const on = !!st.halls[i]?.eco; if (on && !this.past[i]) { const c = HALL_AT(i), m = makePasture(i); m.position.set(c.x, 0, c.z); this.past[i] = m; this.s.add(m); } else if (!on && this.past[i]) { this.s.remove(this.past[i]); this.past[i] = null; } }
@@ -3111,7 +3179,7 @@ class Farm {
         const out = h.eco && k % 4 ? (i < 3 ? 1 : -1) * (8 + f(s + 3) * 38.4) : 0; o.position.set(c.x + (out ? out + (x - bx) : Math.max(-6.2, Math.min(6.2, x))), .05, c.z + (out ? -2.8 + f(s + 4) * 6.6 : z)); if (!out && Math.abs(x + 2.6) < 1 && z > 2.8) o.position.z = c.z + 2.5; o.rotation.set(peck * Math.abs(Math.sin(T * 5 + s)), Math.atan2(Math.cos(T * w + s), -Math.sin(T * w * .8 + s) * .5), 0, 'YXZ'); o.scale.setScalar(1.05); o.updateMatrix(); { const C = BIRD.meta.clips, cl = Math.sin(T * w + s) > .2 ? 'Walk' : 'Eat', q = C[cl], lk = this.look({ b: h.eco ? (k % 3 ? 'z' : 'm') : 'w', tint: k % 5 === 2 ? 0 : k }); this.kinds[lk.k].put({ x: o.position.x, y: .01, z: o.position.z, yaw: o.rotation.y, f1: q[0] + Math.floor((T * 30 + s * 7) % q[1]), f2: 0, mix: 0 }, 1, lk.c, lk.leg, this.view.zoom < 1.4 ? 1 : 2); } }
       if (h.n && !st.stop && st.dark === undefined) { const lk = this.linkM?.ways?.[i], B = this.halls[i].belt; if (lk) {   // jajko jedzie kolejno po wszystkich odcinkach swojej drogi
           const W = [[B, 0, 1, c], ...lk], L = W.reduce((a, w) => a + w[0].len * (w[2] - w[1]), 0), q = Math.max(3, Math.round(h.n / hallCap(h) * Math.min(30, L / 1.05)));
-          for (let k = 0; k < q; k++) { let e = ((k + (k * .37 % 1) * .5) / q * L + T * .55) % L; for (const [b, u0, u1, at] of W) { const l = b.len * (u1 - u0); if (e < l) { const a = b.curve.getPointAt(u0 + e / b.len); egg(a.x + (at?.x || 0) + (k % 3 - 1) * .05, a.y + .024, a.z + (at?.z || 0) + (k % 2 - .5) * .05, k, h.eco); break; } e -= l; } } return; } const q = Math.max(3, Math.round(h.n / hallCap(h) * 22)); for (let k = 0; k < q; k++) { const u = (k / q + T * .55 / B.len + (k * .37 % 1) * .02) % 1, a = B.curve.getPointAt(u); egg(c.x + a.x + (k % 3 - 1) * .07, a.y + .024, c.z + a.z, k, h.eco); } }
+          for (let k = 0; k < q; k++) { let e = ((k + (k * .37 % 1) * .5) / q * L + T * .55) % L; for (const [b, u0, u1, at] of W) { const l = b.len * (u1 - u0); if (e < l) { const a = b.curve.getPointAt(u0 + e / b.len); const done = b === this.belt && st.printer && a.z > PRINT_Z; if (b === this.belt) this.packT = Math.max(this.packT || 0, 6); egg(a.x + (at?.x || 0) + (k % 3 - 1) * .05, a.y + .024, a.z + (at?.z || 0) + (k % 2 - .5) * .05, done ? Math.PI + (k % 3 - 1) * .15 : k, h.eco, 1, done); break; } e -= l; } } return; } const q = Math.max(3, Math.round(h.n / hallCap(h) * 22)); for (let k = 0; k < q; k++) { const u = (k / q + T * .55 / B.len + (k * .37 % 1) * .02) % 1, a = B.curve.getPointAt(u); egg(c.x + a.x + (k % 3 - 1) * .07, a.y + .024, c.z + a.z, k, h.eco); } }
     });
     o.rotation.order = 'XYZ'; for (const k in this.kinds) this.kinds[k].end();
     if (!this.belt) { this.rolling = []; return; } const B = this.belt, z0 = COOP.z - .5;   // jajko zjeżdża po macie, wpada na taśmę, a pod drukarką dostaje kod
@@ -3137,7 +3205,7 @@ class Farm {
     if (!t || t.k < 0) { m.visible = true; m.position.set(this.parkX(), 0, this.st.ride > 3 ? 6.1 : 5.3); m.rotation.y = Math.PI / 2; car?.('Stop', 0); if (m.stand) { m.stand.visible = true; m.load.visible = !!t; } return; }
     const out = t.k * t.dur * lightSec(this.st), home = (1 - t.k) * t.dur * lightSec(this.st), v = this.st.ride > 1 ? 7 : 4.5;
     const go = Math.min(out, home) * v, away = go > 26; m.visible = !away; const e = Math.min(1, go / 3);
-    m.position.set(out < home ? this.parkX() + go : this.parkX() - go, 0, this.st.ride > 3 ? 6.1 : 5.3 + e * .9); m.rotation.y = Math.PI / 2 - (out < home ? 1 : -1) * Math.sin(e * Math.PI) * .25; if (away) return; if (m.spin && this.st.ride > 1) for (const [w, r] of m.spin) w.rotation.x += v * dt / r;
+    m.position.set(out < home ? this.parkX() + go : this.parkX() - go, 0, this.st.ride > 3 ? 6.1 : 5.3 + e * 1.15); m.rotation.y = Math.PI / 2 - (out < home ? 1 : -1) * Math.sin(e * Math.PI) * .25; if (away) return; if (m.spin && this.st.ride > 1) for (const [w, r] of m.spin) w.rotation.x += v * dt / r;
     if (car) car('Roll', v / (2 * Math.PI * .36) * .8); if (this.st.ride === 1) { const q = this.bikeP ??= { yaw: 0 }, a = m.rotation.y; q.yaw = a; q.x = m.position.x; q.z = m.position.z; this.actor(q, 'man', 'Bike', dt, 1.3, [.42, .16, .05]);
       m.stand.visible = false; m.load.visible = out < home; for (const [w, r] of m.spin) w.rotation.x += v * dt / r; const c = BIRD.kinds.man.clips.Bike, th = (q.f1 - c[0]) / c[1] * Math.PI * 2; m.crank.rotation.x = th; for (const s of m.pedals) s.rotation.x = -th; }
   }
@@ -3229,7 +3297,7 @@ class Farm {
     if (this.st.incLevel) test(HATCHERY.x, .5, HATCHERY.z, size(.55, 12, 36), { k: 'inc' });
     if (!best) for (const b of this.birds.values()) if (!b.h.pet && b.bed !== 'in') test(b.x, .28 * (b.y + 1), b.z, size(.2, 5, 24), { k: 'bird', b });          // pogłaskana już dziś kura też nie
     if (best || g) return best;   // na trawie nic innego nie przeszkadza
-    if (this.st.ride && !this.st.trip) test(this.parkX(), .7, 5.3, size(1.6, 20, 60), { k: 'ride' }); if (this.st.sorter) test(SORTER_AT.x, 1.5, SORTER_AT.z, size(3.6, 24, 120), { k: 'sorter' });
+    if (this.st.ride && !this.st.trip) test(this.parkX(), .7, 5.3, size(1.6, 20, 60), { k: 'ride' }); if (this.st.crates) test(this.storeX(), .9, 4.7, size(1.3, 20, 60), { k: 'store' }); if (this.st.sorter) test(SORTER_AT.x, 1.5, SORTER_AT.z, size(3.6, 24, 120), { k: 'sorter' });
     this.st.halls.forEach((h, i) => { const c = HALL_AT(i); test(c.x, 1.5, c.z, size(5, 24, 120), { k: 'hall' }); });
     return best;
   }
@@ -3296,7 +3364,7 @@ function makeGlove(s) {   // rękawica robocza, s: 1 prawa, -1 lewa
   for (let i = 0; i < 4; i++) { const x = (i - 1.5) * .0195, l = [.062, .072, .069, .054][s > 0 ? i : 3 - i]; p.push(rod([x, 0, -.034], [x * 1.1, -.004, -.034 - l * .55], .0098, c, 'matte', 10), rod([x * 1.1, -.004, -.034 - l * .55], [x * 1.12, -.022, -.034 - l], .0092, d, 'matte', 10), [ball(.0094, 10, 8), d, M(x * 1.12, -.022, -.034 - l), 'matte']); }
   p.push(rod([-s * .034, -.004, .004], [-s * .058, -.012, -.034], .0115, c, 'matte', 10), [ball(.0112, 10, 8), d, M(-s * .058, -.012, -.034), 'matte']); return solid(p);
 }
-const VR_NAME = { guest: 'Sprzedaj jajka', egg: 'Podnieś jajko', nest: 'Zbierz jajka', trough: 'Dosyp paszy', inc: 'Inkubator', bird: 'Pogłaszcz', ride: 'Miasteczko', sorter: 'Marka', hall: 'Hale', grain: 'Rzuć ziarno', go: 'Idź tutaj' };
+const VR_NAME = { guest: 'Sprzedaj jajka', egg: 'Podnieś jajko', nest: 'Zbierz jajka', trough: 'Dosyp paszy', inc: 'Inkubator', store: 'Magazyn', bird: 'Pogłaszcz', ride: 'Miasteczko', sorter: 'Marka', hall: 'Hale', grain: 'Rzuć ziarno', go: 'Idź tutaj' };
 class Goggles {
   constructor(api) { this.api = api; this.farm = api.farm; this.pad = new Tablet(); this.main = 'right'; try { this.main = localStorage.getItem('kurze-reka') || 'right'; } catch {} }
   async enter() {
@@ -3323,7 +3391,7 @@ class Goggles {
   targets() {
     const st = this.api.st(), f = this.farm, T = [], add = (x, y, z, r, hit) => T.push({ x, y, z, r, hit }); for (const c of st.cust) if (c.s === 'wait') { const p = f.people.get(c.id); if (p) add(p.position.x, 1.2, p.position.z, .5, { k: 'guest', id: c.id }); }
     st.grass.forEach((e, i) => add(e.x, .04, e.z, .16, { k: 'egg', i })); if (nestAll(st)) add(NEST.x, .72, NEST.z, .42, { k: 'nest' }); if (st.trough < FEED.trough - .3) add(TROUGH.x, .15, TROUGH.z, .42, { k: 'trough' }); if (st.incLevel) add(HATCHERY.x, .65, HATCHERY.z, .42, { k: 'inc' });
-    for (const b of f.birds.values()) if (b.bed !== 'in' && !b.h.pet) add(b.x, .24, b.z, .22, { k: 'bird', b }); if (st.ride && !st.trip) add(f.parkX(), .8, 5.3, 1, { k: 'ride' }); if (st.sorter) add(SORTER_AT.x, 1.6, SORTER_AT.z, 2.6, { k: 'sorter' }); st.halls.forEach((h, i) => { const c = HALL_AT(i); add(c.x, 1.5, c.z, 2.6, { k: 'hall' }); }); return T;
+    for (const b of f.birds.values()) if (b.bed !== 'in' && !b.h.pet) add(b.x, .24, b.z, .22, { k: 'bird', b }); if (st.ride && !st.trip) add(f.parkX(), .8, 5.3, 1, { k: 'ride' }); if (st.crates) add(f.storeX(), 1, 4.7, .8, { k: 'store' }); if (st.sorter) add(SORTER_AT.x, 1.6, SORTER_AT.z, 2.6, { k: 'sorter' }); st.halls.forEach((h, i) => { const c = HALL_AT(i); add(c.x, 1.5, c.z, 2.6, { k: 'hall' }); }); return T;
   }
   aim(h) {   // na co wskazuje ręka
     h.ray.getWorldPosition(this.o); this.d.set(0, 0, -1).applyQuaternion(h.ray.getWorldQuaternion(this.q)).normalize(); const S = this.rig.scale.x, o = this.o, d = this.d;
@@ -3437,7 +3505,7 @@ function makeGlove(s) {   // rękawica robocza, s: 1 prawa, -1 lewa
   for (let i = 0; i < 4; i++) { const x = (i - 1.5) * .0195, l = [.062, .072, .069, .054][s > 0 ? i : 3 - i]; p.push(rod([x, 0, -.034], [x * 1.1, -.004, -.034 - l * .55], .0098, c, 'matte', 10), rod([x * 1.1, -.004, -.034 - l * .55], [x * 1.12, -.022, -.034 - l], .0092, d, 'matte', 10), [ball(.0094, 10, 8), d, M(x * 1.12, -.022, -.034 - l), 'matte']); }
   p.push(rod([-s * .034, -.004, .004], [-s * .058, -.012, -.034], .0115, c, 'matte', 10), [ball(.0112, 10, 8), d, M(-s * .058, -.012, -.034), 'matte']); return solid(p);
 }
-const VR_NAME = { guest: "Sell eggs", egg: "Pick up egg", nest: "Collect eggs", trough: "Fill feeder", inc: "Incubator", bird: "Pet", ride: "Town", sorter: "Brand", hall: "Barns", grain: "Scatter grain", go: "Go here" };
+const VR_NAME = { guest: "Sell eggs", egg: "Pick up egg", nest: "Collect eggs", trough: "Fill feeder", inc: "Incubator", store: "Egg store", bird: "Pet", ride: "Town", sorter: "Brand", hall: "Barns", grain: "Scatter grain", go: "Go here" };
 class Goggles {
   constructor(api) { this.api = api; this.farm = api.farm; this.pad = new Tablet(); this.main = 'right'; try { this.main = localStorage.getItem('kurze-reka') || 'right'; } catch {} }
   async enter() {
@@ -3464,7 +3532,7 @@ class Goggles {
   targets() {
     const st = this.api.st(), f = this.farm, T = [], add = (x, y, z, r, hit) => T.push({ x, y, z, r, hit }); for (const c of st.cust) if (c.s === 'wait') { const p = f.people.get(c.id); if (p) add(p.position.x, 1.2, p.position.z, .5, { k: 'guest', id: c.id }); }
     st.grass.forEach((e, i) => add(e.x, .04, e.z, .16, { k: 'egg', i })); if (nestAll(st)) add(NEST.x, .72, NEST.z, .42, { k: 'nest' }); if (st.trough < FEED.trough - .3) add(TROUGH.x, .15, TROUGH.z, .42, { k: 'trough' }); if (st.incLevel) add(HATCHERY.x, .65, HATCHERY.z, .42, { k: 'inc' });
-    for (const b of f.birds.values()) if (b.bed !== 'in' && !b.h.pet) add(b.x, .24, b.z, .22, { k: 'bird', b }); if (st.ride && !st.trip) add(f.parkX(), .8, 5.3, 1, { k: 'ride' }); if (st.sorter) add(SORTER_AT.x, 1.6, SORTER_AT.z, 2.6, { k: 'sorter' }); st.halls.forEach((h, i) => { const c = HALL_AT(i); add(c.x, 1.5, c.z, 2.6, { k: 'hall' }); }); return T;
+    for (const b of f.birds.values()) if (b.bed !== 'in' && !b.h.pet) add(b.x, .24, b.z, .22, { k: 'bird', b }); if (st.ride && !st.trip) add(f.parkX(), .8, 5.3, 1, { k: 'ride' }); if (st.crates) add(f.storeX(), 1, 4.7, .8, { k: 'store' }); if (st.sorter) add(SORTER_AT.x, 1.6, SORTER_AT.z, 2.6, { k: 'sorter' }); st.halls.forEach((h, i) => { const c = HALL_AT(i); add(c.x, 1.5, c.z, 2.6, { k: 'hall' }); }); return T;
   }
   aim(h) {   // na co wskazuje ręka
     h.ray.getWorldPosition(this.o); this.d.set(0, 0, -1).applyQuaternion(h.ray.getWorldQuaternion(this.q)).normalize(); const S = this.rig.scale.x, o = this.o, d = this.d;
@@ -3542,7 +3610,7 @@ function ui() {
   const fp = st.halls.length ? BULK.price : FEED.price; put('feedTxt', zl(fp)); $('buyFeed').setAttribute('aria-label', 'Kup paszę za ' + zl(fp)); $('buyFeed').disabled = st.money < fp;
   // Pasek zbytu: pokazuje to, co najpilniejsze
   const soon = [...st.deals].sort((a, b) => a.due - b.due).find(d => open(st, d) && !shop(d.id).pickup), T = $('townBtn');
-  const line = st.trip && st.trip.k < 0 ? `Stemplujesz jajka, zostało ${Math.ceil(st.trip.raw * st.trip.k / st.trip.k0)}` : st.trip ? 'W drodze. Zarobek po powrocie: ' + zl(st.trip.pay) : !st.ride ? 'Miasteczko: szukaj nowych kupców' : soon ? `${shop(soon.id).name}: ${eggs(shop(soon.id).n)}, ${left(soon.due)}` : st.deals.length ? 'Miasteczko: dostawy na razie zrobione' : 'Miasteczko: targ i umowy';
+  const line = st.trip && st.trip.k < 0 ? `Stemplujesz jajka, zostało ${Math.ceil(st.trip.raw * st.trip.k / st.trip.k0)}` : st.trip ? 'W drodze. Zarobek po powrocie: ' + zl(st.trip.pay) : !st.ride ? 'Miasteczko: szukaj nowych kupców' : soon ? `${shop(soon.id).name}: ${eggs(owes(soon))}, ${left(soon.due)}` : st.deals.length ? 'Miasteczko: dostawy na razie zrobione' : 'Miasteczko: targ i umowy';
   put('townTxt', line); $('townLine').hidden = !st.trip && !soon; T.classList.toggle('call', !st.trip && suggest(st).length > 0); $('incBtn').classList.toggle('call', slots(st) > 0 && space(st) > 0 && st.basket > (st.incFirst && st.staff.includes('jadzia') ? 0 : 3) && !st.staff.includes('zosia')); $('flockBtn').classList.toggle('call', (perHen(st) < RUN.perHen && !!YARDS[st.yard + 1] && st.money >= YARDS[st.yard + 1].price) || st.cocks.length + 1 > cocksNeeded(st) && !st.staff.includes('zosia')); $('buyFeed').classList.toggle('call', st.sack < eatPerDay(st) + hallHens(st) * HALL.eat && !st.autoBuy); $('townLine').classList.toggle('urgent', !st.trip && !!soon && soon.due - now(st) < .6); $('townBar').style.width = $('tripBar').style.width = (st.trip ? (st.trip.k < 0 ? 1 - st.trip.k / st.trip.k0 : st.trip.k) * 100 : 0) + '%'; $('tripLine').hidden = !st.trip;
   const key = k ? st.task + ':' + Math.min(k.goal, k.now(st)) : 'end';
   if ($('task').dataset.k !== key) { $('task').dataset.k = key; $('task').innerHTML = k ? `${k.text}${k.goal > 1 ? ` (${Math.min(k.goal, k.now(st))} z ${k.goal})` : ''} <b>+${zl(k.pay)}</b>` : 'Masz imperium! Możesz grać dalej, ile chcesz.'; }
@@ -3581,7 +3649,7 @@ function act(hit) {
   if (hit.k === 'bird') { const b = hit.b; b.hop = 1; const near = [...farm.birds.values()].filter(o => o.h.mood !== undefined && !o.h.pet && o.bed !== 'in' && Math.hypot(o.x - b.x, o.z - b.z) < 1.6); if (near.length > 1) { for (const o of near) if (petHen(o.h)) { o.hop = 1; pop(o.x, .6, o.z, 'Koo!'); } const left = st.hens.filter(h => !h.pet).length; say(`Pogłaskane kury: ${near.length}. ${left ? `Zostało jeszcze: ${left}.` : 'Dziś już wszystkie!'} Zadowolenie stada: ${Math.round(flockMood(st))}%.`); save(); ui(); return; } if (!b.h.id) say('Kogut Gustaw pilnuje podwórka.'); else { if (b.h.age !== undefined) { say(isTeen(b.h) ? `Podlotek: rośnie ${b.h.cock ? 'kogut' : 'kura'}. Dorośnie za ${days(CHICK.adult - b.h.age)}.` : `Pisklę. Za ${days(CHICK.teen - b.h.age)} będzie widać, czy to kura.`); return; } if (b.h.mood === undefined) { say(`Kogut ${b.h.name}. Sprzedasz go w okienku Stado.`); return; } const up = petHen(b.h); if (up) pop(b.x, .6, b.z, 'Koo!'); say(`${b.h.name}, ${BREEDS[b.h.b].name.toLowerCase()}: zadowolenie ${Math.round(b.h.mood)}%.`); } }
   if (hit.k === 'hall') { tab = 'halls'; openBuild(); return; }
   if (hit.k === 'sorter') { tab = 'brand'; openBuild(); return; }
-  if (hit.k === 'ride') { openTown(); return; }
+  if (hit.k === 'ride' || hit.k === 'store') { openTown(); return; }
   if (hit.k === 'inc') { panels(); $('hatch').showModal(); return; }
   if (hit.k === 'guest') { const r = sellTo(st, hit.id); if (r?.n) { pop(GATE.x, 1.3, YARD.z1, '+' + zl(r.pay)); if (!r.c.want) say(NEIGHBOURS[r.c.who].name + (st.sat > .55 ? ': dziękuję, ale mamy już tyle jajek, że zapłacę mniej.' : ': dziękuję, do zobaczenia!')); } else if (r) say('Koszyk jest pusty. Najpierw zbierz jajka.'); }
   if (hit.k === 'grain') { if (st.dark !== undefined) say('Kury śpią w kurniku. Ziarno rzuć rano.'); else if (throwGrain(st)) farm.throwAt(hit.x, hit.z); else say('Worek jest pusty. Kup paszę.'); }
@@ -3675,10 +3743,10 @@ function town() {
   $('deals').innerHTML = SHOPS.filter(s => (!s.fame || st.sorter) && (!s.eco || st.stats.eco || st.deals.some(d => d.id === s.id))).map(s => {
     const d = st.deals.find(d => d.id === s.id), terms = `${eggs(s.n)}${s.eco ? ' eko' : ''} co ${days(s.every)}, po ${zl(dealPrice(st, s))}`;
     if (d && s.pickup) return `<div class="deal"><b>${s.name}</b><span class="hearts" aria-label="Zaufanie ${d.trust} z ${TRUST}">${'<i></i>'.repeat(d.trust)}${'<i class="no"></i>'.repeat(TRUST - d.trust)}</span><p class="wide">${terms}<br>Odbierają sami, gdy masz tyle w magazynie. ${open(st, d) ? left(d.due)[0].toUpperCase() + left(d.due).slice(1) : 'Następny odbiór za ' + days(d.from - now(st))}.</p></div>`;
-    if (d) { const ok = open(st, d), on = take.has(s.id), can = on || s.n <= (s.eco ? l.leftE : l.left); return `<div class="deal"><b>${s.name}</b><span class="hearts" aria-label="Zaufanie ${d.trust} z ${TRUST}">${'<i></i>'.repeat(d.trust)}${'<i class="no"></i>'.repeat(TRUST - d.trust)}</span><p>${terms}<br>${ok ? left(d.due) : `następna dostawa za ${days(d.from - now(st))}`}</p><button data-take="${s.id}" aria-pressed="${on}" ${ok && can && !st.trip ? '' : 'disabled'}>${on ? 'Zabieram' : !ok ? 'Dostarczone' : can ? 'Zabierz' : 'Za mało jajek'}</button></div>`; }
-    const wait = st.pause[s.id] > now(st); return `<div class="deal ${canSign(st, s) ? '' : 'locked'}"><b>${s.name}</b><p>${terms}${!st.ride ? '' : wait ? '<br>Obrażeni jeszcze ' + days(st.pause[s.id] - now(st)) : st.stats.deliveries < s.need ? `<br>Odezwą się po ${s.need} dostawach (masz ${st.stats.deliveries})` : s.print && !st.printer ? '<br>Chcą równych kodów z drukarki (Buduj, zakładka Kurnik)' : st.fame < (s.fame || 0) ? `<br>Chcą marki znanej w ${s.fame}% (masz ${Math.floor(st.fame)}%)` : ''}</p>${canSign(st, s) ? `<button data-sign="${s.id}">Podpisz umowę</button>` : ''}</div>`;
+    if (d) { const ok = open(st, d), on = take.has(s.id), fit = Math.min(owes(d), s.eco ? l.leftE : l.left), can = on || fit > 0, part = (k, all, t) => k < all ? `${t} ${k}` : t; return `<div class="deal"><b>${s.name}</b><span class="hearts" aria-label="Zaufanie ${d.trust} z ${TRUST}">${'<i></i>'.repeat(d.trust)}${'<i class="no"></i>'.repeat(TRUST - d.trust)}</span><p>${terms}<br>${ok && d.got ? `Dowiezione ${d.got} z ${s.n}, ` : ''}${ok ? left(d.due) : `następna dostawa za ${days(d.from - now(st))}`}</p><button data-take="${s.id}" aria-pressed="${on}" ${ok && can && !st.trip ? '' : 'disabled'}>${on ? part(l.q[s.id], owes(d), 'Zabieram') : !ok ? 'Dostarczone' : can ? part(fit, owes(d), 'Zabierz') : (s.eco ? st.ecoB : st.basket) ? 'Nie zmieści się' : 'Brak jajek'}</button></div>`; }
+    const wait = st.pause[s.id] > now(st); return `<div class="deal ${canSign(st, s) ? '' : 'locked'}"><b>${s.name}</b><p>${terms}${!st.ride ? '' : wait ? '<br>Obrażeni jeszcze ' + days(st.pause[s.id] - now(st)) : st.stats.deliveries < s.need ? `<br>Odezwą się po ${s.need} dostawach (masz ${st.stats.deliveries})`  : s.print && !st.printer ? '<br>Chcą równych kodów z drukarki (Buduj, zakładka Kurnik)' : st.fame < (s.fame || 0) ? `<br>Chcą marki znanej w ${s.fame}% (masz ${Math.floor(st.fame)}%)` : ''}</p>${canSign(st, s) ? `<button data-sign="${s.id}">Podpisz umowę</button>` : ''}</div>`;
   }).join('') + `<div class="deal"><b>Targ</b><p>Dziś ${zl(Math.round(MARKET.price * mult(st) * st.rate * 100) / 100)} za sztukę. ${st.stats.eco ? `Eko po ${zl(Math.round(MARKET.price * mult(st) * st.rate * ECO.market * 100) / 100)}. ` : ''}Im więcej naraz, tym taniej.</p><button id="mk" data-market="1" aria-pressed="${market}" ${st.ride && !st.trip ? '' : 'disabled'}>${market ? 'Reszta na targ' : 'Zabierz resztę'}</button></div>`;
-  const total = l.n + l.market, pay = [...take].reduce((a, id) => a + shop(id).n * dealPrice(st, shop(id)), 0) + q.pay;
+  const total = l.n + l.market, pay = [...take].reduce((a, id) => a + l.q[id] * dealPrice(st, shop(id)), 0) + q.pay;
   $('go').disabled = !st.ride || !!st.trip || !total; $('go').textContent = !st.ride ? 'Najpierw kup rower' : st.trip ? 'Jesteś w drodze' : total ? `W drogę: ${eggs(total)} za ${zl(pay)}` : stock(st) ? 'Wybierz, dokąd jedziesz' : 'Nie masz jajek';
   $('rideInfo').textContent = ride ? `${ride.name}: zabiera do ${ride.cap} jajek. W zapasie masz ${stock(st)} z ${CRATES[st.crates].cap}${st.ecoB ? `, w tym ${st.ecoB} eko` : ''}.` : 'Do miasteczka trzeba czymś dojechać. Na początek wystarczy rower z przyczepką na 40 jajek.';
   $('buyRide').hidden = !nr; if (nr) { $('buyRide').innerHTML = `${nr.name}<br>${nr.cap} jajek: ${zl(nr.price)}`; $('buyRide').disabled = !!st.trip || st.money < nr.price; }
@@ -3801,6 +3869,7 @@ async function start(d) {
     const real = Math.max(0, (now - last) / 1000), dt = Math.min(.25, real); last = now; farm.pace(real); const run = st.live ? 1 : home || document.querySelector('dialog[open]') ? 0 : speed; if (home) farm.view.az += dt * .05;
     if (st.live) { const t = Date.now(), gap = Math.max(0, (t - st.seen) / 1000); st.seen = t; if (gap > 5) catchUp(gap); else if (gap) step(st, gap, ev, h => farm.spot(h)); showBack(); }
     else for (let i = 0; i < run; i++) step(st, dt, ev, h => farm.spot(h));
+    if (st.sorry && !home && !document.querySelector('dialog[open]')) { delete st.sorry; say('Market Koszyczek wraca i przeprasza: duże zamówienia możesz teraz wozić w ratach.'); }
     if (farm.vr) farm.vr.frame(dt, dt); farm.update(dt * (run || 1), run > 0 || home); labels(dt); ui(); if (now - saveAt > 4000) { saveAt = now; save(); }
   };
   addEventListener('pointerdown', () => Sound.wake(), { once: true }); farm.quality(gfx); if (!d?.playing) goHome();
@@ -3835,7 +3904,7 @@ function ui() {
   const fp = st.halls.length ? BULK.price : FEED.price; put('feedTxt', zl(fp)); $('buyFeed').setAttribute('aria-label', "Buy feed for " + zl(fp)); $('buyFeed').disabled = st.money < fp;
   // Pasek zbytu: pokazuje to, co najpilniejsze
   const soon = [...st.deals].sort((a, b) => a.due - b.due).find(d => open(st, d) && !shop(d.id).pickup), T = $('townBtn');
-  const line = st.trip && st.trip.k < 0 ? `Stamping eggs, left: ${Math.ceil(st.trip.raw * st.trip.k / st.trip.k0)}` : st.trip ? "On the road. Earnings on return: " + zl(st.trip.pay) : !st.ride ? "Town: find new buyers" : soon ? `${shop(soon.id).name}: ${eggs(shop(soon.id).n)}, ${left(soon.due)}` : st.deals.length ? "Town: deliveries done for now" : "Town: market and contracts";
+  const line = st.trip && st.trip.k < 0 ? `Stamping eggs, left: ${Math.ceil(st.trip.raw * st.trip.k / st.trip.k0)}` : st.trip ? "On the road. Earnings on return: " + zl(st.trip.pay) : !st.ride ? "Town: find new buyers" : soon ? `${shop(soon.id).name}: ${eggs(owes(soon))}, ${left(soon.due)}` : st.deals.length ? "Town: deliveries done for now" : "Town: market and contracts";
   put('townTxt', line); $('townLine').hidden = !st.trip && !soon; T.classList.toggle('call', !st.trip && suggest(st).length > 0); $('incBtn').classList.toggle('call', slots(st) > 0 && space(st) > 0 && st.basket > (st.incFirst && st.staff.includes('jadzia') ? 0 : 3) && !st.staff.includes('zosia')); $('flockBtn').classList.toggle('call', (perHen(st) < RUN.perHen && !!YARDS[st.yard + 1] && st.money >= YARDS[st.yard + 1].price) || st.cocks.length + 1 > cocksNeeded(st) && !st.staff.includes('zosia')); $('buyFeed').classList.toggle('call', st.sack < eatPerDay(st) + hallHens(st) * HALL.eat && !st.autoBuy); $('townLine').classList.toggle('urgent', !st.trip && !!soon && soon.due - now(st) < .6); $('townBar').style.width = $('tripBar').style.width = (st.trip ? (st.trip.k < 0 ? 1 - st.trip.k / st.trip.k0 : st.trip.k) * 100 : 0) + '%'; $('tripLine').hidden = !st.trip;
   const key = k ? st.task + ':' + Math.min(k.goal, k.now(st)) : 'end';
   if ($('task').dataset.k !== key) { $('task').dataset.k = key; $('task').innerHTML = k ? `${k.text}${k.goal > 1 ? ` (${Math.min(k.goal, k.now(st))} of ${k.goal})` : ''} <b>+${zl(k.pay)}</b>` : "You have an empire! Keep playing as long as you like."; }
@@ -3874,7 +3943,7 @@ function act(hit) {
   if (hit.k === 'bird') { const b = hit.b; b.hop = 1; const near = [...farm.birds.values()].filter(o => o.h.mood !== undefined && !o.h.pet && o.bed !== 'in' && Math.hypot(o.x - b.x, o.z - b.z) < 1.6); if (near.length > 1) { for (const o of near) if (petHen(o.h)) { o.hop = 1; pop(o.x, .6, o.z, "Cluck!"); } const left = st.hens.filter(h => !h.pet).length; say(`Hens petted: ${near.length}. ${left ? `Still to go: ${left}.` : "That's all of them today!"} Flock happiness: ${Math.round(flockMood(st))}%.`); save(); ui(); return; } if (!b.h.id) say("Gustav the rooster is guarding the yard."); else { if (b.h.age !== undefined) { say(isTeen(b.h) ? `Youngster: this will be ${b.h.cock ? 'a rooster' : 'a hen'}. Fully grown in ${days(CHICK.adult - b.h.age)}.` : `A chick. In ${days(CHICK.teen - b.h.age)} you'll see whether it's a hen.`); return; } if (b.h.mood === undefined) { say(`Rooster ${b.h.name}. You can sell him in the Flock window.`); return; } const up = petHen(b.h); if (up) pop(b.x, .6, b.z, "Cluck!"); say(`${b.h.name}, ${BREEDS[b.h.b].name.toLowerCase()}: happiness ${Math.round(b.h.mood)}%.`); } }
   if (hit.k === 'hall') { tab = 'halls'; openBuild(); return; }
   if (hit.k === 'sorter') { tab = 'brand'; openBuild(); return; }
-  if (hit.k === 'ride') { openTown(); return; }
+  if (hit.k === 'ride' || hit.k === 'store') { openTown(); return; }
   if (hit.k === 'inc') { panels(); $('hatch').showModal(); return; }
   if (hit.k === 'guest') { const r = sellTo(st, hit.id); if (r?.n) { pop(GATE.x, 1.3, YARD.z1, '+' + zl(r.pay)); if (!r.c.want) say(NEIGHBOURS[r.c.who].name + (st.sat > .55 ? ": thanks, but we have so many eggs that I'll pay less." : ": thank you, see you!")); } else if (r) say("The basket is empty. Collect some eggs first."); }
   if (hit.k === 'grain') { if (st.dark !== undefined) say("The hens are asleep in the coop. Scatter grain in the morning."); else if (throwGrain(st)) farm.throwAt(hit.x, hit.z); else say("The sack is empty. Buy feed."); }
@@ -3968,10 +4037,10 @@ function town() {
   $('deals').innerHTML = SHOPS.filter(s => (!s.fame || st.sorter) && (!s.eco || st.stats.eco || st.deals.some(d => d.id === s.id))).map(s => {
     const d = st.deals.find(d => d.id === s.id), terms = `${s.eco ? s.n + ' organic eggs' : eggs(s.n)} every ${days(s.every)} at ${zl(dealPrice(st, s))}`;
     if (d && s.pickup) return `<div class="deal"><b>${s.name}</b><span class="hearts" aria-label="Trust ${d.trust} of ${TRUST}">${'<i></i>'.repeat(d.trust)}${'<i class="no"></i>'.repeat(TRUST - d.trust)}</span><p class="wide">${terms}<br>They collect it themselves when you have that many in stock. ${open(st, d) ? left(d.due)[0].toUpperCase() + left(d.due).slice(1) : "Next pickup in " + days(d.from - now(st))}.</p></div>`;
-    if (d) { const ok = open(st, d), on = take.has(s.id), can = on || s.n <= (s.eco ? l.leftE : l.left); return `<div class="deal"><b>${s.name}</b><span class="hearts" aria-label="Trust ${d.trust} of ${TRUST}">${'<i></i>'.repeat(d.trust)}${'<i class="no"></i>'.repeat(TRUST - d.trust)}</span><p>${terms}<br>${ok ? left(d.due) : `next delivery in ${days(d.from - now(st))}`}</p><button data-take="${s.id}" aria-pressed="${on}" ${ok && can && !st.trip ? '' : 'disabled'}>${on ? "Taking" : !ok ? "Delivered" : can ? "Take" : "Too few eggs"}</button></div>`; }
-    const wait = st.pause[s.id] > now(st); return `<div class="deal ${canSign(st, s) ? '' : 'locked'}"><b>${s.name}</b><p>${terms}${!st.ride ? '' : wait ? "<br>Still upset for " + days(st.pause[s.id] - now(st)) : st.stats.deliveries < s.need ? `<br>Available after ${s.need} deliveries (you have ${st.stats.deliveries})` : s.print && !st.printer ? "<br>They want neat printed codes (Build, Coop tab)" : st.fame < (s.fame || 0) ? `<br>They want a brand with ${s.fame}% recognition (you have ${Math.floor(st.fame)}%)` : ''}</p>${canSign(st, s) ? `<button data-sign="${s.id}">Sign contract</button>` : ''}</div>`;
+    if (d) { const ok = open(st, d), on = take.has(s.id), fit = Math.min(owes(d), s.eco ? l.leftE : l.left), can = on || fit > 0, part = (k, all, t) => k < all ? `${t} ${k}` : t; return `<div class="deal"><b>${s.name}</b><span class="hearts" aria-label="Trust ${d.trust} of ${TRUST}">${'<i></i>'.repeat(d.trust)}${'<i class="no"></i>'.repeat(TRUST - d.trust)}</span><p>${terms}<br>${ok && d.got ? `Delivered ${d.got} of ${s.n}, ` : ''}${ok ? left(d.due) : `next delivery in ${days(d.from - now(st))}`}</p><button data-take="${s.id}" aria-pressed="${on}" ${ok && can && !st.trip ? '' : 'disabled'}>${on ? part(l.q[s.id], owes(d), "Taking") : !ok ? "Delivered" : can ? part(fit, owes(d), "Take") : (s.eco ? st.ecoB : st.basket) ? "Won't fit" : "No eggs"}</button></div>`; }
+    const wait = st.pause[s.id] > now(st); return `<div class="deal ${canSign(st, s) ? '' : 'locked'}"><b>${s.name}</b><p>${terms}${!st.ride ? '' : wait ? "<br>Still upset for " + days(st.pause[s.id] - now(st)) : st.stats.deliveries < s.need ? `<br>Available after ${s.need} deliveries (you have ${st.stats.deliveries})`  : s.print && !st.printer ? "<br>They want neat printed codes (Build, Coop tab)" : st.fame < (s.fame || 0) ? `<br>They want a brand with ${s.fame}% recognition (you have ${Math.floor(st.fame)}%)` : ''}</p>${canSign(st, s) ? `<button data-sign="${s.id}">Sign contract</button>` : ''}</div>`;
   }).join('') + `<div class="deal"><b>Market</b><p>Today ${zl(Math.round(MARKET.price * mult(st) * st.rate * 100) / 100)} each. ${st.stats.eco ? `Organic at ${zl(Math.round(MARKET.price * mult(st) * st.rate * ECO.market * 100) / 100)}. ` : ''}The more at once, the lower the price.</p><button id="mk" data-market="1" aria-pressed="${market}" ${st.ride && !st.trip ? '' : 'disabled'}>${market ? "Rest to market" : "Take the rest"}</button></div>`;
-  const total = l.n + l.market, pay = [...take].reduce((a, id) => a + shop(id).n * dealPrice(st, shop(id)), 0) + q.pay;
+  const total = l.n + l.market, pay = [...take].reduce((a, id) => a + l.q[id] * dealPrice(st, shop(id)), 0) + q.pay;
   $('go').disabled = !st.ride || !!st.trip || !total; $('go').textContent = !st.ride ? "Buy a bike first" : st.trip ? "You're on the road" : total ? `Set off: ${eggs(total)} for ${zl(pay)}` : stock(st) ? "Choose where to go" : "You have no eggs";
   $('rideInfo').textContent = ride ? `${ride.name}: carries up to ${ride.cap} eggs. In stock: ${stock(st)} of ${CRATES[st.crates].cap}${st.ecoB ? `, including ${st.ecoB} organic` : ''}.` : "You need a way to get to town. A bike with a trailer for 40 eggs will do for a start.";
   $('buyRide').hidden = !nr; if (nr) { $('buyRide').innerHTML = `${nr.name}<br>${nr.cap} eggs: ${zl(nr.price)}`; $('buyRide').disabled = !!st.trip || st.money < nr.price; }
@@ -4094,6 +4163,7 @@ async function start(d) {
     const real = Math.max(0, (now - last) / 1000), dt = Math.min(.25, real); last = now; farm.pace(real); const run = st.live ? 1 : home || document.querySelector('dialog[open]') ? 0 : speed; if (home) farm.view.az += dt * .05;
     if (st.live) { const t = Date.now(), gap = Math.max(0, (t - st.seen) / 1000); st.seen = t; if (gap > 5) catchUp(gap); else if (gap) step(st, gap, ev, h => farm.spot(h)); showBack(); }
     else for (let i = 0; i < run; i++) step(st, dt, ev, h => farm.spot(h));
+    if (st.sorry && !home && !document.querySelector('dialog[open]')) { delete st.sorry; say("Little Basket Market is back and sorry: you can now deliver big orders in parts."); }
     if (farm.vr) farm.vr.frame(dt, dt); farm.update(dt * (run || 1), run > 0 || home); labels(dt); ui(); if (now - saveAt > 4000) { saveAt = now; save(); }
   };
   addEventListener('pointerdown', () => Sound.wake(), { once: true }); farm.quality(gfx); if (!d?.playing) goHome();
