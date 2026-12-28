@@ -14,7 +14,7 @@ const RM = {
   roof: seasonal(std({ map: TEX.roof, normalMap: NOR.roof, normalScale: new THREE.Vector2(1.5, 1.5) })), plaster: seasonal(std({ normalMap: NOR.dirt, normalScale: new THREE.Vector2(.5, .5), roughness: .95 })),
 };
 // --- Ziemia: trawa i klepisko mieszane w cieniowaniu, w metrach świata ---
-const GU = { tG: { value: TEX.grass }, tD: { value: TEX.dirt }, nG: { value: NOR.grass }, nD: { value: NOR.dirt }, uMud: { value: 0 }, uYardR: { value: 2.8 }, uLane: { value: 0 }, uSpots: { value: [] } };
+const GU = { tG: { value: TEX.grass }, tD: { value: TEX.dirt }, nG: { value: NOR.grass }, nD: { value: NOR.dirt }, uMud: { value: 0 }, uYardR: { value: 2.8 }, uLane: { value: 0 }, uWide: { value: new THREE.Vector2(-26, 22) }, uSpots: { value: [] } };
 const NOISE = `float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
   float fbm(vec2 p){ return vn(p) * .5 + vn(p * 2.03 + 7.) * .27 + vn(p * 4.1 + 3.) * .15 + vn(p * 8.3) * .08; }`;
@@ -22,7 +22,7 @@ const GROUND = (() => {
   const m = seasonal(new THREE.MeshStandardMaterial({ roughness: 1 })), base = m.onBeforeCompile;
   m.onBeforeCompile = sh => {
     base(sh); Object.assign(sh.uniforms, GU);
-    sh.fragmentShader = `uniform sampler2D tG, tD, nG, nD; uniform float uMud, uYardR, uLane; uniform vec4 uSpots[4];\n${NOISE}
+    sh.fragmentShader = `uniform sampler2D tG, tD, nG, nD; uniform float uMud, uYardR, uLane; uniform vec2 uWide; uniform vec4 uSpots[4];\n${NOISE}
       float track(float d, float n){ return smoothstep(1.5, .95, d + (n - .5) * .9) * (1. - smoothstep(.42, .16, d + (n - .5) * .3) * .8); }\n` + sh.fragmentShader
       .replace('#include <map_fragment>', `
         vec2 w = vPos.xz; float n1 = fbm(w * .55), n2 = vn(w * .13 + 4.), n3 = fbm(w * 1.9 + 11.); mat2 rot = mat2(.8, -.6, .6, .8);
@@ -35,7 +35,7 @@ const GROUND = (() => {
         float hg = dot(gr, vec3(.4, .5, .1)) * 2.2; float dirtK = smoothstep(.34, .6, dm + (n3 - .5) * .5 - hg * .35);
         di = mix(di, di * vec3(1.12, 1.08, 1.) , rd); vec3 col = mix(gr, di, dirtK); col *= 1. - .35 * smoothstep(.0, .5, dirtK) * smoothstep(1., .5, dirtK);
         // dalekie pola: łąki, zboże i orka z miedzami
-        vec2 lo = vec2(-26., -48.), hi = vec2(22., 15.); vec2 bd = max(lo - w, w - hi); float outK = smoothstep(0., 1.5, max(bd.x, bd.y));
+        vec2 lo = vec2(uWide.x, -48.), hi = vec2(uWide.y, 15.); vec2 bd = max(lo - w, w - hi); float outK = smoothstep(0., 1.5, max(bd.x, bd.y));
         if (outK > 0.) { vec2 fw = w + vec2(vn(w * .02) * 6., 0.); vec2 cs = vec2(31., 24.); vec2 id = floor(fw / cs), fr = fract(fw / cs) * cs; float r = h2(id + 3.), rows = .5 + .5 * sin((r > .5 ? fw.x : fw.y) * 5.);
           float fadeR = smoothstep(70., 25., length(vViewPosition)); rows = mix(.5, rows, fadeR); vec3 fc = r < .34 ? gr * mix(.85, 1.15, rows * .5 + .25) : r < .56 ? vec3(.46, .33, .12) * mix(.75, 1.1, rows) * mix(.85, 1.15, n1) : r < .72 ? di * vec3(.62, .55, .5) * mix(.7, 1.1, rows) : gr * vec3(1.25, 1.2, .8);
           float edge = min(min(fr.x, cs.x - fr.x), min(fr.y, cs.y - fr.y)); fc = mix(gr * .6, fc, smoothstep(.5, 1.6, edge)); col = mix(col, fc, outK * (1. - rd)); dirtK *= 1. - outK; }
@@ -130,11 +130,11 @@ function realLand() {
   const s = this.s, g = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), GROUND); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; s.add(g);
   GU.uSpots.value = [new THREE.Vector4(COOP.x - .55, COOP.z + 1.75, 1.05, .8), new THREE.Vector4(TROUGH.x, TROUGH.z, 1.05, .8), new THREE.Vector4(GATE.x, 4.25, .95, .75), new THREE.Vector4(NEST.x + .2, NEST.z + .2, .7, .8)];
   const hills = []; for (let i = 0; i < 18; i++) { const a = i / 18 * 6.28; hills.push([ball(1, 22, 9), i % 2 ? 0x5f7350 : 0x546a4c, M(Math.cos(a) * 118, -5, Math.sin(a) * 118, 0, a, 0, rnd(24, 40), rnd(10, 19), 28)]); } s.add(solid(hills, false));
-  for (const [X, Z, k] of [[-6.8, -4.6, 1.9], [6.6, -7, 2.1], [-9, 3, 1.8], [8.8, .5, 1.8], [-4, -11, 2.2], [3, -12.5, 1.9], [-16.2, -9.5, 2.4], [12, -11, 2.3], [-14, 13, 1.9], [17, 12, 2]]) { const t = makeTree(k); t.position.set(X, 0, Z); t.rotation.y = X * 2; s.add(t); (this.trees ??= []).push(t); }
+  for (const [X, Z, k] of [[-6.8, -4.6, 1.9], [6.6, -7, 2.1], [-9, 3, 1.8], [8.8, .5, 1.8], [-4, -11, 2.2], [3, -12.5, 1.9], [-19.8, -7.6, 2.4], [12, -11, 2.3], [-14, 13, 1.9], [17, 12, 2]]) { const t = makeTree(k); t.position.set(X, 0, Z); t.rotation.y = X * 2; s.add(t); (this.trees ??= []).push(t); }
   // dalekie drzewa i ściana lasu
   const FG = leaves([[0, 1.5, 0, 1], [.5, 1.1, .2, .7], [-.5, 1.2, -.2, .7], [0, 2.3, 0, .7]], 9, 1.25, 31), pts = []; for (let i = 0; i < 90; i++) { const a = Math.random() * 6.28, d = rnd(30, 85), x = Math.cos(a) * d, z = Math.sin(a) * d; if (x > -66 && x < 55 && z < 0 && z > -48 || Math.abs(z - 6) < 4) continue; pts.push([x, z, rnd(1.7, 3)]); } for (let i = 0; i < 230; i++) { const a = i / 230 * 6.28 + rnd(-.01, .01), d = rnd(90, 104); pts.push([Math.cos(a) * d, Math.sin(a) * d, rnd(2.4, 4)]); }
   const ft = new THREE.InstancedMesh(FG, LEAF, pts.length), o = new THREE.Object3D(); pts.forEach(([x, z, k], i) => { o.position.set(x, -.2, z); o.rotation.y = i; o.scale.setScalar(k); o.updateMatrix(); ft.setMatrixAt(i, o.matrix); }); ft.frustumCulled = false; s.add(ft);
-  const h = makeHouse(); h.position.set(-10, 0, -10.6); h.rotation.y = .45; s.add(h);
+  const h = makeHouse(); h.position.set(-12.4, 0, -11); h.rotation.y = .45; s.add(h);
   const Y = YARD; s.add(makeFence(-Y.x, Y.z0, -Y.x, 2.56), makeFence(-Y.x, 3.44, -Y.x, Y.z1), makeFence(-Y.x, Y.z1, GATE.x - .65, Y.z1)); this.gate = new THREE.Group(); this.gate.add(makeFence(0, 0, 0, .8)); this.gate.position.set(-Y.x, 0, 2.6); s.add(this.gate);   // furtka dla pracowników
   const stall = makeStall(); stall.position.set(GATE.x, 0, Y.z1); s.add(stall);
   const tr = makeTrough(); tr.position.set(TROUGH.x, 0, TROUGH.z); tr.rotation.y = .5; tr.scale.y = .72; s.add(tr); this.food = new THREE.Mesh(box(1.04, .08, .24), new THREE.MeshStandardMaterial({ color: 0xb8904a, normalMap: NOR.dirt, roughness: 1 })); this.food.position.set(TROUGH.x, .14, TROUGH.z); this.food.rotation.y = .5; s.add(this.food);
@@ -142,19 +142,20 @@ function realLand() {
   s.add(solid([[sack, 0x9a8058, M(-2.35, 0, -.3, 0, .4, .05), 'plaster'], [new THREE.TorusGeometry(.062, .008, 6, 16), 0x5b4630, M(-2.375, .53, -.3, Math.PI / 2), 'plain'], [cyl(.2, .15, .28, 20), 0x8d979c, M(-2.12, .14, .16), 'plain'], [new THREE.TorusGeometry(.2, .009, 6, 24), 0x6f787d, M(-2.12, .28, .16, Math.PI / 2), 'plain'], [cyl(.18, .18, .02, 20), 0x33434a, M(-2.12, .255, .16), 'plain']]));
   this.tufts = new THREE.InstancedMesh(TUFT, BLADE, 15000); this.tufts.receiveShadow = true; this.tufts.frustumCulled = false; s.add(this.tufts); sowGrass(this); const free = freeGrass(0);
   // stokrotki
-  const petals = merge([...Array.from({ length: 9 }, (_, k) => [ball(1, 6, 3), 0xffffff, M(Math.cos(k * .698) * .011, .1, Math.sin(k * .698) * .011, 0, -k * .698, .15, .008, .0012, .0032)]), [ball(.0048, 7, 5), 0xf0b414, M(0, .1015, 0)], [cyl(.0011, .0014, .1, 4), 0x4c6a24, M(0, .05, 0)]]), dm = new THREE.InstancedMesh(petals, MAT, 260); for (let k = 0; k < 260;) { const x = rnd(-6, 15), z = rnd(-4, 10); if (!free(x, z)) continue; o.position.set(x, rnd(-.03, .01), z); o.rotation.set(rnd(-.25, .25), rnd(0, 6), 0); o.scale.setScalar(rnd(1.1, 1.8)); o.updateMatrix(); dm.setMatrixAt(k++, o.matrix); } s.add(dm);
+  const petals = merge([...Array.from({ length: 9 }, (_, k) => [ball(1, 6, 3), 0xffffff, M(Math.cos(k * .698) * .011, .1, Math.sin(k * .698) * .011, 0, -k * .698, .15, .008, .0012, .0032)]), [ball(.0048, 7, 5), 0xf0b414, M(0, .1015, 0)], [cyl(.0011, .0014, .1, 4), 0x4c6a24, M(0, .05, 0)]]), dm = new THREE.InstancedMesh(petals, MAT, 260); for (let k = 0; k < 260;) { const x = rnd(-6, 15), z = rnd(-4, 10); if (!free(x, z)) continue; o.position.set(x, rnd(-.03, .01), z); o.rotation.set(rnd(-.25, .25), rnd(0, 6), 0); o.scale.setScalar(rnd(1.1, 1.8)); o.updateMatrix(); dm.setMatrixAt(k++, o.matrix); } s.add(dm); this.daisies = dm;
   this.clouds = new THREE.Group();
 }
 function freeGrass(coop) {   // gdzie wolno rosnąć: nie na drodze, nie pod kurnikiem i nie na klepisku
   const C = COOP_SIZE[coop], nx = C.x + C.w / 2 + .4, spots = [[COOP.x - .55, COOP.z + 1.75, 1], [TROUGH.x, TROUGH.z, 1], [GATE.x, 4.25, .8], [nx + .2, NEST.z, .7]];
+  if (YARD.big) return (x, z) => !(x > -2.6 && x < 12 && z < -.95 && z > -6.4) && !(x > -4.4 && x < 3.8 && z < -5.6 && z > -6.6) && !(z > 4.95 && z < 7.45 && Math.abs(z - 6.2) > .2) && [[TROUGH.x, TROUGH.z, 1], [GATE.x, 4.25, .8]].every(([a, b, r]) => Math.hypot(x - a, z - b) > r + rnd(-.3, .2)) && !(x < -7 && z < -6.5) && !(x > -6.9 && x < -4.3 && z < 5);
   return (x, z) => !(x > C.x - C.w / 2 - .5 && x < nx + .45 && z < -1.9 && z > -3.7) && !(z > 4.95 && z < 7.45 && Math.abs(z - 6.2) > .2) && spots.every(([a, b, r]) => Math.hypot(x - a, z - b) > r + rnd(-.3, .2)) && !(x < -7 && z < -6.5) && !(x > -6.9 && x < -4.3 && z < 5);
 }
 // Trawa: krótka na wybiegu, wyższa przy płotach i na poboczu. Sadzona od nowa, gdy przesunie się płot albo urośnie kurnik.
 function sowGrass(farm) {
-  const Y = YARD, tm = farm.tufts, n = 15000, o = new THREE.Object3D(), col = new THREE.Color(), free = freeGrass(farm.st.coop), mid = (Y.r - Y.x) / 2, half = (Y.r + Y.x) / 2, gs = () => Math.random() + Math.random() + Math.random() - 1.5;
+  const Y = YARD, tm = farm.tufts, n = 15000, o = new THREE.Object3D(), col = new THREE.Color(), free = freeGrass(farm.st.coop), R = Math.min(Y.r, 21), mid = (R - Y.x) / 2, half = (R + Y.x) / 2, gs = () => Math.random() + Math.random() + Math.random() - 1.5;
   for (let i = 0; i < n;) {
-    const q = i % 5, yard = q < 4, x = !yard ? gs() * 17 + 3 : q < 3 && half > 4 ? mid + rnd(-half - 1.2, half + 1.2) : mid + gs() * (half + 3.4), z = yard ? (half > 4 ? rnd(-5.4, 5.4) : gs() * 6.4 + .3) : gs() * 13 + 1.5; if (!free(x, z)) continue;
-    const inside = x > -Y.x && x < Y.r && z > Y.z0 && z < Y.z1, nearF = inside ? Math.min(x + Y.x, Y.r - x, Y.z1 - z, z - Y.z0) : Math.hypot(Math.max(-Y.x - x, x - Y.r, 0), Math.max(Y.z0 - z, z - Y.z1, 0)), tall = inside ? (nearF < .16 ? 1.5 : .62) : 1 + 1.35 * Math.exp(-nearF * 2.6) + (nearF > 3 ? .25 : 0), s1 = tall * rnd(.65, 1.3), v = rnd(.75, 1.15);
+    const q = i % 5, yard = q < 4, x = !yard ? gs() * 17 + 3 : q < 3 && half > 4 ? mid + rnd(-half - 1.2, half + 1.2) : mid + gs() * (half + 3.4), z = yard ? (half > 4 ? rnd(Y.z0 - 1.4, 5.4) : gs() * 6.4 + .3) : gs() * 13 + 1.5; if (!free(x, z)) continue;
+    const inside = x > -Y.x && x < Y.r && z > Y.z0 && z < Y.z1 && !(Y.big && x < MAIN.edge && z < -1.3), nearF = inside ? Math.min(x + Y.x, Y.r - x, Y.z1 - z, z - Y.z0) : Math.hypot(Math.max(-Y.x - x, x - Y.r, 0), Math.max(Y.z0 - z, z - Y.z1, 0)), tall = inside ? (nearF < .16 ? 1.5 : .62) : 1 + 1.35 * Math.exp(-nearF * 2.6) + (nearF > 3 ? .25 : 0), s1 = tall * rnd(.65, 1.3), v = rnd(.75, 1.15);
     o.position.set(x, 0, z); o.rotation.set(0, rnd(0, 6.3), 0); o.scale.set(s1 * 1.5, s1, s1 * 1.5); o.updateMatrix(); tm.setMatrixAt(i, o.matrix); tm.setColorAt(i++, col.setRGB(.205 * v * rnd(.85, 1.3), .3 * v, .07 * v));
   } tm.instanceMatrix.needsUpdate = true; tm.instanceColor.needsUpdate = true;
 }

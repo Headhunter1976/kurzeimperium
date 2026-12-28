@@ -6,9 +6,12 @@ const HEN = { price: 25, eat: .13, moodDrop: 22, hungryDrop: 60, calm: 45 };   /
 const EGG = { price: 1.5, inNest: .72 };                          // inNest: jaka część trafia do gniazd
 const FEED = { bag: 10, price: 16, trough: 3, handful: .08, joy: 11 };
 // INKUBATOR I STADO
-const COOPS = [{ cap: 14 }, { cap: 24, price: 110 }, { cap: 36, price: 280 }];   // miejsc dla kur, młodych i kogutów (Gustaw ma swoje)
+const COOPS = [{ cap: 14 }, { cap: 24, price: 110 }, { cap: 36, price: 280 }, { cap: 120 }];   // miejsc dla kur, młodych i kogutów (Gustaw ma swoje)
 // WYBIEG: r to prawy brzeg podwórka w metrach, area to jego powierzchnia. perHen: tyle m² na kurę wymagają jajka eko.
-const YARDS = [{ r: 2.8, area: 45 }, { r: 9.1, area: 96, price: 90 }, { r: 15.2, area: 146, price: 240 }];
+const YARDS = [{ r: 2.8, area: 45 }, { r: 9.1, area: 96, price: 90 }, { r: 15.2, area: 146, price: 240 }, { r: 47, area: 480 }];
+// HALA GŁÓWNA zastępuje kurnik. again: cena, gdy stoi już inna hala. sim: tyle kur biega osobno, reszta chodzi za nimi grupami. edge: za tą linią łąka sięga w głąb
+const MAIN = { price: 1400, again: 900, sim: 40, x: 3.865, z: -2.95, front: -1.75, edge: 12, back: -7.4 };
+const isMain = st => st.coop > 2, bigFarm = st => st.halls.length > 0 || isMain(st), hallCount = st => st.halls.length + isMain(st);
 // PORY ROKU: na razie zmieniają tylko wygląd
 const SEASONS = ['Wiosna', 'Lato', 'Jesień', 'Zima'];
 // KALENDARZ: farma zaczyna 1 marca, miesiące mają prawdziwą liczbę dni. Na żywo każdy miesiąc trwa dobę.
@@ -59,15 +62,24 @@ const SHOPS = [
 // LINIA PRODUKCYJNA
 const BELT = { price: 160, inNest: .92 };                                     // taśma przy kurniku
 const AUTOFEED = { price: 90 };
-const HALL = { price: 1400, cap: 120, hen: 10, eat: .11, lay: .9, max: 3 };   // hen: cena młodej kury kupowanej hurtem
+const HALL = { price: 1400, cap: 120, hen: { w: 10, n: 16, z: 14, m: 22 }, eat: .11, lay: .9, max: 3 };   // hen: cena młodej kury kupowanej hurtem
+// Humor całej hali: start 50, czyli tyle jajek co dawniej. grain: ile dodaje ziarno raz dziennie, pull: jak szybko humor wraca do zwykłego poziomu
+const HALL_MOOD = { base: 50, eco: 60, grain: 12, pull: .5, hungry: 30, kg: .012, visit: 8 };   // visit: premia za własny obchód raz dziennie
+// Wyposażenie hali: kupujesz raz, a zwykły humor jest wyższy na stałe
+const EQUIP = [
+  { id: 'litter', name: 'Świeża ściółka', price: 90, mood: 6 },
+  { id: 'perch', name: 'Grzędy', price: 120, mood: 8 },
+  { id: 'straw', name: 'Bele słomy', price: 140, mood: 8 },
+  { id: 'dust', name: 'Kąpiel piaskowa', price: 160, mood: 10 },
+];
 const BULK = { kg: 150, price: 170 };
 const LOANS = [1500, 3000, 6000, 15000], LOAN = { cost: .12, days: 40, need: 5, late: .01 };   // cost: odsetki, need: tylu dostaw chce bank
 // RASY. lay: ile niesie względem wiejskiej, eco: znosi jajka ekologiczne, body/head/leg: kolory (leg to mnożnik)
 const BREEDS = {
-  w: { name: 'Kura wiejska', price: 25, lay: 1, note: 'zwykłe jajka, każda innego koloru' },
-  n: { name: 'Nioska', price: 45, lay: 1.3, note: 'niesie najwięcej zwykłych jajek', body: 0xc4662a },
-  z: { name: 'Zielononóżka', price: 60, lay: .85, eco: true, note: 'jajka eko, zielone nogi', body: 0x9a7448, head: 0xc98a3c, leg: [.42, .95, 1.1] },
-  m: { name: 'Marans', price: 95, lay: 1.05, eco: true, note: 'najwięcej jajek eko', body: 0x37302f, head: 0xb5602a },
+  w: { name: 'Kura wiejska', many: 'wiejskie', price: 25, lay: 1, note: 'zwykłe jajka, każda innego koloru' },
+  n: { name: 'Nioska', many: 'nioski', price: 45, lay: 1.3, note: 'niesie najwięcej zwykłych jajek', body: 0xc4662a },
+  z: { name: 'Zielononóżka', many: 'zielononóżki', price: 60, lay: .85, eco: true, note: 'jajka eko, zielone nogi', body: 0x9a7448, head: 0xc98a3c, leg: [.42, .95, 1.1] },
+  m: { name: 'Marans', many: 'maransy', price: 95, lay: 1.05, eco: true, note: 'najwięcej jajek eko', body: 0x37302f, head: 0xb5602a },
 };
 const ECO = { market: 1.7, hallPrice: 800, hallCap: 80, refund: 5 };          // market: ile razy droższe na targu, refund: za kurę, która się nie mieści
 // PRACOWNICY: płaca za dzień
@@ -76,6 +88,7 @@ const STAFF = [
   { id: 'mirek', k: 'farmer', name: 'Pan Mirek', wage: 12, job: 'Karmi, rzuca ziarno, kupuje paszę', shirt: 0xc4502c, hat: 0xe8cf8a },
   { id: 'zosia', k: 'woman', c: [.07, .26, .27], name: 'Pani Zosia', wage: 14, job: 'Pilnuje inkubatora i sprzedaje koguty', shirt: 0x5b6fb8, hat: 0xf4f0e6, lady: true },
   { id: 'rysiek', k: 'man', c: [.16, .17, .19], name: 'Pan Rysiek', wage: 20, job: 'Wozi zamówienia i nadwyżkę na targ', shirt: 0x46607a, hat: 0x26364a },
+  { id: 'bartek', k: 'man', c: [.2, .11, .05], name: 'Pan Bartek', wage: 16, job: 'Codziennie obchodzi hale i sypie kurom ziarno', halls: true },
 ];
 // Pensja rośnie razem z farmą: pełna dopiero od 80 kur
 const wageOf = (st, w) => Math.round(w.wage * (.25 + .75 * Math.min(1, (st.hens.length + st.halls.reduce((a, h) => a + h.n, 0)) / 80)) * 2) / 2;
@@ -116,10 +129,10 @@ const TASKS = [
   { text: 'Zarób w miasteczku', now: s => Math.floor(s.stats.town), goal: 1000, pay: 150 },
   { text: 'Kup robota zbieracza', now: s => +s.robot, goal: 1, pay: 60 },
   { text: 'Kup stół pakujący', now: s => +s.packer, goal: 1, pay: 60, fresh: 1 },
-  { text: 'Zbuduj halę', now: s => s.halls.length, goal: 1, pay: 150 },
-  { text: 'Miej 100 kur w halach', now: s => hallHens(s), goal: 100, pay: 200 },
+  { text: 'Zbuduj halę', now: s => hallCount(s), goal: 1, pay: 150 },
+  { text: 'Miej 100 kur w halach', now: s => hallHens(s) + (isMain(s) ? s.hens.length : 0), goal: 100, pay: 200 },
   { text: 'Umowa z Siecią marketów', now: s => +s.deals.some(d => d.id === 'siec'), goal: 1, pay: 250 },
-  { text: 'Zapełnij trzy hale', now: s => s.halls.filter(h => h.n >= hallCap(h)).length, goal: 3, pay: 800 },
+  { text: 'Zapełnij trzy hale', now: s => s.halls.filter(h => h.n >= hallCap(h)).length + (isMain(s) && space(s) < 1), goal: 3, pay: 800 },
   { text: 'Kup kurę rasową', now: s => s.hens.filter(h => h.b !== 'w').length, goal: 1, pay: 30 },
   { text: 'Zbierz jajka eko', now: s => s.stats.eco, goal: 20, pay: 60 },
   { text: 'Zatrudnij pracownika', now: s => s.staff.length, goal: 1, pay: 50 },
@@ -130,10 +143,10 @@ const TASKS = [
   { text: 'Połącz hale z sortownią', now: s => +s.link, goal: 1, pay: 400, fresh: 1 },
   { text: 'Nazwij swoją markę', now: s => +!!s.brand.name, goal: 1, pay: 200 },
   { text: 'Rozpoznawalność marki', now: s => Math.floor(s.fame), goal: 30, pay: 400 },
-  { text: 'Postaw sześć hal', now: s => s.halls.length, goal: 6, pay: 1000 },
+  { text: 'Postaw sześć hal', now: s => hallCount(s), goal: 6, pay: 1000 },
   { text: 'Podpisz umowę na eksport', now: s => +s.deals.some(d => d.id === 'eksport'), goal: 1, pay: 1500 },
   { text: 'Daj kurom po 4 m² wybiegu', now: s => +(perHen(s) >= RUN.perHen && s.yard > 0), goal: 1, pay: 150 },
-  { text: 'Imperium: 30 000 zł bez długu', now: s => +(s.money >= EMPIRE && !s.debt && s.halls.length >= 6), goal: 1, pay: 5000, end: true },
+  { text: 'Imperium: 30 000 zł bez długu', now: s => +(s.money >= EMPIRE && !s.debt && hallCount(s) >= 6), goal: 1, pay: 5000, end: true },
 ];
 
 // Znakowanie: cyfra mówi, jak żyją kury (0 eko, 1 wolny wybieg, 2 ściółka), dalej kraj i numer farmy. Numer zaczyna się od zer, więc nie trafi w prawdziwą farmę.

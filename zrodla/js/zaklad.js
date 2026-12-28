@@ -93,7 +93,7 @@ function makeBelt(points, opt = {}) {
 function makePasture(i) {
   const s = i < 3 ? 1 : -1, x0 = s * 7.35, a = x0, b = x0 + s * 40, g = solid([...[10, 27].flatMap(d => [[box(1.6, .05, .34), 0x8f9498, M(x0 + s * d, .16, .4), 'chrome'], ...pair(q => [box(1.6, .14, .02), 0xb9bdc0, M(x0 + s * d, .2, .4 + q * .16), 'chrome']), ...pair(q => [box(.03, .2, .36), 0x6d7478, M(x0 + s * d + q * .8, .13, .4), 'tin']), [box(1.5, .01, .3), 0x6f9db0, M(x0 + s * d, .235, .4), 'glass']])]);
   [6, 15, 24, 33].forEach((d, k) => { const t = makeTree(.62 + (k % 2) * .1); t.position.set(x0 + s * d, 0, k % 2 ? -1.6 : 2.2); t.rotation.y = d; g.add(t); });
-  g.add(makeFence(Math.min(a, b), 4.35, Math.max(a, b), 4.35), makeFence(Math.min(a, b), -3.4, Math.max(a, b), -3.4), makeFence(b, -3.4, b, 4.35)); return g;
+  g.add(makeFence(Math.min(a, b), 4.35, Math.max(a, b), 4.35), makeFence(Math.min(s * 6.05, b), -3.15, Math.max(s * 6.05, b), -3.15), makeFence(b, -3.15, b, 4.35)); return g;
 }
 // HALA: betonowy cokół, ściany i dach z blachy, okna, klapy dla kur, wentylatory, silos i lampy
 function makeHall(i, link) {
@@ -184,13 +184,13 @@ function makeLink(n) {   // n: ile stoi hal
 }
 // --- Stół pakujący przy taśmie z kurnika ---
 const PACK = { x: 4.1, z: 4.6, y: .66 };
-function makeCarton(open) {   // kartonik na 10 jajek
+function makeCarton(open, eco) {   // eko: brązowe jajka i zielona etykieta   // kartonik na 10 jajek
   const c = 0x9aa58a, d = 0x86917a, p = [[box(.272, .036, .114), c, M(0, .018, 0), 'matte']];
-  if (open) { for (let i = 0; i < 10; i++) p.push([cyl(.027, .02, .016, 10), d, M((i % 5 - 2) * .053, .036, (i < 5 ? -1 : 1) * .027), 'matte'], [eggLow, SHELL[i * 3 % 4], M((i % 5 - 2) * .053, .058, (i < 5 ? -1 : 1) * .027, 0, i)]); p.push([box(.272, .1, .012), c, M(0, .082, -.066, -.3), 'matte']); }
-  else { p.push([extr(poly([[-.057, .036], [.057, .036], [.044, .078], [-.044, .078]]), .264, .004), c, null, 'matte'], [box(.17, .003, .07), 0xf6efdd, M(0, .083, 0), 'matte'], [box(.17, .0035, .018), 0xcf3324, M(0, .0835, .02), 'matte'], [ball(.016, 10, 8), 0xf2b51d, M(-.05, .084, -.008, 0, 0, 0, 1.2, .15, .9), 'matte']); }
+  if (open) { for (let i = 0; i < 10; i++) p.push([cyl(.027, .02, .016, 10), d, M((i % 5 - 2) * .053, .036, (i < 5 ? -1 : 1) * .027), 'matte'], [eggLow, (eco ? DARK : PALE)[i * 3 % 4], M((i % 5 - 2) * .053, .058, (i < 5 ? -1 : 1) * .027, 0, i)]); p.push([box(.272, .1, .012), c, M(0, .082, -.066, -.3), 'matte']); }
+  else { p.push([extr(poly([[-.057, .036], [.057, .036], [.044, .078], [-.044, .078]]), .264, .004), c, null, 'matte'], [box(.17, .003, .07), 0xf6efdd, M(0, .083, 0), 'matte'], [box(.17, .0035, .018), eco ? 0x3c8a3f : 0xcf3324, M(0, .0835, .02), 'matte'], [ball(.016, 10, 8), eco ? 0xa8623a : 0xf2b51d, M(-.05, .084, -.008, 0, 0, 0, 1.2, .15, .9), 'matte']); }
   return solid(p);
 }
-function makePacker() {
+function makePacker(eco) {   // eco: czy na farmie są też jajka eko
   const g = new THREE.Group(), p = [], st = 0xccd2d4, w = 0xeef0ee, bl = 0x2d5f8a, dk = 0x2b2f33, y = PACK.y;
   p.push([box(2.1, .035, .6), st, M(0, y - .05, 0), 'chrome'], [box(1.9, .02, .5), 0xaeb5b8, M(0, .2, 0), 'chrome'], ...pair(a => pair(b => rod([a * .98, 0, b * .26], [a * .98, y - .05, b * .26], .02, 0x7d868b))), ...pair(s => [box(2.1, .05, .014), st, M(0, y - .012, s * .295), 'chrome']));
   p.push(...pair(s => [box(1.75, .028, .02), dk, M(.12, y - .016, s * .085), 'tin']), [box(1.74, .006, .15), 0x24584a, M(.12, y - .012, 0), 'rubber']);
@@ -200,8 +200,8 @@ function makePacker() {
   p.push([cyl(.018, .018, .16, 10), dk, M(-.22, y + .5, -.16), 'tin'], [cyl(.022, .022, .035, 12), 0x35b257, M(-.22, y + .6, -.16), 'lak']); g.add(solid(p));
   const glow = new THREE.Mesh(box(.3, .012, .3), new THREE.MeshBasicMaterial({ color: 0xffc65a })); glow.position.set(-.38, y + .3, 0); g.add(glow);
   const s = decal(.38, .1, (x, W, H) => { x.fillStyle = '#12251c'; x.fillRect(0, 0, W, H); x.fillStyle = '#ffd36b'; x.font = `700 ${H * .5}px monospace`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('10 / 10 OK', W / 2, H / 2); }); s.position.set(-.38, y + .39, .223); g.add(s);
-  const stack = makeCarton(false); for (const [a, b, c] of [[.86, 0, -.17], [.86, 1, -.17], [.86, 2, -.17], [.86, 0, .19], [.86, 1, .19], [.55, 0, .2]]) { const m = stack.clone(); m.position.set(a, y - .03 + b * .084, c); m.rotation.y = (b % 2) * .06; g.add(m); }
-  g.boxes = Array.from({ length: 4 }, () => { const a = makeCarton(true), b = stack.clone(); g.add(a, b); return [a, b]; }); g.press = glow; return g;
+  const stack = makeCarton(false), stackE = makeCarton(false, true); for (const [a, b, c] of [[.86, 0, -.17], [.86, 1, -.17], [.86, 2, -.17], [.86, 0, .19], [.86, 1, .19], [.55, 0, .2]]) { const m = (eco && c > 0 ? stackE : stack).clone(); m.position.set(a, y - .03 + b * .084, c); m.rotation.y = (b % 2) * .06; g.add(m); }
+  g.boxes = Array.from({ length: 4 }, () => { const s = [makeCarton(true), stack.clone(), makeCarton(true, true), stackE.clone()]; s.forEach(m => m.visible = false); g.add(...s); return s; }); g.press = glow; return g;
 }
 
 // --- Magazyn jajek przy płocie: wiata z półkami, która rośnie, a towaru jest w niej tyle, ile naprawdę masz ---
@@ -218,14 +218,63 @@ function makeStore(l) {
   else { p.push([box(.7, .42, .3), 0xf4f6f6, M(W - .55, H + .42, .34), 'lak'], [cyl(.15, .15, .02, 24), 0x2b3236, M(W - .62, H + .42, .5, Math.PI / 2), 'rubber'], [box(.12, .3, .01), 0x9aa5aa, M(W - .32, H + .42, .495), 'tin']); for (let i = 0; i < 5; i++) p.push([box(.012, .27, .012), 0xaab3b7, M(W - .62, H + .42, .512, 0, 0, i * Math.PI / 5), 'chrome']); }
   const g = solid(p), s = decal(Math.min(1.5, W * .72), .2, (x, w, h) => { x.fillStyle = cold ? '#2d5f8a' : '#f1e4c8'; x.fillRect(0, 0, w, h); x.fillStyle = cold ? '#fff' : '#4a2f1c'; x.font = `700 ${h * .62}px Fredoka, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('MAGAZYN JAJ', w / 2, h * .54, w * .92); }); s.position.set(W / 2, H + .02, D + .075); g.add(s); return g;
 }
-function makeGoods(l, n, boxed) {   // n: ile miejsc na półkach jest zajętych
-  const p = [], C = storeCols(l), W = STORE.w[l], x0 = (W - C * .56) / 2 + .28; for (let i = 0; i < n; i++) { const y = .155 + (i / C | 0) * .54, x = x0 + (i % C) * .56, z = .42; if (!boxed) p.push(...eggBox(x, y + .1, z), ...(l > 2 ? [] : [])); else for (let k = 0; k < 9; k++) { const X = x + (k % 2 ? .14 : -.14), Y = y + (k >> 1) * .083, c = [0x9aa58a, 0x8f9b80][k % 2]; if (k < 8) p.push([box(.262, .076, .3), c, M(X, Y + .04, z + .06), 'matte'], [box(.17, .05, .004), 0xf6efdd, M(X, Y + .04, z + .212), 'matte'], [box(.17, .012, .005), 0xcf3324, M(X, Y + .03, z + .2125), 'matte']); } }
+function makeGoods(l, n, boxed, ne) {   // n: ile miejsc na półkach jest zajętych, ne: ile z nich przez jajka eko
+  const p = [], C = storeCols(l), W = STORE.w[l], x0 = (W - C * .56) / 2 + .28; for (let i = 0; i < n; i++) { const y = .155 + (i / C | 0) * .54, x = x0 + (i % C) * .56, z = .42; const eco = i >= n - ne; if (!boxed) p.push(...eggBox(x, y + .1, z, 1, eco)); else for (let k = 0; k < 9; k++) { const X = x + (k % 2 ? .14 : -.14), Y = y + (k >> 1) * .083, c = [0x9aa58a, 0x8f9b80][k % 2]; if (k < 8) p.push([box(.262, .076, .3), c, M(X, Y + .04, z + .06), 'matte'], [box(.17, .05, .004), 0xf6efdd, M(X, Y + .04, z + .212), 'matte'], [box(.17, .012, .005), eco ? 0x3c8a3f : 0xcf3324, M(X, Y + .03, z + .2125), 'matte']); } }
   return solid(p);
 }
 // --- Taśma z hal na podwórko: jajka z hal przechodzą przez drukarkę i stół pakujący ---
 const beltNear = (b, x, z) => { let m = 0, d = 1e9; for (let k = 0; k <= 300; k++) { const c = b.curve.getPointAt(k / 300), q = Math.hypot(c.x - x, c.z - z); if (q < d) { d = q; m = k / 300; } } return m; };
-function makeFeed(n, yard) {
-  const g = new THREE.Group(), last = HALL_AT(Math.min(n, 3) - 1).z - .75, X = LINE.x; g.main = makeBelt([[X, .92, last], [X, .92, -6.4], [X + .3, .92, -6.1], [2.9, .92, -6.1], [3.2, .92, -5.8], [3.2, .9, -1.3]], { gap: 1.9 }); g.add(g.main);
-  g.way = i => { if (i > 2) return null; const c = HALL_AT(i), e = FEED_EXIT.at(-1); return [[g.main, beltNear(g.main, c.x + e[0], c.z + e[2]), 1], [yard, beltNear(yard, 3.2, -.95), 1]]; }; return g;
+function makeFeed(n, yard, main) {   // main: taśma wjeżdża tyłem do hali głównej
+  const g = new THREE.Group(), last = HALL_AT(Math.min(n, 3) - 1).z - .75, X = LINE.x; g.main = makeBelt([[X, .92, last], [X, .92, -6.4], [X + .3, .92, -6.1], [2.9, .92, -6.1], ...(main ? [[3.2, .92, -5.75], [3.2, .83, -5.15]] : [[3.2, .92, -5.8], [3.2, .9, -1.3]])], { gap: 1.9 }); g.add(g.main);
+  g.way = i => { if (i > 2) return null; const c = HALL_AT(i), e = FEED_EXIT.at(-1); return [[g.main, beltNear(g.main, c.x + e[0], c.z + e[2]), 1], [yard, beltNear(yard, 3.2, main ? -5.1 : -.95), 1]]; }; return g;
 }
 const FEED_EXIT = [[-5.95, .97, -.4], [-7.34, .955, -.4]];
+// --- HALA GŁÓWNA: staje w miejscu kurnika. Pusta w środku, z bramą i klapami, które się otwierają ---
+const FLAPS = [0, 1, 2, 3, 4, 5, 8].map(k => -5.25 + k * 1.31);
+function makeMain() {
+  const W = 12, D = 3.8, zf = 1.2, zb = zf - D, zc = (zf + zb) / 2, y0 = .52, H = 2.2, sl = .47, top = H + D / 2 * Math.tan(sl) + .06, len = D / 2 / Math.cos(sl) + .42, p = [];
+  const wall = 0xe8e2d2, dark = 0x39434a, roof = 0x7a3b30, alu = 0xc4c9cc, inner = 0xcfc4ab, wood = 0xa07a4d, gx = 2.61, gw = .62, parts = [[-W / 2, gx - gw], [gx + gw, W / 2]];
+  // ściany: osobne płyty, więc w środku jest miejsce
+  for (const [a, b] of parts) { const w = b - a, x = (a + b) / 2; p.push([box(w, y0, .14), 0x9b968c, M(x, y0 / 2, zf - .04), 'concrete'], [sheet(w, H - y0), wall, M(x, y0, zf), 'tin'], [box(w, H - y0, .05), inner, M(x, (H + y0) / 2, zf - .06), 'wood']); }
+  p.push([box(gw * 2, H - 1.96, .1), wall, M(gx, (H + 1.96) / 2, zf - .03), 'tin'], [box(W + .06, y0, .14), 0x9b968c, M(0, y0 / 2, zb + .04), 'concrete'], [sheet(W, H - y0), wall, M(0, y0, zb, 0, Math.PI), 'tin'], [box(W, H - y0, .05), inner, M(0, (H + y0) / 2, zb + .06), 'wood'], [box(W + .8, .06, .95), 0xa8a297, M(0, .025, zf + .48), 'concrete']);
+  const tri = new THREE.Shape([new THREE.Vector2(-D / 2, 0), new THREE.Vector2(D / 2, 0), new THREE.Vector2(0, D / 2 * Math.tan(sl))]);
+  p.push(...pair(q => [[box(.14, y0, D), 0x9b968c, M(q * (W / 2 - .04), y0 / 2, zc), 'concrete'], [sheet(D, H - y0), wall, M(q * W / 2, y0, zc, 0, q * Math.PI / 2), 'tin'], [box(.05, H - y0, D - .1), inner, M(q * (W / 2 - .06), (H + y0) / 2, zc), 'wood'], [new THREE.ExtrudeGeometry(tri, { depth: .09, bevelEnabled: false }), wall, M(q * (W / 2 - .045) - .045, H, zc, 0, Math.PI / 2), 'tin']]));
+  for (const q of [-1, 1]) p.push(...pair(z => [box(.09, H, .09), dark, M(q * W / 2, H / 2, zc + z * D / 2), 'tin']), ...pair(s => [box(.04, .14, len + .05), dark, new THREE.Matrix4().makeTranslation(q * (W / 2 + .33), top, zc).multiply(new THREE.Matrix4().makeRotationX(s * sl)).multiply(M(0, -.02, s * len / 2)), 'tin']));
+  // czerwony dach, świetliki, rynny, kalenica i wentylatory
+  for (const s of [-1, 1]) { const R = onRoof(top, zc, sl, s); p.push(roofSheet(W + .66, len, top, zc, sl, s, roof), [box(W + .6, .03, len - .02), 0xb9a98a, R.clone().multiply(M(0, -.025, s * len / 2)), 'wood'], [box(W + .7, .03, .22), dark, onRoof(top, zc, sl, s).multiply(M(0, .05, s * .1)), 'tin']);
+    for (let k = 0; k < 4; k++) p.push([sheet(.9, 1.1, .3, .035), 0xe9eff0, new THREE.Matrix4().makeTranslation(-4.2 + k * 2.8, top, zc).multiply(new THREE.Matrix4().makeRotationY(s > 0 ? 0 : Math.PI)).multiply(new THREE.Matrix4().makeRotationX(sl)).multiply(M(0, .012, .62)).multiply(LAY), 'glass']);
+    const yG = top - Math.sin(sl) * len - .03, zG = zc + s * (Math.cos(sl) * len + .04); p.push([new THREE.CylinderGeometry(.07, .07, W + .66, 10, 1, false, Math.PI / 2, Math.PI), alu, M(0, yG, zG, 0, 0, Math.PI / 2).multiply(M(0, 0, 0, 0, Math.PI)), 'tin'], ...pair(q => rod([q * (W / 2 - .02), yG - .04, zG], [q * (W / 2 - .02), .12, zc + s * (D / 2 + .07)], .034, alu, 'tin', 10))); }
+  for (let k = 0; k < 4; k++) { const x = -4.9 + k * 3.25; p.push([cyl(.23, .23, .62, 20), 0xd3d8da, M(x, top + .22, zc), 'tin'], [cyl(.3, .34, .1, 20), dark, M(x, top + .1, zc), 'tin'], [cone(.36, .17, 20), dark, M(x, top + .74, zc), 'tin'], ...[0, 1, 2].map(a => rod([x + Math.cos(a * 2.1) * .21, top + .5, zc + Math.sin(a * 2.1) * .21], [x + Math.cos(a * 2.1) * .26, top + .68, zc + Math.sin(a * 2.1) * .26], .01, 0x6d7478))); }
+  // okna, otwory z trapami, szyna bramy i wylot taśmy
+  for (let k = 0; k < 9; k++) { const x = -5.25 + k * 1.31; if (k !== 6) p.push([box(1.08, .6, .05), 0xf0f1ee, M(x, 1.76, zf + .03), 'tin'], [box(1.18, .04, .12), alu, M(x, 1.44, zf + .07), 'tin'], [box(.035, .5, .075), 0xf0f1ee, M(x, 1.76, zf + .035), 'tin']); }
+  for (const x of FLAPS) p.push([box(.86, .5, .06), dark, M(x, .66, zf + .02), 'tin'], [box(.74, .4, .05), 0x0e0c0a, M(x, .65, zf + .035), 'matte'], [box(.72, .025, .72), wood, M(x, .27, zf + .36, .6)], ...[0, 1, 2, 3, 4].map(q => [box(.72, .02, .025), 0x7b5a35, M(x, .41 - q * .075, zf + .14 + q * .11, .6)]));
+  p.push([box(2.75, .06, .07), 0x6d7478, M(gx + .62, 2.05, zf + .1), 'chrome'], [box(1.6, .05, .9), 0x8f8a7f, M(gx, .03, zf + .5), 'concrete'], [box(.46, .4, .06), dark, M(-.665, .9, zf + .03), 'tin'], [box(.38, .3, .06), 0x0e0c0a, M(-.665, .9, zf + .045), 'matte']);
+  for (const x of [-3.3, 1.0, 4.9]) p.push(rod([x, 2.08, zf + .02], [x, 2.16, zf + .28], .014, 0x2c3236, 'matte'), [cone(.11, .1, 16), 0x2c3236, M(x, 2.13, zf + .3), 'matte']);
+  // silos
+  const sx = W / 2 + 1.05, sz = .55, zn = 0xc9ced0; p.push([cyl(.66, .66, 2.25, 32), zn, M(sx, 2.3, sz), 'chrome'], [cone(.7, .5, 32), zn, M(sx, 3.67, sz), 'chrome'], [cyl(.66, .13, .72, 32), zn, M(sx, .82, sz), 'chrome'], [cyl(.11, .11, .2, 14), dark, M(sx, .4, sz), 'tin'], hose([[sx, .34, sz], [sx - .3, .42, sz - .3], [sx - .7, .95, sz - .75], [W / 2 - .05, 1.3, zc + .75]], .055, 0xb9bdc0, 'chrome'));
+  for (let k = 0; k < 17; k++) p.push([new THREE.TorusGeometry(.663, .012, 5, 32), 0xb2b8bb, M(sx, 1.24 + k * .133, sz, Math.PI / 2), 'chrome']); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + .3; p.push(rod([sx + Math.cos(a) * .67, 0, sz + Math.sin(a) * .67], [sx + Math.cos(a) * .67, 2.1, sz + Math.sin(a) * .67], .025, 0x8f979b, 'chrome')); }
+  // WNĘTRZE: słoma, gniazda pod tylną ścianą, grzędy po lewej, karmidła i poidła
+  p.push([box(W - .2, .05, D - .2), 0xc2a262, M(0, .035, zc), 'dirt']);
+  for (let i = 0; i < 420; i++) { const f = n => { const q = Math.sin(i * 12.9898 + n * 78.233) * 43758.5; return q - Math.floor(q); }; p.push([box(.16 + f(3) * .16, .004, .006), [0xd9bd78, 0xc9a65a, 0xe6cf92][i % 3], M(-W / 2 + .2 + f(1) * (W - .4), .064 + f(4) * .012, zb + .2 + f(2) * (D - .4), (f(6) - .5) * .12, f(5) * 6.3, 0)]); }
+  for (let k = 0; k < 12; k++) { const x = -4.95 + k * .9; if (Math.abs(x + .665) < .45) continue; for (const y of [.55, 1.02]) p.push([box(.84, .03, .46), wood, M(x, y, zb + .36, -.08)], [box(.84, .4, .03), wood, M(x, y + .2, zb + .14)], ...pair(q => [box(.03, .42, .48), 0x8a6238, M(x + q * .42, y + .19, zb + .37)]), ...[-.28, -.09, .1, .29].map((d, i) => [box(.16, .24, .008), i % 2 ? 0xb5352a : 0xc4402f, M(x + d, y + .27, zb + .6), 'rubber']), [box(.84, .06, .03), wood, M(x, y + .03, zb + .6)]); }
+  for (const x of [.6, 1.75, 4.2, 5.2]) p.push([cyl(.05, .14, .2, 18), 0xd8412f, M(x, .46, -.75), 'lak'], [cyl(.13, .13, .16, 18), 0xe9e4d4, M(x, .3, -.75), 'lak'], [cyl(.23, .19, .06, 24), 0xd8412f, M(x, .2, -.75), 'lak'], [cyl(.2, .2, .01, 24), 0xc99a4c, M(x, .232, -.75), 'plain'], rod([x, .56, -.75], [x, 2.4, -.75], .006, 0x6d7478)); p.push(rod([.2, .42, .55], [1.8, .42, .55], .014, 0xe9e4d4, 'lak'), ...[.4, .75, 1.1, 1.45].map(x => [cyl(.035, .05, .035, 14), 0xd8412f, M(x, .37, .55), 'lak']), ...[.25, 1.75].map(x => rod([x, .42, .55], [x, 2.2, .55], .005, 0x6d7478)));
+  const g = solid(p), glow = [ ...[0, 1, 2, 3, 4, 5, 7, 8].map(k => [box(.94, .47, .06), 0xffffff, M(-5.25 + k * 1.31, 1.76, zf + .035)]), ...[-3.3, 1.0, 4.9].map(x => [ball(.04, 8, 6), 0xffffff, M(x, 2.08, zf + .3)]), ...[-4, 0, 4].map(x => [box(1.1, .04, .1), 0xffffff, M(x, 2.3, zc)])]; g.add(glowing(glow));
+  // części ruchome: klapy na zawiasach i brama na szynie
+  const flap = solid([[box(.8, .025, .44), 0xa9b1b5, M(0, 0, .21), 'tin'], [box(.8, .035, .03), 0x6d7478, M(0, 0, .42), 'chrome']]); g.flaps = FLAPS.map(x => { const f = flap.clone(); f.position.set(x, .88, zf + .06); f.rotation.x = Math.PI / 2; g.add(f); return f; });
+  const dr = 0xa3281e, d2 = 0x6f1a13; g.gate = solid([[box(1.28, 1.94, .05), dr, M(0, 1.02, 0), 'lak'], ...[-.59, .59].map(d => [box(.08, 1.94, .07), d2, M(d, 1.02, 0), 'lak']), ...[.09, 1.0, 1.95].map(y => [box(1.28, .08, .07), d2, M(0, y, 0), 'lak']), ...pair(s => [box(.06, 1.42, .06), 0xf0ebe0, M(0, .545 + (s + 1) * .465, 0, 0, 0, s * .93), 'lak']), ...[-.4, .4].map(d => [cyl(.05, .05, .03, 14), 0x54595c, M(d, 2.03, .05, Math.PI / 2), 'chrome']), [box(.035, .3, .05), alu, M(-.48, 1.0, .05), 'chrome']]); g.gate.position.set(gx, 0, zf + .1); g.add(g.gate); g.gx = gx; g.open = 1; return g;
+}
+// Wyposażenie w środku hali, w tych samych współrzędnych co makeMain
+function makeEquip(eq) {
+  const p = [], rnd1 = (i, n) => { const q = Math.sin(i * 12.9898 + n * 78.233) * 43758.5; return q - Math.floor(q); };
+  if (eq.litter) { p.push([box(11.7, .012, 3.5), 0xd8b768, M(0, .068, -.7), 'dirt']); for (let i = 0; i < 700; i++) p.push([box(.18 + rnd1(i, 3) * .18, .005, .007), [0xf0d88c, 0xe3c367, 0xf7e6a8][i % 3], M(-5.7 + rnd1(i, 1) * 11.4, .08 + rnd1(i, 4) * .025, -2.4 + rnd1(i, 2) * 3.4, (rnd1(i, 6) - .5) * .2, rnd1(i, 5) * 6.3, 0)]); }
+  if (eq.perch) {
+  for (const [z, y] of [[-.55, .95], [-.2, .72], [.15, .49]]) p.push(rod([-5.6, y, z], [-1.6, y, z], .028, 0x9a7448, 'wood', 10)); p.push(...[-5.5, -3.6, -1.7].map(x => rod([x, .1, .42], [x, 1.12, -.8], .03, 0x7b5a35, 'wood', 8)), ...[-5.5, -3.6, -1.7].map(x => rod([x, .06, -.8], [x, 1.12, -.8], .03, 0x7b5a35, 'wood', 8)));
+  }
+  if (eq.straw) {
+  const bale = (x, z, a) => [[box(.72, .34, .4), 0xc9a65a, M(x, .23, z, 0, a), 'dirt'], ...[-.18, .18].map(d => [box(.012, .35, .41), 0x7b5a35, M(x, .23, z, 0, a).multiply(M(d, 0, 0))])]; p.push(...bale(5.35, .55, .3), ...bale(4.55, .75, -.1));
+    p.push(...bale(4.1, -1.35, 1.2));
+  }
+  if (eq.dust) { const w = 0x8a6238; p.push([box(1.9, .05, .62), 0xb99b72, M(-3.3, .12, .78), 'dirt'], ...pair(q => [box(1.98, .17, .05), w, M(-3.3, .12, .78 + q * .33)]), ...pair(q => [box(.05, .17, .7), w, M(-3.3 + q * .97, .12, .78)])); for (let i = 0; i < 5; i++) p.push([ball(.1, 10, 6), 0xc2a57b, M(-4 + i * .35, .135, .72 + (i % 2) * .12, 0, 0, 0, 1.7, .28, 1), 'dirt']); }
+  return p.length ? solid(p) : new THREE.Group();
+}
+const PERCHES = [[-.55, .98], [-.2, .75], [.15, .52]];

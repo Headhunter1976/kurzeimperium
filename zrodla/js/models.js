@@ -1,6 +1,6 @@
 // MODELE 3D budowane w kodzie. 1 jednostka = 1 metr (ważne dla gogli).
 const V3 = THREE.Vector3;
-const COOP_SIZE = [{ w: 2.5, x: -.25 }, { w: 3.4, x: -.55 }, { w: 4, x: -.62 }];   // szerokość kurnika i jego środek
+const COOP_SIZE = [{ w: 2.5, x: -.25 }, { w: 3.4, x: -.55 }, { w: 4, x: -.62 }, { w: 12, x: 3.865 }];   // szerokość kurnika i jego środek
 // Składa wiele kształtów w jeden, z kolorem w wierzchołkach. Mniej pracy dla telefonu.
 function merge(parts) {
   const P = [], N = [], C = [], col = new THREE.Color();
@@ -140,7 +140,7 @@ function makeCoop(level = 0) {
 }
 // Jajko w prawdziwej wielkości: 6 cm długości, 4,6 cm szerokości
 const makeEgg = (a, b) => { const g = ball(.023, a, b), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setXYZ(i, p.getX(i) * (1 - y * 5.7), y * 1.3, p.getZ(i) * (1 - y * 5.7)); } g.computeVertexNormals(); return g; };
-const eggGeo = makeEgg(14, 10), eggLow = makeEgg(7, 5), SHELL = [0xf6d9b4, 0xe2a878, 0xefc79c, 0xf3e3cc];
+const eggGeo = makeEgg(14, 10), eggLow = makeEgg(7, 5), SHELL = [0xf6d9b4, 0xe2a878, 0xefc79c, 0xf3e3cc], PALE = [0xf6e2c6, 0xf3dcb8, 0xf1d6ae, 0xf5e6d0], DARK = [0xb06a3c, 0xa8623a, 0xb87546, 0x9c5833];
 function makeTrough() {
   return solid([[box(1.1, .04, .3), 0x9a6234, M(0, .1, 0)], [box(1.1, .16, .04), 0xb8773f, M(0, .16, .15, .25)], [box(1.1, .16, .04), 0xb8773f, M(0, .16, -.15, -.25)], ...[-1, 1].flatMap(s => [[box(.05, .24, .38), 0x7b4a28, M(s * .55, .13, 0)]])]);
 }
@@ -179,7 +179,7 @@ function makePerson(shirt, hat, lady, basket = true) {
 }
 // Pojazdy: przód to +z
 const wheel = (r, x, z, w = .04, y = r) => [[new THREE.TorusGeometry(r - w / 2, w / 2, 6, 20), 0x26211f, M(x, y, z, 0, Math.PI / 2)], [cyl(.03, .03, w + .02, 8), 0xb9c0c4, M(x, y, z, 0, 0, Math.PI / 2)], ...[0, 1, 2].map(i => [box(.008, r * 1.8, .008), 0xb9c0c4, M(x, y, z, i * 1.05)])];
-const eggBox = (x, y, z, s = 1) => [[box(.5 * s, .2 * s, .36 * s), 0xc98a4c, M(x, y, z)], [box(.44 * s, .02, .3 * s), 0xf0cd6c, M(x, y + .1 * s, z)], ...Array.from({ length: 35 }, (_, i) => [eggLow, SHELL[i * 5 % 4], M(x + (i % 7 - 3) * .06 * s, y + .125 * s, z + ((i / 7 | 0) - 2) * .057 * s, 1.35, i, 0, s, s, s)])];
+const eggBox = (x, y, z, s = 1, eco) => [[box(.5 * s, .2 * s, .36 * s), 0xc98a4c, M(x, y, z)], [box(.44 * s, .02, .3 * s), 0xf0cd6c, M(x, y + .1 * s, z)], ...Array.from({ length: 35 }, (_, i) => [eggLow, eco === undefined ? SHELL[i * 5 % 4] : (eco ? DARK : PALE)[i * 5 % 4], M(x + (i % 7 - 3) * .06 * s, y + .125 * s, z + ((i / 7 | 0) - 2) * .057 * s, 1.35, i, 0, s, s, s)])];
 // Szyld z nazwą marki gracza
 function brandSign(brand, w, h) {
   const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const x = c.getContext('2d'), col = '#' + BRAND_COLORS[brand.color].toString(16).padStart(6, '0'), H = c.height, t = brand.name || 'Moje jajka';

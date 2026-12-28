@@ -56,7 +56,7 @@ function makeGlove(s) {   // rękawica robocza, s: 1 prawa, -1 lewa
   for (let i = 0; i < 4; i++) { const x = (i - 1.5) * .0195, l = [.062, .072, .069, .054][s > 0 ? i : 3 - i]; p.push(rod([x, 0, -.034], [x * 1.1, -.004, -.034 - l * .55], .0098, c, 'matte', 10), rod([x * 1.1, -.004, -.034 - l * .55], [x * 1.12, -.022, -.034 - l], .0092, d, 'matte', 10), [ball(.0094, 10, 8), d, M(x * 1.12, -.022, -.034 - l), 'matte']); }
   p.push(rod([-s * .034, -.004, .004], [-s * .058, -.012, -.034], .0115, c, 'matte', 10), [ball(.0112, 10, 8), d, M(-s * .058, -.012, -.034), 'matte']); return solid(p);
 }
-const VR_NAME = { guest: 'Sprzedaj jajka', egg: 'Podnieś jajko', nest: 'Zbierz jajka', trough: 'Dosyp paszy', inc: 'Inkubator', store: 'Magazyn', bird: 'Pogłaszcz', ride: 'Miasteczko', sorter: 'Marka', hall: 'Hale', grain: 'Rzuć ziarno', go: 'Idź tutaj' };
+const VR_NAME = { guest: 'Sprzedaj jajka', egg: 'Podnieś jajko', nest: 'Zbierz jajka', trough: 'Dosyp paszy', inc: 'Inkubator', store: 'Magazyn', bird: 'Pogłaszcz', ride: 'Miasteczko', sorter: 'Marka', hall: 'Hale', grain: 'Rzuć ziarno', tour: 'Rzuć ziarno', go: 'Idź tutaj' };
 class Goggles {
   constructor(api) { this.api = api; this.farm = api.farm; this.pad = new Tablet(); this.main = 'right'; try { this.main = localStorage.getItem('kurze-reka') || 'right'; } catch {} }
   async enter() {
@@ -82,13 +82,14 @@ class Goggles {
   // Cele: to samo co pod palcem, tylko w metrach
   targets() {
     const st = this.api.st(), f = this.farm, T = [], add = (x, y, z, r, hit) => T.push({ x, y, z, r, hit }); for (const c of st.cust) if (c.s === 'wait') { const p = f.people.get(c.id); if (p) add(p.position.x, 1.2, p.position.z, .5, { k: 'guest', id: c.id }); }
-    st.grass.forEach((e, i) => add(e.x, .04, e.z, .16, { k: 'egg', i })); if (nestAll(st)) add(NEST.x, .72, NEST.z, .42, { k: 'nest' }); if (st.trough < FEED.trough - .3) add(TROUGH.x, .15, TROUGH.z, .42, { k: 'trough' }); if (st.incLevel) add(HATCHERY.x, .65, HATCHERY.z, .42, { k: 'inc' });
+    st.grass.forEach((e, i) => add(e.x, .04, e.z, .16, { k: 'egg', i })); if (nestAll(st) && !YARD.big) add(NEST.x, .72, NEST.z, .42, { k: 'nest' }); if (st.trough < FEED.trough - .3) add(TROUGH.x, .15, TROUGH.z, .42, { k: 'trough' }); if (st.incLevel) add(HATCHERY.x, .65, HATCHERY.z, .42, { k: 'inc' });
     for (const b of f.birds.values()) if (b.bed !== 'in' && !b.h.pet) add(b.x, .24, b.z, .22, { k: 'bird', b }); if (st.ride && !st.trip) add(f.parkX(), .8, 5.3, 1, { k: 'ride' }); if (st.crates) add(f.storeX(), 1, 4.7, .8, { k: 'store' }); if (st.sorter) add(SORTER_AT.x, 1.6, SORTER_AT.z, 2.6, { k: 'sorter' }); st.halls.forEach((h, i) => { const c = HALL_AT(i); add(c.x, 1.5, c.z, 2.6, { k: 'hall' }); }); return T;
   }
   aim(h) {   // na co wskazuje ręka
     h.ray.getWorldPosition(this.o); this.d.set(0, 0, -1).applyQuaternion(h.ray.getWorldQuaternion(this.q)).normalize(); const S = this.rig.scale.x, o = this.o, d = this.d;
     if (this.slab.visible && this.slab.parent && this.slab.parent !== h.ray) { this.hit.set(o, d); const g = this.hit.intersectObject(this.glass)[0]; if (g) return { pad: true, px: g.uv.x * PAD.w, py: (1 - g.uv.y) * PAD.h, at: g.point.clone(), l: g.distance }; }
     let best = null, bd = 1; for (const t of this.targets()) { const x = t.x - o.x, y = t.y - o.y, z = t.z - o.z, l = x * d.x + y * d.y + z * d.z; if (l < .02) continue; const m = Math.hypot(x - d.x * l, y - d.y * l, z - d.z * l) / Math.max(t.r, l * .022); if (m < bd) { bd = m; best = { t, l }; } }
+    if (this.farm.tour && !this.model) { if (d.y > -.05) return null; const l = Math.min(9, (.07 - o.y) / d.y), at = o.clone().addScaledVector(d, l); return { hit: { k: 'tour', x: at.x, z: at.z }, at, l }; }   // w hali promień sypie ziarno
     if (best) return { hit: best.t.hit, at: new V3(best.t.x, best.t.y, best.t.z), l: best.l }; if (d.y > -.03) return null; const l = -o.y / d.y; if (l > 45 * Math.max(1, S)) return null; const at = o.clone().addScaledVector(d, l); return onGrass(at.x, at.z) ? { hit: { k: 'grain', x: at.x, z: at.z }, at, l } : this.model ? null : { go: true, at, l };
   }
   buzz(h, v = .4, ms = 25) { try { h.src?.gamepad?.hapticActuators?.[0]?.pulse?.(v, ms); } catch {} }
@@ -96,7 +97,7 @@ class Goggles {
     if (h.side !== this.main) { this.show = !this.show; return; } const a = this.aim(h); if (!a) return; if (a.pad) { h.hold = { y: a.py, x: a.px, y0: a.py, moved: 0 }; return; } this.buzz(h); if (a.go) return this.jump(a.at); this.api.did(a.hit);
   }
   release(h) { const k = h.hold; h.hold = null; if (!k || k.moved > 14) return; const b = this.pad.find(k.x, k.y0); if (b) { this.buzz(h, .5, 30); b.click(); this.pad.dirty = true; this.pad.at = 0; } }
-  jump(p) { this.goal = { x: clamp(p.x, -26, 26), z: clamp(p.z, -46, 13) }; this.fade = 1; }
+  jump(p) { this.goal = { x: clamp(p.x, -26, YARD.big ? 46 : 26), z: clamp(p.z, -46, 13) }; this.fade = 1; }
   put(x, z) { this.farm.cam.getWorldPosition(this.head); this.rig.position.x += x - this.head.x; this.rig.position.z += z - this.head.z; }
   spin(a) { this.farm.cam.getWorldPosition(this.head); const h = this.head.clone(); this.rig.position.sub(h).applyAxisAngle(V3.UP ??= new V3(0, 1, 0), a).add(h); this.rig.rotation.y += a; this.rig.updateMatrixWorld(true); }
   toggleModel() {   // makieta: cała farma mieści się przed Tobą na wysokości stołu
@@ -126,7 +127,7 @@ class Goggles {
   }
   touch(st) {   // jajko, gniazdo i kura reagują na samą dłoń
     if (this.model) return; const now = performance.now(); for (const h of this.hands) if (h.src && !(h.wait > now)) { const p = h.tip ??= new V3(); h.grip.localToWorld(p.set(0, -.01, -.07)); const act = (hit, ms) => { h.wait = now + ms; this.buzz(h, .7, 40); this.api.did(hit); };
-      const i = st.grass.findIndex(e => Math.hypot(e.x - p.x, p.y - .04, e.z - p.z) < .13); if (i >= 0) { act({ k: 'egg', i }, 350); continue; } if (nestAll(st) && Math.abs(p.x - NEST.x) < .3 && Math.abs(p.z - NEST.z) < .6 && Math.abs(p.y - .66) < .16) { act({ k: 'nest' }, 1200); continue; }
+      const i = st.grass.findIndex(e => Math.hypot(e.x - p.x, p.y - .04, e.z - p.z) < .13); if (i >= 0) { act({ k: 'egg', i }, 350); continue; } if (nestAll(st) && !YARD.big && Math.abs(p.x - NEST.x) < .3 && Math.abs(p.z - NEST.z) < .6 && Math.abs(p.y - .66) < .16) { act({ k: 'nest' }, 1200); continue; }
       for (const b of this.farm.birds.values()) if (b.bed !== 'in' && !b.h.pet && p.y < .62 && Math.hypot(b.x - p.x, b.z - p.z) < .2) { act({ k: 'bird', b }, 900); break; } }
   }
   words(S) {
