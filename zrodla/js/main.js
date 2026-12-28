@@ -49,8 +49,10 @@ function labels(dt) {
 // Obchód hali
 function goTour(i) { document.querySelectorAll('dialog[open]').forEach(d => d.close()); if (st.dark !== undefined) return say('Kury już śpią. Obchód zrób rano.'); if (farm.vr) { if (vr.model) vr.toggleModel(); tourBack ??= [vr.head.x, vr.head.z]; farm.enter(i); vr.put(farm.tour.c.x + 4.4, farm.tour.c.z + .1); say('Jesteś w hali. Wskaż podłogę i naciśnij spust, żeby sypnąć ziarno.'); return; } farm.enter(i); document.body.classList.add('tour'); const c = $('tour'); c.classList.remove('in'); void c.offsetWidth; c.classList.add('in'); tourUi(); }
 let tourBack = null;
-function endTour() { if (tourBack) { vr.put(...tourBack); tourBack = null; } farm.leave(); document.body.classList.remove('tour'); }
-function tourUi() { const t = farm.tour; if (!t) return (tourBack || document.body.classList.contains('tour')) && endTour(); if (farm.vr) return; const h = st.halls[t.i], m = Math.round(h ? h.mood : flockMood(st)); put('tourT', h ? `Hala ${t.i + 1}: ${h.n} kur` : `Hala główna: ${st.hens.length} kur`); put('tourM', `Humor ${m}%`); $('tourBar').style.width = m + '%'; put('tourH', visited(st, t.i) ? 'Obchód na dziś zrobiony. Przeciągnij, żeby się przejść i rozejrzeć.' : 'Dotknij podłogi, żeby sypnąć ziarno. Przeciągnij, żeby się przejść.'); }
+const goPeek = i => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); if (farm.vr) return; farm.look2(i); document.body.classList.add('tour'); const c = $('tour'); c.classList.remove('in'); void c.offsetWidth; c.classList.add('in'); tourUi(); };
+function endTour() { farm.peek = null; if (tourBack) { vr.put(...tourBack); tourBack = null; } farm.leave(); document.body.classList.remove('tour'); }
+function peekUi() { const p = farm.peek, took = (p.i < 0 ? farm.coopM : farm.halls[p.i])?.dung?.took, d = took ? 0 : eqOf(st, p.i).dung || 0, m = Math.floor(d / DUNG.cap * 100); put('tourT', p.i < 0 ? 'Za halą główną' : `Za halą ${p.i + 1}`); put('tourM', `Przyczepa ${m}%`); $('tourBar').style.width = m + '%'; put('tourH', took ? `Obornik zabrany. Rano dostaniesz ${zl(DUNG.pay)}.` : farm.visit?.i === p.i ? `Rolnik zabiera obornik. Rano dostaniesz ${zl(DUNG.pay)}.` : m < 100 ? 'Gdy przyczepa się zapełni, rolnik przyjedzie po nią w nocy.' : 'Pełna! Rolnik przyjedzie po nią dziś w nocy.'); }
+function tourUi() { $('tourB').hidden = !!farm.peek; $('see').hidden = !farm.visit || !!farm.peek || !!farm.tour || !!farm.vr; if (farm.peek) return peekUi(); const t = farm.tour; if (!t) return (tourBack || document.body.classList.contains('tour')) && endTour(); if (farm.vr) return; const h = st.halls[t.i], m = Math.round(h ? h.mood : flockMood(st)); put('tourT', h ? `Hala ${t.i + 1}: ${h.n} kur` : `Hala główna: ${st.hens.length} kur`); put('tourM', `Humor ${m}%`); $('tourBar').style.width = m + '%'; put('tourH', visited(st, t.i) ? 'Obchód na dziś zrobiony. Przeciągnij, żeby się przejść i rozejrzeć.' : 'Dotknij podłogi, żeby sypnąć ziarno. Przeciągnij, żeby się przejść.'); }
 const tourTap = (x, y) => tourDo(farm.tourAt(x, y));
 function tourDo(q) {
   const t = farm.tour, up = visitHall(st, t.i); if (up < 0) return say('Za mało paszy na ziarno dla całej hali.');
@@ -84,7 +86,7 @@ function ev(n, d) {
   const s = { hatch: 'peep', back: 'coin', pickup: 'coin', driver: 'motor', task: 'win', day: 'crow', stop: 'no', late: 'no', sold: 'coin' }[n]; if (s) Sound.play(s); if (n === 'lay' && Math.random() < .35 && farm.view.zoom < 1.75) Sound.play('cluck');
   if (n === 'task' && d.end) win();
   if (n === 'lay') { const b = farm.birds.get(d.id); if (b) b.hop = 1; }
-  if (n === 'dusk') say('Zapada noc. Kury idą spać.');
+  if (n === 'dusk') say(st.halls.some((h, i) => (eqOf(st, i).dung || 0) >= DUNG.cap - .01) || isMain(st) && (eqOf(st, -1).dung || 0) >= DUNG.cap - .01 ? 'Zapada noc. Rolnik jedzie po obornik.' : 'Zapada noc. Kury idą spać.');
   if (n === 'hungry') say('Karmidło jest puste! Głodne kury przestaną się nieść.');
   if (n === 'hatch') { pop(HATCHERY.x, 1.1, HATCHERY.z, 'Pi pi!'); say('Wykluło się pisklę!'); }
   if (n === 'dud') say('Z jednego jajka nic się nie wykluło.');
@@ -104,7 +106,7 @@ function ev(n, d) {
 }
 // Palce i mysz: dotknięcie działa, przeciąganie obraca, dwa palce przybliżają i przesuwają
 function controls(cv) {
-  const P = new Map(); let moved = 0, two = null, pan = false; const v = () => farm.view; const T = () => farm.tour;
+  const P = new Map(); let moved = 0, two = null, pan = false; const v = () => farm.view; const T = () => farm.tour || farm.peek;
   const slide = (dx, dy) => { const k = .011 * v().zoom, c = Math.cos(v().az), s = Math.sin(v().az); const far = st.halls.length; v().x = clamp(v().x - (dx * c + dy * s) * k, far > 3 ? -20 : st.sorter ? -14 : far ? -7 : -3, Math.max(far ? 14 : 3, YARD.r) + (st.halls.some(h => h.eco) ? 30 : 0)); v().z = clamp(v().z - (dy * c - dx * s) * k, far ? -6 - Math.min(4.5, far) * 9 : isMain(st) ? -7 : -3.5, 4.5); };
   cv.addEventListener('pointerdown', e => { farm.trip = null; try { cv.setPointerCapture(e.pointerId); } catch {} P.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (P.size === 1) { moved = 0; pan = e.button === 2; } else moved = 99; two = null; });
   cv.addEventListener('pointermove', e => {
@@ -114,7 +116,7 @@ function controls(cv) {
     else if (P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (two) v().zoom = clamp(v().zoom * two / d, .32, st.halls.length ? st.halls.length > 3 ? 5.5 : 4.2 : 1.7 + st.yard * .5); two = d; slide(dx / 2, dy / 2); }
   });
   const up = e => { const p = P.get(e.pointerId); P.delete(e.pointerId); two = null; if (!p || e.type === 'pointercancel' || moved > 9 || P.size || pan) return;
-    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; if (T()) return tourTap(x, y); const hit = farm.pick(x, y); if (hit) return did(hit); const g = farm.ground(x, y); if (g) did({ k: 'grain', x: g.x, z: g.z }); };
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; if (farm.peek) return; if (T()) return tourTap(x, y); const hit = farm.pick(x, y); if (hit) return did(hit); const g = farm.ground(x, y); if (g) did({ k: 'grain', x: g.x, z: g.z }); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', e => e.preventDefault());
   cv.addEventListener('wheel', e => { e.preventDefault(); if (T()) return farm.look1(0, -e.deltaY * .3); v().zoom = clamp(v().zoom * Math.exp(e.deltaY * .001), .32, st.halls.length ? st.halls.length > 3 ? 5.5 : 4.2 : 1.7 + st.yard * .5); }, { passive: false });
 }
@@ -205,7 +207,7 @@ function build() {
 const eqOpen = new Set();
 function hallExtras(i, B) {
   const eq = eqOf(st, i), n = EQUIP.filter(e => eq[e.id]).length, seen = visited(st, i), open = eqOpen.has(i);
-  return B('tour' + i, farm.tour?.i === i ? 'Wyjdź z hali' : `Obchód: wejdź do środka<small>${seen ? 'Dziś już byłeś, ale możesz zajrzeć' : `ziarno i humor +${HALL_MOOD.visit}% ekstra`}</small>`, st.dark === undefined && (i < 0 || st.halls[i].n), 'wide go') +
+  return (eq.perch && eq.manure ? B('peek' + i, `Zajrzyj za halę<small>przyczepa pełna w ${Math.floor((eq.dung || 0) / DUNG.cap * 100)}%</small>`, true, 'wide') : '') + B('tour' + i, farm.tour?.i === i ? 'Wyjdź z hali' : `Obchód: wejdź do środka<small>${seen ? 'Dziś już byłeś, ale możesz zajrzeć' : `ziarno i humor +${HALL_MOOD.visit}% ekstra`}</small>`, st.dark === undefined && (i < 0 || st.halls[i].n), 'wide go') +
     `<button class="wide" data-b="eqo${i}" aria-expanded="${open}">Wyposażenie: ${n} z ${EQUIP.length}</button>` + (open ? EQUIP.map(e => B(`eq-${i}-${e.id}`.replace('eq--1', 'eq-M'), `${e.name}<small>${eq[e.id] ? e.id === 'manure' ? `Masz. Przyczepa pełna w ${Math.floor((eq.dung || 0) / DUNG.cap * 100)}%` : 'Masz' : e.need && !eq[e.need] ? 'Najpierw kup grzędy' : `${zl(e.price)}, humor +${e.mood}%${e.id === 'manure' ? `, rolnik płaci ${zl(DUNG.pay)} za przyczepę` : ''}`}</small>`, !eq[e.id] && (!e.need || eq[e.need]) && st.money >= e.price, eq[e.id] ? 'got' : '')).join('') : '');
 }
 const cardB = (k, t, ok, c = '') => `<button class="${c}" data-b="${k}" ${ok ? '' : 'disabled'}>${t}</button>`;
@@ -231,6 +233,7 @@ $('build').onclick = e => {
   if (k === 'belt') t = buyBelt(st) && 'Taśma działa. Popatrz, jak jadą jajka!'; if (k === 'printer') t = buyPrinter(st) && 'Drukarka działa. Podejdź bliżej, a zobaczysz kod na jajkach.'; if (k === 'robot') t = buyRobot(st) && 'Robot wyjeżdża na trawę!'; if (k === 'packer') t = buyPacker(st) && 'Stół stoi za płotem. Jajka jadą teraz w kartonikach.'; if (k === 'clima') t = buyClimate(st) && 'Sterownik działa. Wentylatory ruszyły, a lampy pilnują długości dnia.'; if (k === 'grader' && buyGrader(st)) { $('build').close(); farm.fly({ zoom: farm.h > farm.w ? 1.5 : 1, x: 5.3, z: 3.6, el: .5, az: 0 }); t = 'Sortownica działa! Pierwsze jajka już świecą w prześwietlarce.'; } if (k === 'link' && buyLink(st)) { $('build').close(); farm.fly({ zoom: farm.h > farm.w ? 2.6 : 1.9, x: -5, z: -9, el: .6, az: -.5 }); t = 'Wspólna taśma ruszyła. Popatrz, jak jajka jadą nad drogą!'; } if (k === 'auto') t = buyAutoFeed(st) && 'Karmidło napełnia się samo.'; if (k === 'buy') { st.autoBuy = !st.autoBuy; t = st.autoBuy ? 'Pasza będzie zamawiana sama.' : 'Paszę kupujesz znowu ręcznie.'; }
   if (k === 'sorter' && buySorter(st)) { $('build').close(); farm.fly({ zoom: 1.7, x: -8.5, z: 0, el: .5, az: -.3 }); t = 'Sortownia stoi! Teraz nazwij swoją markę.'; tab = 'brand'; }
   if (k.startsWith('ad') && advertise(st, ADS[+k.slice(2)])) t = `Reklama działa: znają Cię w ${Math.floor(st.fame)}%.`;
+  if (k.startsWith('peek')) return goPeek(+k.slice(4));
   if (k.startsWith('tour')) { const i = +k.slice(4); if (farm.tour?.i === i) { endTour(); $('build').close(); } else goTour(i); return; }
   if (k.startsWith('eqo')) { const i = +k.slice(3); if (!eqOpen.delete(i)) eqOpen.add(i); build(); return; }
   if (k.startsWith('eq-')) { const [, i, id] = k.split('-'), n = i === 'M' ? -1 : +i; if (buyEquip(st, n, id)) t = id === 'manure' ? 'Taśma ruszyła. Zajrzyj za halę, tam zapełnia się przyczepa!' : `${EQUIP.find(e => e.id === id).name}: kury już to wypróbowały!`; }
@@ -246,7 +249,7 @@ $('build').onclick = e => {
   if (t) { Sound.play(['belt', 'printer', 'robot', 'packer', 'grader', 'clima', 'link', 'hall', 'sorter', 'auto'].includes(k) ? 'build' : 'coin'); say(t); save(); ui(); build(); }
 };
 $('brandForm').onsubmit = e => { e.preventDefault(); const n = $('brandName').value.trim().slice(0, 18); if (!n) return; st.brand.name = n; $('brandName').blur(); say(`Od dziś sprzedajesz pod marką „${n}”.`); Sound.play('win'); save(); ui(); build(); };
-$('tourX').onclick = endTour; $('tourB').onclick = () => { eqOpen.add(farm.tour.i); endTour(); tab = 'halls'; openBuild(); };
+$('tourX').onclick = endTour; $('see').onclick = () => farm.visit && goPeek(farm.visit.i); $('tourB').onclick = () => { eqOpen.add(farm.tour.i); endTour(); tab = 'halls'; openBuild(); };
 $('look').onclick = () => farm.fly(farm.view.zoom > 1.75 ? { zoom: 1 + Math.min(2, st.yard) * .3, x: Math.min(2, st.yard) * 1.6, z: .55, el: .64, az: .32 } : wide());
 const deal = (id, f) => { $(id).onclick = () => { const t = f(); if (t) { say(t); save(); ui(); panels(); } }; };
 $('incBtn').onclick = () => { panels(); $('hatch').showModal(); }; $('flockBtn').onclick = () => { panels(); $('stado').showModal(); };

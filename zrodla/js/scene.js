@@ -44,7 +44,10 @@ const NIGHT = { moon: new THREE.Color(0xa9c0ff), sky: new THREE.Color(0x5f7ad0),
 // Trap do kurnika: dół, próg i miejsce w środku
 const RAMP = { x: -.8, z0: -.6, foot: -.7, top: -1.92, in: -2.45 }, DOORS = FLAPS.map(x => ({ x: MAIN.x + x, z0: -.72, foot: -1.07, top: -1.68, in: -2.2, h: .42 })), doorOf = b => YARD.big ? DOORS[b.h.id % DOORS.length] : RAMP, rampY = (z, Q) => z > Q.foot ? 0 : Math.min(Q.h || .56, (Q.foot - z) / (Q.foot - Q.top) * (Q.h || .56));
 // Droga pracowników do domu: przez furtkę w lewym płocie
-const WAY = [[-2.3, 3], [-3.5, 3], [-7.6, -3.2], [-9.85, -7.35]];
+// DOM: DOOR to drzwi w układzie domu. Trasa do domu liczy się z położenia domu, więc po jego przestawieniu sama się zgadza.
+const HOUSE = { x: -12.4, z: -11, a: .45 }, DOOR = { x: -1.4 }, atHouse = (x, z) => [HOUSE.x + x * Math.cos(HOUSE.a) + z * Math.sin(HOUSE.a), HOUSE.z - x * Math.sin(HOUSE.a) + z * Math.cos(HOUSE.a)];
+const WAY = [[-2.3, 3], [-3.5, 3], [-7.6, -3.2], atHouse(DOOR.x, 4.5), atHouse(DOOR.x, 3), atHouse(DOOR.x, 1.55), atHouse(-.05, 1.55)];
+const doorStep = (x, z) => { const a = x - HOUSE.x, b = z - HOUSE.z, u = a * Math.cos(HOUSE.a) - b * Math.sin(HOUSE.a), v = a * Math.sin(HOUSE.a) + b * Math.cos(HOUSE.a); return u > -2.2 && u < .8 && v > .8 ? .155 * (clamp((3.56 - v) / .14, 0, 1) + clamp((3.16 - v) / .14, 0, 1)) : 0; };
 // Bez sterownika wentylatory stoją. Zimą ledwo się kręcą, w upał pełną parą.
 const fanSpeed = st => st.clima ? 1.2 + clamp((tempOut(st) + CLIMATE.roof - 14) / 14, 0, 1) * 13 : 0;
 const eqKey = eq => EQUIP.map(e => +!!eq[e.id]).join('');
@@ -158,6 +161,7 @@ class Farm {
   staff(dt) {
     if (this.gate) { let near = false; for (const p of this.crew?.values() || []) if (!p.gone && p.way !== undefined && Math.hypot(p.x + 2.8, p.z - 3) < 1.3) near = true;   // tylko gdy ktoś naprawdę przechodzi
       const to = near ? 1.45 : 0; this.gate.rotation.y += (to - this.gate.rotation.y) * Math.min(1, dt * 5); }
+    if (this.house) { const [X, Z] = atHouse(DOOR.x, 2.4); let near = false; for (const p of this.crew?.values() || []) if (!p.gone && p.way !== undefined && Math.hypot(p.x - X, p.z - Z) < 1.9) near = true; const d = this.house.door; d.rotation.y += clamp((near ? 1.5 : 0) - d.rotation.y, -dt * 2.2, dt * 2.8); }   // drzwi otwierają się do środka
     const P = { nest: this.st.belt ? [1.6, -.8] : [NEST.x + .55, NEST.z + .75], trough: [TROUGH.x + .2, TROUGH.z + .75], sack: [-1.7, -.35], guest: [GATE.x - .1, 3.5], inc: [HATCHERY.x - .55, HATCHERY.z + .85], cock: [.2, 3.4], ride: this.st.ride > 1 ? [this.parkX() - .9, 3.75] : [this.parkX() + .3, 4.6], load: [this.storeX(), 5.32] }, home = { jadzia: [.2, 3.3], mirek: [-1.35, 2.2], zosia: [1.35, 1.5], rysiek: [-2.4, 4.65], bartek: [-7.1, -7.6] };
     this.crew ??= new Map();
     for (const w of STAFF) {
@@ -167,10 +171,10 @@ class Farm {
       if (night && p.way === undefined && dt) { p.lag = (p.lag ?? STAFF.indexOf(w) * 1.7) - dt; if (p.lag > 0) { if (!(w.id === 'rysiek' && onRoad(this.st))) this.actor(p, w.k, 'Idle', dt, 1.4, w.c, stepY(this.linkM?.steps, p.x, p.z)); continue; } } else if (!night) p.lag = undefined;
       if (p.gone && !night && dt && (p.late = (p.late ?? STAFF.indexOf(w) * 1.7) - dt) > 0) continue; if (!p.gone) p.late = undefined;
       if (night || p.way !== undefined) {
-        const W = w.id === 'rysiek' ? [[-3.3, 4], ...WAY.slice(1)] : w.id === 'bartek' ? WAY.slice(2) : WAY; if (p.gone) { if (night || !dt) continue; p.gone = false; p.way = W.length - 1; }
-        const i = night ? p.way = Math.max(p.way ?? 0, 0) : (p.way ??= 0), g = night ? W[Math.min(i, W.length - 1)] : i > 0 ? W[i - 1] : home[w.id], v = 2.1, [X, Z] = w.id === 'bartek' ? this.keeper(p, g) : w.id === 'rysiek' && i < 2 ? this.rick(p, g) : i > 1 ? g : route(p.x, p.z, g[0], g[1], .2), ex = X - p.x, ez = Z - p.z, e = Math.hypot(ex, ez) || 1, m = Math.min(e, v * dt); p.x += ex / e * m; p.z += ez / e * m; this.turn(p, Math.atan2(ex, ez), dt);
+        const W = w.id === 'rysiek' ? [[-3.3, 4], ...WAY.slice(1)] : w.id === 'bartek' ? WAY.slice(3) : WAY; if (p.gone) { if (night || !dt) continue; p.gone = false; p.way = W.length - 1; }
+        const i = night ? p.way = Math.max(p.way ?? 0, 0) : (p.way ??= 0), g = night ? W[Math.min(i, W.length - 1)] : i > 0 ? W[i - 1] : home[w.id], v = i > (w.id === 'bartek' ? 0 : 3) ? 1.35 : 2.1, [X, Z] = w.id === 'bartek' ? i > 0 ? g : this.keeper(p, g) : w.id === 'rysiek' && i < 2 ? this.rick(p, g) : i > 1 ? g : route(p.x, p.z, g[0], g[1], .2), ex = X - p.x, ez = Z - p.z, e = Math.hypot(ex, ez) || 1, m = Math.min(e, v * dt); p.x += ex / e * m; p.z += ez / e * m; this.turn(p, Math.atan2(ex, ez), dt);
         if (Math.hypot(g[0] - p.x, g[1] - p.z) < .12) { if (night) { if (++p.way >= W.length) { p.gone = true; continue; } } else if (--p.way < 0) { p.way = undefined; p.goal = null; } }
-        if (!(w.id === 'rysiek' && onRoad(this.st))) this.actor(p, w.k, 'Walk', dt, v / 1.36, w.c, stepY(this.linkM?.steps, p.x, p.z)); continue;
+        if (!(w.id === 'rysiek' && onRoad(this.st))) this.actor(p, w.k, 'Walk', dt, v / 1.36, w.c, stepY(this.linkM?.steps, p.x, p.z) + doorStep(p.x, p.z)); continue;
       }
       if (w.id === 'rysiek' && onRoad(this.st)) { [p.x, p.z] = P.ride; p.goal = null; p.rest = 0; if (this.carryM) this.carryM.visible = false; continue; }   // siedzi w aucie
       const j = this.st.jobs[w.id]; if (j) { p.goal = j.t === 'hall' ? (c => [c.x + 2.6, c.z + 2.05])(HALL_AT(j.i)) : P[j.t] || (q => [q.x, q.z])(pushOut({ x: j.x + .3, z: j.z + .3 }, .22)); p.rest = 0; } else if ((p.rest += dt) > 3) p.goal = home[w.id];
@@ -193,7 +197,8 @@ class Farm {
   // Płot, trawa i drzewa na dokupionym wybiegu
   yard() {
     const L = this.st.yard; if (this.yardL === L) return; this.yardL = L; YARD.r = YARDS[L].r; YARD.big = isMain(this.st); YARD.z0 = YARD.big ? MAIN.back : -4; const Y = YARD, s = this.s, r = Y.r; if (this.yardM) s.remove(this.yardM);
-    const g = this.yardM = new THREE.Group(); g.add(...(Y.big ? [makeFence(MAIN.edge, Y.z0, r, Y.z0), makeFence(MAIN.edge, -1.3, MAIN.edge, Y.z0), makeFence(MAIN.x + 6.05, -1.3, MAIN.edge, -1.3), makeFence(-Y.x, -1.75, MAIN.x - 6.05, -1.75)] : [makeFence(-Y.x, Y.z0, r, Y.z0)]), makeFence(r, Y.z0, r, Y.z1), makeFence(GATE.x + .65, Y.z1, r, Y.z1));
+    const g = this.yardM = new THREE.Group(); g.add(...(Y.big ? [makeFence(MAIN.edge, Y.z0, r, Y.z0), makeFence(MAIN.edge, -1.3, MAIN.edge, -5.55), makeFence(MAIN.edge, -7.2, MAIN.edge, Y.z0), makeFence(MAIN.x + 6.05, -1.3, MAIN.edge, -1.3), makeFence(-Y.x, -1.75, MAIN.x - 6.05, -1.75)] : [makeFence(-Y.x, Y.z0, r, Y.z0)]), ...(Y.big ? [makeFence(r, Y.z0, r, -7.2), makeFence(r, -5.55, r, Y.z1)] : [makeFence(r, Y.z0, r, Y.z1)]), makeFence(GATE.x + .65, Y.z1, r, Y.z1));
+    this.farmGates = Y.big ? [MAIN.edge, r].map(x => { const m = new THREE.Group(); m.add(makeFence(0, 0, 0, 1.62)); m.position.set(x, 0, -7.18); g.add(m); return m; }) : [];   // bramy dla rolnika
     GU.uYardR.value = r; if (0) { const m = new THREE.Mesh(new THREE.PlaneGeometry(r - 2.8, Y.z1 - Y.z0), seasonal(new THREE.MeshLambertMaterial({ color: 0x84b748 }))); m.rotation.x = -Math.PI / 2; m.position.set((r + 2.8) / 2, .008, (Y.z0 + Y.z1) / 2); m.receiveShadow = true; g.add(m); }
     for (const [x, z, k] of treesOn()) if (x < r - 1) { const t = makeTree(k, 0x4f8f3c, 0x86bb52); t.position.set(x, 0, z); g.add(t); }
     if (Y.big && this.daisies) { const m = new THREE.Matrix4(), d = this.daisies; for (let i = 0; i < d.count; i++) { d.getMatrixAt(i, m); const [x, z] = [m.elements[12], m.elements[14]]; if (x > -2.4 && x < MAIN.edge && z < -.9) d.setMatrixAt(i, m.makeScale(0, 0, 0)); } d.instanceMatrix.needsUpdate = true; }   // pod halą nic nie rośnie
@@ -314,7 +319,7 @@ class Farm {
     for (const m of this.s.children) if (m.isInstancedMesh && (m === this.tufts || m.userData.grass)) for (let i = 0; i < m.instanceMatrix.count; i++) { m.getMatrixAt(i, M4); const x = M4.elements[12] - c.x, z = M4.elements[14] - c.z; if (Math.abs(x) < 6 && z > -2.6 && z < 1.25) { this.mown.push([m, i, M4.clone()]); O.elements[12] = c.x; O.elements[13] = -9; O.elements[14] = c.z; m.setMatrixAt(i, O); m.instanceMatrix.needsUpdate = true; } }
   }
   leave() { if (!this.tour) return; this.mow(); YEAR.dry.value[1].z = -1; this.s.remove(this.hallRoom); this.tour = null; if (this.tourM) this.tourM.count = 0; }
-  look1(dx, dy) { const t = this.tour; t.uu = clamp(t.uu + dy * .014, -4.9, 5.3); t.yy = clamp(t.yy - dx * .004, -1.35, 1.35); }
+  look1(dx, dy) { if (this.peek) { const p = this.peek; p.az = clamp(p.az + p.s * dx * .003, .06, .5); p.r = clamp(p.r + dy * .015, 3.4, 9); return; } const t = this.tour; t.uu = clamp(t.uu + dy * .014, -4.9, 5.3); t.yy = clamp(t.yy - dx * .004, -1.35, 1.35); }
   tourAt(px, py) {   // miejsce na podłodze pod palcem
     this.ray.setFromCamera({ x: px / this.w * 2 - 1, y: 1 - py / this.h * 2 }, this.cam); const t = this.tour, d = this.ray.ray.direction, o = this.ray.ray.origin, k = d.y < -.03 ? Math.min(7, (.07 - o.y) / d.y) : 3.2; return { x: clamp(o.x + d.x * k - t.c.x, -5.3, 5.3), z: clamp(o.z + d.z * k - t.c.z, -2, .95) };
   }
@@ -344,11 +349,22 @@ class Farm {
     }
     const G = this.tourM ??= (() => { const m = new THREE.InstancedMesh(ball(.018, 6, 5), new THREE.MeshLambertMaterial({ color: 0xffc83d }), 120); m.frustumCulled = false; this.s.add(m); return m; })(); t.gr = t.gr.filter(g => (g.life -= dt) > 0); G.count = t.gr.length; const M4 = this.tourMx ??= new THREE.Matrix4(); t.gr.forEach((g, i) => { g.y = Math.max(.085, g.y - dt * 3); G.setMatrixAt(i, M4.makeTranslation(t.c.x + g.x, g.y, t.c.z + g.z)); }); G.instanceMatrix.needsUpdate = true;
   }
+  // Rolnik: nocą cofa traktorem za halę, zaczepia pełną przyczepę i odjeżdża
+  farmer(dt) {
+    const st = this.st, full = [], on = st.dark !== undefined; this.visit = null; for (let i = isMain(st) ? -1 : 0; i < st.halls.length; i++) { const m = i < 0 ? this.coopM : this.halls[i]; if (m?.dung) { m.dung.clumps.visible = !on; if (on && (eqOf(st, i).dung || 0) >= DUNG.cap - .01) full.push([i, m.dung]); else { const d = m.dung; d.took = false; d.trailer.visible = true; d.trailer.position.x = TRAILER; if (d.tractor) d.tractor.visible = false; } } }
+    let gate = 0; full.forEach(([i, d], k) => {
+      const v = dungVisit(st.dark * nightSec(st), nightSec(st), k); if (!v) return; const q = d.tractor ??= (() => { const m = makeTractor(); m.position.z = d.trailer.position.z; d.add(m); return m; })(), was = q.position.x; q.visible = v.x !== undefined && v.x < 33.9; d.took = !v.full; d.trailer.visible = !v.gone && v.t < 33.9; if (!v.gone) d.trailer.position.x = TRAILER + v.t;
+      if (q.visible) { q.position.x = HITCH + v.x; for (const w of q.wheels) w.rotation.z -= (q.position.x - was) / w.r * (Math.abs(q.position.x - was) < 3 ? 1 : 0); q.beacon.visible = (this.clock * 2 | 0) % 2 === 0; this.visit ??= { i, x: v.x }; if (i < 0) gate = 1; }
+    });
+    for (const g of this.farmGates || []) g.rotation.y += clamp(gate * 1.5 - g.rotation.y, -dt * 1.2, dt * 1.2);
+  }
+  // Widok za halę, na przyczepę i podajnik
+  look2(i) { const c = i < 0 ? { x: MAIN.x, z: MAIN.z - 3.4 } : { x: HALL_AT(i).x, z: HALL_AT(i).z - 4 }; this.leave(); this.peek = { i, c, s: i > 2 ? -1 : 1, az: .42, r: 6.4, f: 0 }; }
   // Kury przed halami i jajka na taśmach
   factory(dt, egg) {
     const st = this.st, o = this.tmp, T = this.clock = (this.clock || 0) + dt; let n = 0; if (st.dark === undefined) BELT_TEX.offset.y = -(T * 2.2 % 1);
     for (const b of [this.belt, this.linkM?.main, this.linkM?.left, ...this.halls.map(h => h.belt)]) b?.rods?.(T * .55);
-    for (const m of [this.coopM, ...this.halls]) m?.dung?.live(T); { const v = fanSpeed(st) * dt; for (const m of this.halls) for (const f of m.fans || []) f.rotation.x -= v; } { const f = (m, i) => m?.dung?.fill((eqOf(st, i).dung || 0) / DUNG.cap); if (isMain(st)) f(this.coopM, -1); this.halls.forEach((m, i) => st.halls[i] && f(m, i)); } this.inside(dt, T); this.crowd(T); st.halls.forEach((h, i) => {
+    this.farmer(dt); for (const m of [this.coopM, ...this.halls]) if (st.dark === undefined) m?.dung?.live(T); { const v = fanSpeed(st) * dt; for (const m of this.halls) for (const f of m.fans || []) f.rotation.x -= v; } { const f = (m, i) => m?.dung?.fill(m.dung.took ? 0 : (eqOf(st, i).dung || 0) / DUNG.cap); if (isMain(st)) f(this.coopM, -1); this.halls.forEach((m, i) => st.halls[i] && f(m, i)); } this.inside(dt, T); this.crowd(T); st.halls.forEach((h, i) => {
       const eats = (this.fed?.[i] || 0) > 0; if (eats) this.fed[i] -= dt; const mix = Object.entries(hallFix(h).k); const kind = k => { let a = (k * .618034 + .31) % 1 * h.n; for (const [b, n] of mix) { if (a < n) return b; a -= n; } return mix[0]?.[0] || 'w'; };
       const c = HALL_AT(i), m = Math.min(this.vr ? 16 : st.halls.length > 3 ? 30 : 36, Math.ceil(h.n / 3.4));
       if (this.nf < .25) for (let k = 0; k < m; k++) { const s = k * 12.9898 + i * 78, f = v => { const q = Math.sin(v) * 43758.5; return q - Math.floor(q); }, bx = -6 + f(s) * 12, bz = 1.9 + f(s + 1) * 2.1, w = .25 + f(s + 2) * .3, x = bx + Math.sin(T * w + s) * .7, z = clamp(bz + Math.cos(T * w * .8 + s) * .4, 1.7, 4.1), peck = Math.max(0, Math.sin(T * 1.3 + s * 3) - .35) * .9;
@@ -441,6 +457,7 @@ class Farm {
     this.cam.setViewOffset(w, h, 0, h > w ? h * .035 : h * .04, w, h); this.cam.updateProjectionMatrix();
   }
   place() {
+    if (this.peek) { const p = this.peek, on = this.visit?.i === p.i ? clamp(this.visit.x, 0, 9) : 0; p.f += (on - p.f) * .06; const x = p.c.x + p.s * (3.9 + p.f * .75); this.cam.position.set(p.c.x + p.s * (4.4 + p.f * .5 + Math.cos(p.az) * p.r), 1.5 + p.r * .2, p.c.z - Math.sin(p.az) * p.r); this.cam.lookAt(x, .75, p.c.z); this.s.fog.near = 30; this.s.fog.far = 140; if (this.cam.near !== .06) { this.cam.near = .06; this.cam.updateProjectionMatrix(); } return; }
     if (this.tour) { const t = this.tour, a = -Math.PI / 2 + t.yaw; this.cam.position.set(t.c.x + t.u, 1.5, t.c.z + tourZ(t)); this.cam.lookAt(t.c.x + t.u + Math.sin(a) * 3, 1.5 - .75, t.c.z + tourZ(t) - Math.cos(a) * 3 * (t.yaw ? 1 : 1) + 0); this.s.fog.near = 30; this.s.fog.far = 140; if (this.cam.near !== .06) { this.cam.near = .06; this.cam.updateProjectionMatrix(); } return; }
     const v = this.view, tan = Math.tan(this.cam.fov * Math.PI / 360), d = Math.max(8.2 / (2 * tan), 6.7 / (2 * tan * this.cam.aspect)) * v.zoom;
     this.cam.position.set(v.x + Math.sin(v.az) * Math.cos(v.el) * d, .4 + Math.sin(v.el) * d, v.z + Math.cos(v.az) * Math.cos(v.el) * d); this.cam.lookAt(v.x, .4, v.z);
