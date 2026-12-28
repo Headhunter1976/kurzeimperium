@@ -152,6 +152,7 @@ function freeGrass(coop) {   // gdzie wolno rosnąć: nie na drodze, nie pod kur
 }
 // Trawa: krótka na wybiegu, wyższa przy płotach i na poboczu. Sadzona od nowa, gdy przesunie się płot albo urośnie kurnik.
 function sowGrass(farm) {
+  farm.mown = null;
   const Y = YARD, tm = farm.tufts, n = 15000, o = new THREE.Object3D(), col = new THREE.Color(), free = freeGrass(farm.st.coop), R = Math.min(Y.r, 21), mid = (R - Y.x) / 2, half = (R + Y.x) / 2, gs = () => Math.random() + Math.random() + Math.random() - 1.5;
   for (let i = 0; i < n;) {
     const q = i % 5, yard = q < 4, x = !yard ? gs() * 17 + 3 : q < 3 && half > 4 ? mid + rnd(-half - 1.2, half + 1.2) : mid + gs() * (half + 3.4), z = yard ? (half > 4 ? rnd(Y.z0 - 1.4, 5.4) : gs() * 6.4 + .3) : gs() * 13 + 1.5; if (!free(x, z)) continue;

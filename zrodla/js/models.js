@@ -17,18 +17,19 @@ const M = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), ball = (r, a = 12, b = 9) => new THREE.SphereGeometry(r, a, b);
 const cyl = (a, b, h, n = 8) => new THREE.CylinderGeometry(a, b, h, n), cone = (r, h, n = 8) => new THREE.ConeGeometry(r, h, n);
 // Pory roku działają w jednym miejscu: zieleń zmienia barwę, a na wszystkim, co patrzy w niebo, kładzie się śnieg.
-const YEAR = { snow: { value: 0 }, autumn: { value: 0 }, spring: { value: 0 } };
+const YEAR = { snow: { value: 0 }, autumn: { value: 0 }, spring: { value: 0 }, dry: { value: [new THREE.Vector4(0, 0, -1, -1), new THREE.Vector4(0, 0, -1, -1)] } };   // dry: wnętrza hal, w nich śnieg nie leży (środek x, z i połowy boków)
 function seasonal(m) {
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uSnow: YEAR.snow, uAutumn: YEAR.autumn, uSpring: YEAR.spring });
+    Object.assign(sh.uniforms, { uSnow: YEAR.snow, uAutumn: YEAR.autumn, uSpring: YEAR.spring, uDry: YEAR.dry });
     sh.vertexShader = 'varying vec3 vUp; varying vec3 vPos;\n' + sh.vertexShader.replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\n vUp = normalize(mat3(modelMatrix) * objectNormal);').replace('#include <begin_vertex>', '#include <begin_vertex>\n vPos = (modelMatrix * vec4(position, 1.)).xyz;');
-    sh.fragmentShader = 'uniform float uSnow, uAutumn, uSpring; varying vec3 vUp; varying vec3 vPos;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      { vec3 c = diffuseColor.rgb; float leaf = smoothstep(1.05, 1.5, c.g / max(c.r, .02)) * smoothstep(1.4, 2.2, c.g / max(c.b, .02)), up = smoothstep(.35, .8, normalize(vUp).y);
+    sh.fragmentShader = 'uniform float uSnow, uAutumn, uSpring; uniform vec4 uDry[2]; varying vec3 vUp; varying vec3 vPos;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { float sn = uSnow; for (int i = 0; i < 2; i++) if (vPos.y < 2.25 && abs(vPos.x - uDry[i].x) < uDry[i].z && abs(vPos.z - uDry[i].y) < uDry[i].w) sn = 0.;
+        vec3 c = diffuseColor.rgb; float leaf = smoothstep(1.05, 1.5, c.g / max(c.r, .02)) * smoothstep(1.4, 2.2, c.g / max(c.b, .02)), up = smoothstep(.35, .8, normalize(vUp).y);
         float n = .5 + .5 * sin(vPos.x * 1.7 + vPos.y * 2.3) * sin(vPos.z * 1.9 + vPos.y * 1.1), high = smoothstep(.5, 1.2, vPos.y), l = dot(c, vec3(.3, .6, .1));
         vec3 fall = mix(mix(vec3(.62, .5, .16), vec3(.75, .6, .14), n), mix(vec3(1.5, .42, .05), vec3(1.45, .85, .08), n), high) * l * 1.75;
         c = mix(c, fall, leaf * uAutumn * mix(.55, .95, high)); c = mix(c, c * vec3(1.04, 1.06, .95) + vec3(.01, .015, .0), leaf * uSpring);
-        c = mix(c, vec3(.42, .5, .46) * (.5 + l), leaf * uSnow * .65); float sand = smoothstep(.06, .2, c.r - c.b) * step(.28, c.g);
-        diffuseColor.rgb = mix(c, vec3(.8, .87, .96), up * uSnow * mix(.94, .5, sand)); }`);
+        c = mix(c, vec3(.42, .5, .46) * (.5 + l), leaf * sn * .65); float sand = smoothstep(.06, .2, c.r - c.b) * step(.28, c.g);
+        diffuseColor.rgb = mix(c, vec3(.8, .87, .96), up * sn * mix(.94, .5, sand)); }`);
   }; m.customProgramCacheKey = () => 'rok'; return m;
 }
 const MAT = seasonal(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 })), LIVE = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 });   // LIVE: ptaki i ludzie, bez śniegu

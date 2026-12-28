@@ -56,6 +56,7 @@ const SHOPS = [
   { id: 'listek', name: 'Delikatesy Zielony Listek', n: 14, every: 2, price: 2.4, need: 5, eco: true },
   { id: 'kogut', name: 'Restauracja Pod Kogutem', n: 30, every: 2, price: 2.6, need: 10, eco: true },
   { id: 'ekosiec', print: true, name: 'Sieć Eko Spiżarnia', n: 120, every: 2, price: 2.1, need: 15, eco: true },
+  { id: 'hotel', print: true, name: 'Hotel Pod Dębem', n: 36, every: 2, price: 2, need: 8, big: true },   // big: tylko klasy L i XL
   { id: 'centrala', print: true, name: 'Centrala Krajowa', n: 1200, every: 3, price: 1.1, need: 22, pickup: true, fame: 30 },
   { id: 'eksport', print: true, name: 'Eksport za granicę', n: 2000, every: 4, price: 1.3, need: 28, pickup: true, fame: 60 },   // fame: potrzebna rozpoznawalność marki
 ];
@@ -71,7 +72,12 @@ const EQUIP = [
   { id: 'perch', name: 'Grzędy', price: 120, mood: 8 },
   { id: 'straw', name: 'Bele słomy', price: 140, mood: 8 },
   { id: 'dust', name: 'Kąpiel piaskowa', price: 160, mood: 10 },
+  { id: 'manure', name: 'Taśma do pomiotu', price: 260, mood: 8, need: 'perch' },   // need: co trzeba kupić wcześniej
 ];
+// KLIMAT: poniżej light godzin dnia i powyżej heat stopni kury niosą mniej. perH, perC: jaka część jajek na godzinę i na stopień, roof: o ile cieplej jest w hali niż na dworze
+const CLIMATE = { price: 260, light: 11, lamps: 15, perH: .06, heat: 27, perC: .035, max: .25, roof: 3, small: 3 };
+// OBORNIK: kg na kurę dziennie, ile mieści przyczepa i ile rolnik płaci za pełną
+const DUNG = { kg: .13, cap: 60, pay: 25 };
 const BULK = { kg: 150, price: 170 };
 const LOANS = [1500, 3000, 6000, 15000], LOAN = { cost: .12, days: 40, need: 5, late: .01 };   // cost: odsetki, need: tylu dostaw chce bank
 // RASY. lay: ile niesie względem wiejskiej, eco: znosi jajka ekologiczne, body/head/leg: kolory (leg to mnożnik)
@@ -130,6 +136,7 @@ const TASKS = [
   { text: 'Kup robota zbieracza', now: s => +s.robot, goal: 1, pay: 60 },
   { text: 'Kup stół pakujący', now: s => +s.packer, goal: 1, pay: 60, fresh: 1 },
   { text: 'Zbuduj halę', now: s => hallCount(s), goal: 1, pay: 150 },
+  { text: 'Kup sortownicę', now: s => +!!s.grader, goal: 1, pay: 100, fresh: 1 },
   { text: 'Miej 100 kur w halach', now: s => hallHens(s) + (isMain(s) ? s.hens.length : 0), goal: 100, pay: 200 },
   { text: 'Umowa z Siecią marketów', now: s => +s.deals.some(d => d.id === 'siec'), goal: 1, pay: 250 },
   { text: 'Zapełnij trzy hale', now: s => s.halls.filter(h => h.n >= hallCap(h)).length + (isMain(s) && space(s) < 1), goal: 3, pay: 800 },
@@ -154,6 +161,8 @@ const PRINTER = { price: 90, byHand: .0025 };                                 //
 const ROBOT = { price: 120, speed: .62, x: 2.4, z: 3.72 };                    // x, z: stacja ładowania
 
 const PACKER = { price: 180, bonus: .1 };                                     // bonus: o ile drożej płaci miasteczko za jajka w kartonikach
+// SORTOWNICA: pay to mnożnik ceny na targu dla S, M, L i XL, from to dolne granice klas w gramach, crack to część pękniętych jajek, b to cena klasy B
+const GRADER = { price: 450, pay: [.85, 1, 1.1, 1.25], from: [53, 63, 73], sd: 6, crack: .03, b: .6 };
 const LINK = { price: 1200, more: .1 };                                       // wspólna taśma hal: more: o ile więcej całych jajek
 
 // NIESPODZIANKI: pierwsze trzy o stałej porze, żeby początek był ciekawy, potem co kilka dni losowo

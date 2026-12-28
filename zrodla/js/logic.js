@@ -6,7 +6,7 @@ const eggs = n => n + (n === 1 ? ' jajko' : n % 10 > 1 && n % 10 < 5 && (n % 100
 
 const freshName = (list, used) => list.find(n => !used.some(h => h.name === n)) || list[Math.random() * list.length | 0];
 function addHen(st, id = st.nextId++, tint = (id - 1) % FEATHERS.length, b = 'w') {
-  const h = { id, b, name: freshName(NAMES, st.hens), tint, mood: 70, pet: false, lay: [] };
+  const h = { id, b, name: freshName(NAMES, st.hens), tint, mood: 70, pet: false, lay: [], d0: st.day };
   st.hens.push(h); return h;
 }
 function newGame() {
@@ -26,7 +26,8 @@ function upgrade(s) {
   s.belt ??= false; s.autoFeed ??= false; s.autoBuy ??= false; s.halls ??= []; s.debt ??= 0; s.instal ??= 0;
   if (s.yard === undefined) { const n = s.hens.length + s.cocks.length; s.yard = n > 24 ? 2 : n > 11 ? 1 : 0; if (s.won) s.task++; }   // starsze farmy dostają wybieg w prezencie
   s.y0 ??= new Date().getFullYear(); if (s.live === undefined) { s.live = true; s.news = s.day > 1; } s.seen ??= Date.now(); delete s.away; s.incFirst ??= true; s.mixEco ??= true; s.sorter ??= false; s.brand ??= { name: '', color: 0 }; s.fame ??= 0; s.won ??= 0;
-  if (s.raw === undefined) { s.raw = 0; s.task = s.task > 20 ? s.task + 2 : Math.min(s.task, 18); } if (s.packer === undefined) { const old = TASKS.filter(t => !t.fresh); s.task = s.task < old.length ? TASKS.indexOf(old[s.task]) : TASKS.length; s.packer = s.link = false; } s.printer ??= false; s.robot ??= false; s.bot = null; s.farmNo ??= '0000' + String(1000 + Math.random() * 9000 | 0);
+  if (s.grader === undefined) { if (s.packer !== undefined && s.task >= TASKS.findIndex(t => t.text === 'Kup sortownicę')) s.task++; s.grader = false; s.sz = [0, 0, 0, 0]; s.clsB = 0; }
+  if (s.raw === undefined) { s.raw = 0; s.task = s.task > 20 ? s.task + 2 : Math.min(s.task, 18); } if (s.packer === undefined) { const old = TASKS.filter(t => !t.fresh); s.task = s.task < old.length ? TASKS.indexOf(old[s.task]) : TASKS.length; s.packer = s.link = false; } s.printer ??= false; s.robot ??= false; s.bot = null; s.clima ??= false; s.farmNo ??= '0000' + String(1000 + Math.random() * 9000 | 0);
   s.halls.forEach(hallFix); s.eq ??= { perch: 1, straw: 1 };
   s.ecoB ??= 0; s.ecoNest ??= 0; s.staff ??= []; s.paid ??= []; s.jobs ??= {}; for (const h of s.hens) h.b ??= 'w'; for (const c of [...s.chicks, ...s.inc]) c.b ??= 'w';
   for (const k of ['put', 'hatched', 'cocks', 'signed', 'deliveries', 'market', 'town', 'eco']) s.stats[k] ??= 0;
@@ -38,23 +39,40 @@ function upgrade(s) {
 // --- Zbyt: sąsiedzi, targ, umowy, wyjazdy ---
 const now = st => st.day + st.t;
 const eggPrice = st => Math.round(EGG.price * (1 - SATE.cut * st.sat) * 20) / 20;
-function quoteMarket(st, n, eco = 0) {   // najpierw jajka eko, bo są droższe
-  let r = st.rate, sum = 0; for (let i = 0; i < n + eco; i++) { sum += MARKET.price * mult(st) * r * (i < eco ? ECO.market : 1); r = Math.max(MARKET.floor, r * (1 - MARKET.drop)); } return { pay: Math.round(sum * 10) / 10, r };
+function quoteMarket(st, n, eco = 0, f = 1) {   // najpierw jajka eko, bo są droższe
+  let r = st.rate, sum = 0; for (let i = 0; i < n + eco; i++) { sum += MARKET.price * mult(st) * r * (i < eco ? ECO.market : 1); r = Math.max(MARKET.floor, r * (1 - MARKET.drop)); } return { pay: Math.round(sum * f * 10) / 10, r };
 }
 const shop = id => SHOPS.find(s => s.id === id);
 const mult = st => (1 + (st.sorter ? SORTER.bonus : 0) + (st.packer ? PACKER.bonus : 0)) * (1 + FAME.bonus * st.fame / 100);   // o ile więcej płaci miasteczko
 const dealPrice = (st, s) => Math.round(s.price * mult(st) * 100) / 100;
-const canSign = (st, s) => st.ride > 0 && (!s.print || st.printer) && st.fame >= (s.fame || 0) && st.stats.deliveries >= s.need && !st.deals.some(d => d.id === s.id) && !(st.pause[s.id] > now(st));
+const canSign = (st, s) => st.ride > 0 && (!s.print || st.printer) && (!s.big || st.grader) && st.fame >= (s.fame || 0) && st.stats.deliveries >= s.need && !st.deals.some(d => d.id === s.id) && !(st.pause[s.id] > now(st));
 function sign(st, id) { const s = shop(id); if (!canSign(st, s)) return false; st.deals.push({ id, from: now(st), due: now(st) + s.every, trust: TRUST }); st.stats.signed++; return true; }
 const open = (st, d) => now(st) >= d.from;                              // czy można już wieźć kolejną dostawę
 function buyRide(st) { const n = RIDES[st.ride + 1]; if (!n || st.trip || st.money < n.price) return false; st.money -= n.price; st.ride++; return true; }
 function barterRide(st) { if (st.ride || st.basket < BARTER) return false; st.basket -= BARTER; st.raw = Math.max(0, st.raw - BARTER); st.stats.sold += BARTER; st.today.sold += BARTER; st.ride = 1; return true; }
 function buyCrates(st) { const n = CRATES[st.crates + 1]; if (!n || st.money < n.price) return false; st.money -= n.price; st.crates++; return true; }
+// --- Sortownica: klasy wagowe. sz to liczba jajek S, M, L i XL w magazynie, razem tyle co stock ---
+const SMALL_FIRST = [0, 1, 2, 3], BIG_FIRST = [2, 3, 1, 0], BIG_DOWN = [3, 2, 1, 0], sizesOf = st => st.grader ? [...st.sz] : [0, stock(st), 0, 0];
+function takeSz(z, n, order) { let v = 0; for (const i of order) { const k = Math.min(z[i], n); z[i] -= k; n -= k; v += k * GRADER.pay[i]; } return v + n; }   // zwraca wartość zabranych jajek w cenach klasy M
+// Młoda kura niesie mniejsze jajka, dojrzała i zadowolona większe. Rasa też ma znaczenie.
+const EGG_G = { w: 0, n: 1, z: -2.5, m: 2.5 }, eggGram = (b, age, mood) => 52 + 9 * clamp(age / 20, 0, 1) + 5 * mood / 100 + EGG_G[b];
+const below = x => { const t = 1 / (1 + .3275911 * Math.abs(x) / Math.SQRT2), e = 1 - (((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - .284496736) * t * t * Math.exp(-x * x / 2) - .254829592 * t * Math.exp(-x * x / 2); return x < 0 ? (1 - e) / 2 : (1 + e) / 2; };
+function sizeMix(st) {   // jaka część jajek wpada do S, M, L i XL
+  const out = [0, 0, 0, 0]; let sum = 0; const hot = CLIMATE.small * heatLoss(st) / CLIMATE.max, add = (g, w) => { const c = GRADER.from.map(f => below((f - g + hot) / GRADER.sd)); sum += w; out[0] += w * c[0]; out[1] += w * (c[1] - c[0]); out[2] += w * (c[2] - c[1]); out[3] += w * (1 - c[2]); };
+  for (const h of st.hens) add(eggGram(h.b, h.d0 === undefined ? 30 : now(st) - h.d0, h.mood), BREEDS[h.b].lay * (.5 + h.mood / 200));
+  for (const h of st.halls) if (h.n) for (const [b, n] of Object.entries(hallFix(h).k)) if (n) add(eggGram(b, h.age, h.mood), n * BREEDS[b].lay * .9);
+  return sum ? out.map(v => v / sum) : [.1, .5, .35, .05];
+}
+function sizeSync(st) {   // nowe jajka przechodzą przez wagę, a z tych, które ubyły, najpierw znikają małe
+  const z = st.sz; let n = stock(st) - z.reduce((a, b) => a + b, 0); if (n < 0) takeSz(z, -n, SMALL_FIRST); if (n <= 0) return;
+  const m = sizeMix(st); for (; n > 0; n--) { if (Math.random() < GRADER.crack) { if (Math.random() < st.ecoB / stock(st)) st.ecoB--; else if (st.basket) st.basket--; else st.ecoB--; st.clsB++; continue; } let a = Math.random(), i = 0; while (i < 3 && (a -= m[i]) > 0) i++; z[i]++; }
+}
+const buyGrader = st => !st.grader && st.packer && buy(st, GRADER.price, () => { st.grader = true; st.sz = [0, 0, 0, 0]; st.clsB = 0; sizeSync(st); });
 // Podpowiada, co zabrać: najpierw to, co najpilniejsze.
 function suggest(st, push) {   // push: magazyn się zapełnia, więc lepsza część zamówienia niż targ
     // najpilniejsze najpierw; część zamówienia tylko wtedy, gdy zapełni pojazd
-  const full = RIDES[st.ride]?.cap || 0; let cap = full, n = st.basket, e = st.ecoB, keep = ecoKeep(st); const l = [];
-  for (const d of [...st.deals].sort((a, b) => a.due - b.due)) { const s = shop(d.id); if (s.pickup || !open(st, d) || !cap) continue; const k = Math.min(owes(d), cap, s.eco ? e : n + ecoFree(st, e, keep)); if (!k || k < owes(d) && (push ? k < full * .3 : k < full * .75 || owes(d) <= full)) continue; l.push(d.id); cap -= k; if (s.eco) { e -= k; keep = Math.max(0, keep - k); } else { const m = Math.min(n, k); n -= m; e -= k - m; } }
+  const full = RIDES[st.ride]?.cap || 0; let cap = full, n = st.basket, e = st.ecoB, keep = ecoKeep(st); const l = [], z = sizesOf(st);
+  for (const d of [...st.deals].sort((a, b) => a.due - b.due)) { const s = shop(d.id); if (s.pickup || !open(st, d) || !cap) continue; const k = Math.min(owes(d), cap, s.eco ? e : n + ecoFree(st, e, keep), s.big ? z[2] + z[3] : 1e9); if (!k || k < owes(d) && (push ? k < full * .3 : k < full * .75 || owes(d) <= full)) continue; l.push(d.id); cap -= k; takeSz(z, k, s.big ? BIG_FIRST : SMALL_FIRST); if (s.eco) { e -= k; keep = Math.max(0, keep - k); } else { const m = Math.min(n, k); n -= m; e -= k - m; } }
   return l;
 }
 // Zwykły kupiec weźmie też jajka eko, gdy brakuje zwykłych. Pan Rysiek i hurtownia zostawiają kupcom eko tyle, ilu jajek kury nie zdążą znieść do terminu. Gdy pakujesz sam, decydujesz o wszystkich.
@@ -67,22 +85,25 @@ const holdFor = (st, deals, day) => { let need = 0, hold = 0; for (const d of [.
 function plan(st) {
   if (!st.ride || st.trip) return null; const cap = CRATES[st.crates].cap, all = stock(st), full = RIDES[st.ride].cap, busy = all > cap * .75; let ids = suggest(st); if (busy) ids = [...new Set([...ids, ...suggest(st, true)])]; if (!load(st, ids, false).ok) ids = suggest(st);
   const l = load(st, ids, false), rest = st.deals.map(d => { const k = l.q[d.id] || 0; return k < owes(d) ? { id: d.id, got: (d.got || 0) + k, due: d.due } : { id: d.id, got: 0, due: d.due + shop(d.id).every }; }), after = all - l.n; let spare = after - holdFor(st, rest, farmDay(st)); if (all > cap * .92) spare = Math.max(spare, after - cap * .6);
+  const big = rest.find(d => shop(d.id).big); if (big && all <= cap * .92) spare = Math.min(spare, l.z[0] + l.z[1] + Math.max(0, l.z[2] + l.z[3] - owes(big)));   // duże jajka czekają na hotel
   spare = Math.floor(clamp(spare, 0, full - l.n)); const ecoUsed = ids.reduce((a, id) => a + (shop(id).eco ? l.q[id] : l.qe[id] || 0), 0), eLeft = st.ecoB - ecoUsed, nLeft = after - eLeft, e = Math.min(spare, Math.max(0, eLeft - holdFor(st, rest.filter(d => shop(d.id).eco), ecoDay(st)))), n = Math.min(spare - e, nLeft);
   return ids.length || busy && n + e >= Math.min(20, full * .25) ? { ids, n: all > cap * .5 ? n : 0, e: all > cap * .5 ? e : 0 } : null;
 }
 function load(st, ids, market) {   // q: ile jedzie do każdego sklepu, bo duże zamówienie można wozić w ratach; left i leftE: ile jeszcze można zabrać
-  let cap = RIDES[st.ride]?.cap || 0, a = st.basket, b = st.ecoB, n = 0, ok = true, keep = 0; const q = {}, qe = {};
-  for (const id of ids) { const s = shop(id), d = st.deals.find(d => d.id === id), k = q[id] = Math.max(0, Math.min(d ? owes(d) : 0, cap, s.eco ? b : a + ecoFree(st, b, keep))); if (!k) ok = false; cap -= k; n += k; if (s.eco) b -= k; else { const m = Math.min(a, k); a -= m; b -= qe[id] = k - m; } }
+  let cap = RIDES[st.ride]?.cap || 0, a = st.basket, b = st.ecoB, n = 0, ok = true, keep = 0; const q = {}, qe = {}, z = sizesOf(st);
+  for (const id of ids) { const s = shop(id), d = st.deals.find(d => d.id === id), k = q[id] = Math.max(0, Math.min(d ? owes(d) : 0, cap, s.eco ? b : a + ecoFree(st, b, keep), s.big ? z[2] + z[3] : 1e9)); if (!k) ok = false; takeSz(z, k, s.big ? BIG_FIRST : SMALL_FIRST); cap -= k; n += k; if (s.eco) b -= k; else { const m = Math.min(a, k); a -= m; b -= qe[id] = k - m; } }
   const me = market && ok ? Math.min(b, cap, market.e ?? 1e9) : 0, mn = market && ok ? Math.min(a, cap - me, market.n ?? 1e9) : 0;
-  return { n, ok, q, qe, left: Math.min(a + ecoFree(st, b, keep), cap), leftE: Math.min(b, cap), mn, me, market: mn + me };
+  const zl = [...z], f = mn + me && st.grader ? takeSz(zl, mn + me, st.deals.some(d => shop(d.id).big) ? SMALL_FIRST : BIG_DOWN) / (mn + me) : 1;   // f: ile razy droższe są zabrane klasy
+  return { n, ok, z, zl, f, big: z[2] + z[3], q, qe, left: Math.min(a + ecoFree(st, b, keep), cap), leftE: Math.min(b, cap), mn, me, market: mn + me };
 }
 const quitDeal = (st, id) => { const n = st.deals.length; st.deals = st.deals.filter(d => d.id !== id); return st.deals.length < n; };   // rezygnacja bez kary, umowę można podpisać znowu
 function depart(st, ids, market) {
+  if (st.grader) sizeSync(st);
   const l = load(st, ids, market); if (!st.ride || st.trip || !l.ok || !(l.n + l.market)) return false;
   let pay = 0;
   for (const id of ids) { const d = st.deals.find(d => d.id === id), s = shop(id), k = l.q[id]; pay += k * dealPrice(st, s); if (s.eco) st.ecoB -= k; else { st.ecoB -= l.qe[id]; st.basket -= k - l.qe[id]; } if (k < owes(d)) { d.got = (d.got || 0) + k; continue; } d.got = 0; d.from = d.due; d.due += s.every; d.trust = Math.min(TRUST, d.trust + 1); st.stats.deliveries++; }
-  if (l.market) { const q = quoteMarket(st, l.mn, l.me); pay += q.pay; st.rate = q.r; st.stats.market += l.market; st.basket -= l.mn; st.ecoB -= l.me; }
-  st.stats.sold += l.n + l.market; st.today.sold += l.n + l.market;
+  if (l.market) { const q = quoteMarket(st, l.mn, l.me, l.f); pay += q.pay; st.rate = q.r; st.stats.market += l.market; st.basket -= l.mn; st.ecoB -= l.me; }
+  if (st.grader) st.sz = l.zl; st.stats.sold += l.n + l.market; st.today.sold += l.n + l.market;
   const load1 = l.n + l.market, all = stock(st) + load1, bare = Math.min(st.raw, all), raw = Math.max(0, load1 - (all - bare)); st.raw = bare - raw;   // najpierw jadą te już ostemplowane
   st.trip = { k: 0, dur: RIDES[st.ride].time + STOP * (ids.length + (l.market ? 1 : 0)), pay, eggs: l.n + l.market }; if (raw) { st.trip.raw = raw; st.trip.k = st.trip.k0 = -raw * PRINTER.byHand / st.trip.dur; } return true;
 }
@@ -99,16 +120,26 @@ function trade(st, d, ev) {
 // --- Linia produkcyjna: hale liczą kury hurtem ---
 // Stado hali: ile kur której rasy. Mieszanka eko niesie tyle, co dawniej zwykła hala eko.
 const mixOf = (eco, n) => eco ? { z: Math.round(n / 4), m: n - Math.round(n / 4) } : { w: n }, hallBreeds = h => h.eco ? ['z', 'm'] : ['w', 'n'];
-const hallFix = h => { if (!(h.mood >= 0)) h.mood = HALL_MOOD.base; h.k ??= mixOf(h.eco, h.n); h.eq ??= {}; return h; };
+const hallFix = h => { if (!(h.mood >= 0)) h.mood = HALL_MOOD.base; h.k ??= mixOf(h.eco, h.n); h.eq ??= {}; h.age ??= h.n ? 30 : 0; return h; };
 // i: numer hali, a -1 to hala główna
 const eqOf = (st, i) => i < 0 ? st.eq ??= { perch: 1, straw: 1 } : hallFix(st.halls[i]).eq, eqMood = eq => EQUIP.reduce((a, e) => a + (eq[e.id] ? e.mood : 0), 0), hallBase = h => (h.eco ? HALL_MOOD.eco : HALL_MOOD.base) + eqMood(h.eq), calmOf = st => HEN.calm + (isMain(st) ? eqMood(eqOf(st, -1)) : 0);
-function buyEquip(st, i, id) { const e = EQUIP.find(e => e.id === id), eq = eqOf(st, i); return !!e && !eq[id] && buy(st, e.price, () => eq[id] = 1); }
+function buyEquip(st, i, id) { const e = EQUIP.find(e => e.id === id), eq = eqOf(st, i); return !!e && !eq[id] && (!e.need || !!eq[e.need]) && buy(st, e.price, () => eq[id] = 1); }
 const hallHens = st => st.halls.reduce((a, h) => a + h.n, 0);
 const buy = (st, price, f) => { if (st.money < price) return false; st.money -= price; f(); return true; };
 const buyBelt = st => !st.belt && buy(st, BELT.price, () => st.belt = true);
 const buyPrinter = st => !st.printer && st.belt && buy(st, PRINTER.price, () => { st.printer = true; st.raw = 0; });
 const buyPacker = st => !st.packer && st.printer && buy(st, PACKER.price, () => st.packer = true);
-const hallPerDay = (st, h) => Object.entries(hallFix(h).k).reduce((a, [b, n]) => a + n * BREEDS[b].lay, 0) * hallLay(st) * (.7 + .6 * h.mood / 100);
+// --- Klimat: długość dnia i temperatura jak w Polsce, a pogoda danego dnia zawsze taka sama ---
+const dayOfYear = st => { const q = dateOf(st); return Math.round((Date.UTC(2023, q.m, Math.min(q.d, 28)) - Date.UTC(2023, 0, 1)) / 864e5) + 1; };
+const dayLen = st => 12.2 + 4.4 * Math.cos((dayOfYear(st) - 172) / 365 * Math.PI * 2);
+function weather(st) {   // hi: najcieplej tego dnia, lo: najzimniej
+  const c = weather.c ??= {}; if (c.k !== st.day + '|' + st.y0) { const f = n => { const q = Math.sin((st.day + n) * 12.9898) * 43758.5; return q - Math.floor(q); }, m = 12.5 + 12.5 * Math.cos((dayOfYear(st) - 201) / 365 * Math.PI * 2), w = (f(0) + f(1) * .6 - .8) * 6.5; c.hi = m + w; c.lo = m + w * .6 - 9; c.len = dayLen(st); c.k = st.day + '|' + st.y0; } return c;
+}
+const tempOut = st => { const w = weather(st), t = st.dark !== undefined ? 1 + st.dark * .5 : st.t; return w.lo + (w.hi - w.lo) * Math.max(0, st.dark !== undefined ? .45 * (1 - st.dark) : Math.sin(Math.PI * Math.min(1, .12 + t * .72))); };
+const warmIn = (st, out) => { const v = Math.max(out + CLIMATE.roof, 6 + (out + 10) * .25); return st.clima ? v > 23 ? 23 + (v - 23) * .35 : Math.max(18, v) : v; };   // sterownik: wentylatory w upał, a zimą przymknięte, żeby nie uciekało ciepło
+const heatLoss = st => clamp((warmIn(st, weather(st).hi) - CLIMATE.heat) * CLIMATE.perC, 0, CLIMATE.max), lightLoss = st => st.clima ? 0 : clamp((CLIMATE.light - weather(st).len) * CLIMATE.perH, 0, CLIMATE.max);
+const climate = st => 1 - heatLoss(st) - lightLoss(st), buyClimate = st => !st.clima && buy(st, CLIMATE.price, () => st.clima = true);
+const hallPerDay = (st, h) => Object.entries(hallFix(h).k).reduce((a, [b, n]) => a + n * BREEDS[b].lay, 0) * hallLay(st) * (.7 + .6 * h.mood / 100) * climate(st);
 const grainKg = h => Math.ceil(h.n * HALL_MOOD.kg * 10) / 10, canGrain = (st, h) => h.n > 0 && h.fed !== st.day && st.dark === undefined && st.sack >= grainKg(h);
 function grainHall(st, i) { const h = st.halls[i]; if (!canGrain(st, h)) return false; st.sack -= grainKg(h); h.fed = st.day; h.mood = Math.min(100, h.mood + HALL_MOOD.grain); return true; }
 // Własny obchód: ziarno, jeśli jeszcze go dziś nie było, i premia za wizytę. Zwraca, ile przybyło humoru, albo -1, gdy brakuje paszy.
@@ -145,10 +176,10 @@ const mainPrice = st => st.halls.length ? MAIN.again : MAIN.price;
 // Kurnik zmienia się w halę: całe stado przechodzi, taśma i łąka są w cenie
 const buyMain = st => !isMain(st) && buy(st, mainPrice(st), () => { st.coop = 3; st.yard = 3; st.belt = true; });
 const buyHall = st => st.halls.length < hallMax(st) && buy(st, hallPrice(st), () => st.halls.push({ n: 0, acc: 0, eco: false, mood: HALL_MOOD.base, k: {} }));
-function fillHall(st, i, n, b = hallBreeds(st.halls[i])[0]) { const h = st.halls[i]; n = Math.min(n, hallCap(h) - h.n, Math.floor(st.money / HALL.hen[b])); if (n < 1 || !hallBreeds(h).includes(b)) return 0; st.money -= n * HALL.hen[b]; h.n += n; h.k[b] = (h.k[b] || 0) + n; return n; }
+function fillHall(st, i, n, b = hallBreeds(st.halls[i])[0]) { const h = st.halls[i]; n = Math.min(n, hallCap(h) - h.n, Math.floor(st.money / HALL.hen[b])); if (n < 1 || !hallBreeds(h).includes(b)) return 0; st.money -= n * HALL.hen[b]; h.age = hallFix(h).age * h.n / (h.n + n); h.n += n; h.k[b] = (h.k[b] || 0) + n; return n; }
 // Wymiana na lepszą rasę: stara kura odchodzi za kilka złotych
 const swapCost = (h, n) => n * (HALL.hen[hallBreeds(h)[1]] - ECO.refund), swapMax = h => Math.min(20, h.k[hallBreeds(h)[0]] || 0);
-function swapHens(st, i) { const h = st.halls[i], [a, b] = hallBreeds(h), n = swapMax(h); return n > 0 && buy(st, swapCost(h, n), () => { h.k[a] -= n; h.k[b] = (h.k[b] || 0) + n; }); }
+function swapHens(st, i) { const h = st.halls[i], [a, b] = hallBreeds(h), n = swapMax(h); return n > 0 && buy(st, swapCost(h, n), () => { h.k[a] -= n; h.k[b] = (h.k[b] || 0) + n; h.age *= 1 - n / h.n; }); }
 const hallCap = h => h.eco ? ECO.hallCap : HALL.cap;
 function ecoHall(st, i) { const h = st.halls[i]; return !h.eco && buy(st, ECO.hallPrice, () => { h.eco = true; const x = Math.max(0, h.n - ECO.hallCap); h.n -= x; h.k = mixOf(true, h.n); st.money += x * ECO.refund; }); }
 const buyBulk = st => buy(st, BULK.price, () => st.sack += BULK.kg);
@@ -162,7 +193,9 @@ function line(st, d, ev) {
   let need = hallHens(st) * HALL.eat * d; const fed = st.sack >= need && need > 0; if (fed) st.sack -= need;
   const was = st.stop; st.stop = !need ? '' : !fed ? 'pasza' : room(st) < 1 ? 'miejsce' : '';
   if (st.stop && st.stop !== was) ev('stop', st.stop);
-  for (const h of st.halls) if (hallFix(h).n) h.mood = st.stop === 'pasza' ? Math.max(10, h.mood - HALL_MOOD.hungry * d) : h.mood + (hallBase(h) - h.mood) * Math.min(1, HALL_MOOD.pull * d);
+  for (const h of st.halls) if (hallFix(h).n) h.age += d;
+  for (const h of st.halls) if (h.n) h.mood = st.stop === 'pasza' ? Math.max(10, h.mood - HALL_MOOD.hungry * d) : h.mood + (hallBase(h) - h.mood) * Math.min(1, HALL_MOOD.pull * d);
+  for (let i = isMain(st) ? -1 : 0; i < st.halls.length; i++) { const eq = eqOf(st, i); if (eq.perch && eq.manure) eq.dung = Math.min(DUNG.cap, (eq.dung || 0) + (i < 0 ? st.hens.length : st.halls[i].n) * DUNG.kg * d); }   // taśma zapełnia przyczepę
   if (!st.stop) for (const h of st.halls) { h.acc += hallPerDay(st, h) * d; const n = Math.min(Math.floor(h.acc), room(st)); h.acc -= n; if (h.eco) { st.ecoB += n; st.stats.eco += n; } else st.basket += n; st.today.laid += n; st.stats.collected += n; if (h.acc > 3) h.acc = 3; }
   for (const c of st.deals) { const s = shop(c.id); if (s.pickup && open(st, c) && st.basket + ecoFree(st, st.ecoB, ecoKeep(st)) >= s.n) { const pay = s.n * dealPrice(st, s); { const m = Math.min(st.basket, s.n); st.basket -= m; st.ecoB -= s.n - m; } st.money += pay; c.from = c.due; c.due += s.every; c.trust = Math.min(TRUST, c.trust + 1); st.stats.deliveries++; st.stats.sold += s.n; st.stats.town += pay; st.today.sold += s.n; st.today.earned += pay; ev('pickup', { s, pay }); } }
 }
@@ -244,25 +277,28 @@ function brood(st, d, ev) {
   st.cockRate = Math.min(1, st.cockRate + COCK.recover * d);
 }
 const flockMood = st => st.hens.reduce((a, h) => a + h.mood, 0) / Math.max(1, st.hens.length);
-const layPerDay = st => st.hens.reduce((a, h) => a + (.5 + .5 * h.mood / 100) * BREEDS[h.b].lay + (h.mood >= 80 ? .25 : 0), 0);   // ile jajek zapowiada dzisiejsze zadowolenie
+const layPerDay = st => st.hens.reduce((a, h) => a + (.5 + .5 * h.mood / 100) * BREEDS[h.b].lay + (h.mood >= 80 ? .25 : 0), 0) * climate(st);   // ile jajek zapowiada dzisiejsze zadowolenie
 function planDay(st) {
   for (const h of st.hens) {
     h.pet = false; h.lay = [];
-    for (let e = (.5 + .5 * h.mood / 100) * BREEDS[h.b].lay; e > 0; e--) if (Math.random() < e) h.lay.push(rnd(.05, .6));
-    if (h.mood >= 80 && Math.random() < .25) h.lay.push(rnd(.62, .85)); h.lay.sort((a, b) => a - b);
+    for (let e = (.5 + .5 * h.mood / 100) * BREEDS[h.b].lay * climate(st); e > 0; e--) if (Math.random() < e) h.lay.push(rnd(.05, .6));
+    if (h.mood >= 80 && Math.random() < .25 * climate(st)) h.lay.push(rnd(.62, .85)); h.lay.sort((a, b) => a - b);
   }
   const who = [0, 1, 2, 3].sort(() => Math.random() - .5);
   st.plan = Array.from({ length: VISITS.perDay }, (_, i) => ({ who: who[i], at: VISITS.first + i * VISITS.gap + rnd(0, .06), want: Math.round(rnd(...VISITS.want)) }));
 }
 // Świt: podsumowanie wczoraj, wypłaty, rata i plan na nowy dzień
 function dawn(st, ev) {
-    const sum = st.today; st.day++; st.t = Math.max(0, (st.dark - 1) * nightSec(st) / lightSec(st)); delete st.dark;
+    const sum = st.today; if (st.clsB) { sum.b = st.clsB; sum.bPay = Math.round(st.clsB * GRADER.b * 100) / 100; st.clsB = 0; st.money += sum.bPay; sum.earned += sum.bPay; st.stats.town += sum.bPay; }   // piekarnia odbiera klasę B
+    for (let i = isMain(st) ? -1 : 0; i < st.halls.length; i++) { const eq = eqOf(st, i); if (eq.dung >= DUNG.cap - .01) { eq.dung = 0; sum.dung = (sum.dung || 0) + DUNG.pay; } } if (sum.dung) { st.money += sum.dung; sum.earned += sum.dung; }   // rolnik zabiera pełne przyczepy
+    st.day++; st.t = Math.max(0, (st.dark - 1) * nightSec(st) / lightSec(st)); delete st.dark;
     sum.tight = perHen(st) < RUN.perHen && st.hens.some(h => BREEDS[h.b].eco);
     st.paid = []; sum.wages = 0; for (const id of st.staff) { let w = wageOf(st, STAFF.find(s => s.id === id)); if (st.away) w = Math.min(w, Math.max(0, sum.earned - sum.wages));   // gdy Cię nie ma, pensje idą tylko z bieżących zarobków
       if (st.money >= w) { st.money -= w; sum.wages += w; st.paid.push(id); } } st.jobs = {}; st.bot = st.botAt = null; sum.unpaid = st.staff.length - st.paid.length;
     if (st.debt && !st.away) { sum.instal = payLoan(st, st.instal); if (st.debt && sum.instal < st.instal) st.debt = Math.round(st.debt * (1 + LOAN.late)); } st.cust = []; st.today = { laid: 0, sold: 0, earned: 0 };
     // Pomoc sąsiedzka, gdy nie ma już z czego ruszyć
     if (st.sack + st.trough < .3 && st.money < FEED.price && st.basket + st.nest + st.grass.length < 5) { st.sack += 5; ev('gift'); }
+    if (!st.clima) { const a = lightLoss(st), b = heatLoss(st); if (a > .04) sum.short = a; if (b > .04) sum.hot = b; }
     st.rate = clamp(st.rate + rnd(-MARKET.noise, MARKET.noise), MARKET.floor, 1.25); planDay(st); ev('day', sum);
 }
 // Posuwa czas. ev(nazwa, dane) mówi grafice, co się stało. spot(kura) podaje miejsce jajka w trawie.
@@ -277,6 +313,7 @@ function surprise(st, ev, spot) {
 }
 function adopt(st) { const h = st.stray; if (!h || space(st) < 1) return null; st.stray = null; h.pet = false; st.hens.push(h); return h; }
 function step(st, sec, ev, spot) {
+  if (st.grader) sizeSync(st);
   if (st.dark !== undefined) {   // noc: wszystko śpi, tylko pojazd dojeżdża do domu, a ostatni sąsiad wraca do siebie
     st.dark += sec / nightSec(st); tripStep(st, sec / lightSec(st), ev); for (const c of st.cust) { if (c.s !== 'out') { c.s = 'out'; c.k = 0; } c.k += sec / walkSec(st); } st.cust = st.cust.filter(c => c.k < 1);
     if (st.dark >= 1) dawn(st, ev); return;
