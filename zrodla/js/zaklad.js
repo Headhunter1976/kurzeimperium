@@ -134,7 +134,9 @@ function makePasture(i) {
 // HALA: betonowy cokół, ściany i dach z blachy, okna, klapy dla kur, wentylatory, silos i lampy
 function makeHall(i, link) {
   const W = 12, D = 4.4, p = [], wall = 0xe8e2d2, dark = 0x39434a, roof = 0x46565f, door = 0x7d2b22, alu = 0xc4c9cc, zf = 1.2, zb = -3.2, zc = -1, y0 = .52, H = 2.2, sl = .45, top = H + D / 2 * Math.tan(sl) + .06, len = D / 2 / Math.cos(sl) + .42;
-  p.push([box(W + .06, y0, D + .06), 0x9b968c, M(0, y0 / 2, zc), 'concrete'], [box(W + .8, .06, .95), 0xa8a297, M(0, .025, zf + .48), 'concrete'], [box(W, H - y0, D - .02), 0xb9b3a4, M(0, (H + y0) / 2, zc), 'matte'], [sheet(W, H - y0), wall, M(0, y0, zf), 'tin'], [sheet(W, H - y0), wall, M(0, y0, zb, 0, Math.PI), 'tin'], ...pair(q => [sheet(D, H - y0), wall, M(q * W / 2, y0, zc, 0, q * Math.PI / 2), 'tin']));
+  const inn = 0xcfc4ab, gw = .62; for (const [a, b] of [[-W / 2, GATE_X - gw], [GATE_X + gw, W / 2]]) { p.push([box(b - a, y0, .14), 0x9b968c, M((a + b) / 2, y0 / 2, zf - .04), 'concrete']); wallWith(p, a, b, y0 - .02, H, FLAPS.filter(x => x > a && x < b).map(flapHole), (u, y, d) => M(u, y, zf - d), wall, inn); }
+  p.push(...flapParts(zf), ...nestBoxes(-2.95, true), [box(gw * 2, H - 1.96, .1), wall, M(GATE_X, (H + 1.96) / 2, zf - .03), 'tin'], [box(W - .1, .05, D - .1), 0xc2a262, M(0, .035, zc), 'dirt'], ...Array.from({ length: 110 }, (_, k) => { const f = n => { const q = Math.sin(k * 12.9898 + n * 78.233) * 43758.5; return q - Math.floor(q); }; return [box(.18 + f(3) * .16, .004, .008), [0xd9bd78, 0xc9a65a, 0xe6cf92][k % 3], M(-1.5 + f(1) * 6.8, .064 + f(4) * .01, zb + .8 + f(2) * 3.3, 0, f(5) * 6.3)]; }));
+  p.push([box(W + .06, y0, .14), 0x9b968c, M(0, y0 / 2, zb + .04), 'concrete'], ...pair(q => [box(.14, y0, D + .06), 0x9b968c, M(q * (W / 2 - .04), y0 / 2, zc), 'concrete']), [box(W, H - y0, .05), inn, M(0, (H + y0) / 2, zb + .04), 'wood'], ...pair(q => [box(.05, H - y0, D), inn, M(q * (W / 2 - .04), (H + y0) / 2, zc), 'wood']), [box(W + .8, .06, .95), 0xa8a297, M(0, .025, zf + .48), 'concrete'], [sheet(W, H - y0), wall, M(0, y0, zb, 0, Math.PI), 'tin'], ...pair(q => [sheet(D, H - y0), wall, M(q * W / 2, y0, zc, 0, q * Math.PI / 2), 'tin']));
   const tri = new THREE.Shape([new THREE.Vector2(-D / 2, 0), new THREE.Vector2(D / 2, 0), new THREE.Vector2(0, D / 2 * Math.tan(sl))]); p.push([new THREE.ExtrudeGeometry(tri, { depth: W, bevelEnabled: false }), wall, M(-W / 2, H, zc, 0, Math.PI / 2), 'tin']);
   for (const q of [-1, 1]) p.push(...pair(z => [box(.09, H, .09), dark, M(q * W / 2, H / 2, zc + z * D / 2), 'tin']), [box(.04, .14, len + .05), dark, new THREE.Matrix4().makeTranslation(q * (W / 2 + .33), top, zc).multiply(new THREE.Matrix4().makeRotationX(sl)).multiply(M(0, -.02, len / 2)), 'tin'], [box(.04, .14, len + .05), dark, new THREE.Matrix4().makeTranslation(q * (W / 2 + .33), top, zc).multiply(new THREE.Matrix4().makeRotationX(-sl)).multiply(M(0, -.02, -len / 2)), 'tin']);
   // dach, świetliki, kalenica, rynny i rury spustowe
@@ -143,11 +145,8 @@ function makeHall(i, link) {
   p.push([box(W + .7, .03, .22), dark, onRoof(top, zc, sl, 1).multiply(M(0, .05, .1)), 'tin'], [box(W + .7, .03, .22), dark, onRoof(top, zc, sl, -1).multiply(M(0, .05, -.1)), 'tin']);
   for (let k = 0; k < 4; k++) { const x = -4.9 + k * 3.25; p.push([cyl(.23, .23, .62, 20), 0xd3d8da, M(x, top + .22, zc), 'tin'], [cyl(.3, .34, .1, 20), dark, M(x, top + .1, zc), 'tin'], [cone(.36, .17, 20), dark, M(x, top + .74, zc), 'tin'], ...[0, 1, 2].map(a => rod([x + Math.cos(a * 2.1) * .21, top + .5, zc + Math.sin(a * 2.1) * .21], [x + Math.cos(a * 2.1) * .26, top + .68, zc + Math.sin(a * 2.1) * .26], .01, 0x6d7478))); }
   // okna, klapy dla kur i brama przesuwna
-  for (let k = 0; k < 9; k++) { const x = -W / 2 + .75 + k * 1.31; if (k === 6) {
-      p.push([box(1.24, 1.92, .06), door, M(x, 1.0, zf + .07), 'lak'], ...[-.56, .56].map(d => [box(.07, 1.92, .08), 0x5d1f18, M(x + d, 1.0, zf + .075), 'lak']), ...[.1, .98, 1.9].map(y => [box(1.24, .07, .08), 0x5d1f18, M(x, y, zf + .075), 'lak']), [box(.05, 1.5, .02), 0x5d1f18, M(x, .54, zf + .11, 0, 0, -.93), 'lak'], [box(2.7, .06, .07), 0x6d7478, M(x + .55, 2.03, zf + .08), 'chrome'], ...[-.4, .4].map(d => [cyl(.05, .05, .03, 14), 0x54595c, M(x + d, 1.99, zf + .13, Math.PI / 2), 'chrome']), [box(.035, .3, .04), alu, M(x - .47, 1.0, zf + .14), 'chrome'], [box(1.5, .05, .8), 0x8f8a7f, M(x, .03, zf + .5), 'concrete'],
-        [box(.26, .05, .3), 0x2c3236, M(x, 2.13, zf + .16), 'matte']); continue; }
-    p.push([box(1.08, .6, .05), 0xf0f1ee, M(x, 1.76, zf + .03), 'tin'], [box(1.18, .04, .12), alu, M(x, 1.44, zf + .07), 'tin'], [box(.035, .5, .075), 0xf0f1ee, M(x, 1.76, zf + .035), 'tin'],
-      [box(.86, .5, .06), dark, M(x, .66, zf + .02), 'tin'], [box(.74, .4, .05), 0x0e0c0a, M(x, .65, zf + .035), 'matte'], [box(.8, .42, .02), 0xa9b1b5, M(x, 1.04, zf + .17, .62), 'tin'], ...[-.36, .36].map(d => rod([x + d, .86, zf + .05], [x + d, .87, zf + .32], .008, 0x6d7478)), [box(.72, .025, .72), 0xa07a4d, M(x, .27, zf + .36, .6)], ...[0, 1, 2, 3, 4].map(q => [box(.72, .02, .025), 0x7b5a35, M(x, .41 - q * .075, zf + .14 + q * .11, .6)])); }
+  for (let k = 0; k < 9; k++) { const x = -W / 2 + .75 + k * 1.31; if (k === 6) { p.push([box(2.75, .06, .07), 0x6d7478, M(GATE_X + .62, 2.05, zf + .1), 'chrome'], [box(1.6, .05, .9), 0x8f8a7f, M(GATE_X, .03, zf + .5), 'concrete'], [box(.26, .05, .3), 0x2c3236, M(x, 2.13, zf + .16), 'matte']); continue; }
+    p.push([box(1.08, .6, .05), 0xf0f1ee, M(x, 1.76, zf + .03), 'tin'], [box(1.18, .04, .12), alu, M(x, 1.44, zf + .07), 'tin'], [box(.035, .5, .075), 0xf0f1ee, M(x, 1.76, zf + .035), 'tin']); }
   for (const q of [-1, 1]) { p.push([cyl(.44, .44, .1, 28), dark, M(q * (W / 2 + .05), 1.35, zc, 0, 0, Math.PI / 2), 'tin'], [cyl(.38, .38, .11, 28), 0x15181a, M(q * (W / 2 + .052), 1.35, zc, 0, 0, Math.PI / 2), 'matte'], ...[.13, .25, .37].map(r => [new THREE.TorusGeometry(r, .006, 5, 26), 0xc4c9cc, M(q * (W / 2 + .12), 1.35, zc, 0, Math.PI / 2), 'chrome'])); }
   for (const x of [-3.3, 1.0, 4.9]) p.push(rod([x, 2.08, zf + .02], [x, 2.16, zf + .28], .014, 0x2c3236, 'matte'), [cone(.11, .1, 16), 0x2c3236, M(x, 2.13, zf + .3), 'matte']);
   // silos z ocynkowanej blachy na nogach, drabinka i rura z paszą
@@ -160,7 +159,7 @@ function makeHall(i, link) {
   const glow = []; for (let k = 0; k < 9; k++) if (k !== 6) glow.push([box(.94, .47, .06), 0xffffff, M(-W / 2 + .75 + k * 1.31, 1.76, zf + .035)]); for (const x of [-3.3, 1.0, 4.9]) glow.push([ball(.04, 8, 6), 0xffffff, M(x, 2.08, zf + .3)]);
   const g = solid(p), c = HALL_AT(i); g.add(makeFence(-7, 4.35, 7, 4.35));
   g.fans = [-1, 1].map(q => { const f = solid([[cyl(.05, .05, .05, 14), 0x2b2f33, M(0, 0, 0, 0, 0, Math.PI / 2), 'rubber'], ...[0, 1, 2, 3, 4].map(k => [box(.02, .33, .13), 0x8f979b, M(0, 0, 0, k * TAU / 5, 0, 0).multiply(M(0, .18, 0, 0, .5)), 'tin'])]); f.position.set(q * (W / 2 + .085), 1.35, zc); g.add(f); return f; });
-  g.belt = makeBelt(link === 'F' ? FEED_EXIT : link ? hallExit(i) : [[-5.95, .95, EXIT_Z], [-6.75, .95, EXIT_Z], [-6.75, .86, 3.4], [-3.2, .85, 3.4]], { join: !!link }); g.add(g.belt, glowing(glow)); g.position.set(c.x, 0, c.z); return g;
+  g.belt = makeBelt(link === 'F' ? FEED_EXIT : link ? hallExit(i) : [[-5.95, .95, EXIT_Z], [-6.75, .95, EXIT_Z], [-6.75, .86, 3.4], [-3.2, .85, 3.4]], { join: !!link }); movingDoors(g, zf, 0x8f2a1f, 0x5d1f18, 0xe9e3d6); g.lamps = new THREE.Mesh(merge([-2.3, 0, 2.3, 4.6].map(x => [box(1.3, .035, .06), 0xffffff, M(x, 2.14, zc)])), new THREE.MeshBasicMaterial({ color: 0xfff6dc, toneMapped: false })); g.add(g.lamps, g.belt, glowing(glow)); g.position.set(c.x, 0, c.z); return g;
 }
 // SORTOWNIA: magazyn z trzema bramami, rampą i podświetlonym szyldem
 function makeSorter(brand) {
@@ -286,7 +285,6 @@ function makeFeed(n, yard, main) {   // main: taśma wjeżdża tyłem do hali g�
 }
 const FEED_EXIT = exitTo(-7.5 + LANE);
 // --- HALA GŁÓWNA: staje w miejscu kurnika. Pusta w środku, z bramą i klapami, które się otwierają ---
-const FLAPS = [0, 1, 2, 3, 4, 5, 8].map(k => -5.25 + k * 1.31);
 // Wyposażenie jak na prawdziwej fermie: paszociąg z karmidłami, linia poideł kropelkowych, wentylator i sterownik
 const FAN = { y: 1.72, r: .42 }, FEED_Z = -1.4, WATER_Z = .62, PANS = Array.from({ length: 13 }, (_, i) => 4.75 - i * .82).filter(x => Math.abs(x + .665) > .34), WATER = [-.95, 3.75];
 function hallLines(W, H, top, zc, zf) {
@@ -326,6 +324,27 @@ function wallWith(p, a, b, lo, hi, holes, at, col, inner) {
   for (let i = 0; i < cuts.length - 1; i++) { const u0 = cuts[i], u1 = cuts[i + 1], w = u1 - u0, u = (u0 + u1) / 2; if (w < .001) continue; let y = lo; const spans = []; for (const [, , h0, h1] of holes.filter(([c, q]) => Math.abs(u - c) < q / 2).sort((x, y) => x[2] - y[2])) { spans.push([y, h0]); y = h1; } spans.push([y, hi]);
     for (const [y0, y1] of spans) if (y1 - y0 > .005) p.push([sheet(w, y1 - y0), col, at(u, y0, 0), 'tin'], [box(w + .01, y1 - y0 + .01, .022), col, at(u, (y0 + y1) / 2, .014), 'tin'], ...Array.from({ length: Math.ceil((y1 - y0) / w * 1.06) }, (_, k, h = (y1 - y0) / Math.ceil((y1 - y0) / w * 1.06)) => [box(w, h, .05), inner, at(u, y0 + (k + .5) * h, .06), 'wood'])); }   // deski zawsze leżą poziomo
 }
+// OTWORY DLA KUR: prawdziwe dziury w przedniej ścianie, z ramą, trapem na zewnątrz i półką po stronie wnętrza. Klapy wiszą na jednym zawiasie.
+const FLAP = { w: .74, y0: .5, y1: .86 }, FLAPS = [0, 1, 2, 3, 4, 5, 8].map(k => -5.25 + k * 1.31), GATE_X = 2.61, flapHole = x => [x, FLAP.w, FLAP.y0, FLAP.y1];
+function flapParts(zf) {
+  const p = [], dk = 0x39434a, wd = 0xa07a4d, sl = 0x7b5a35, m = (FLAP.y0 + FLAP.y1) / 2, h = FLAP.y1 - FLAP.y0;
+  for (const x of FLAPS) { p.push(...pair(q => [[box(.06, h + .12, .06), dk, M(x + q * (FLAP.w / 2 + .03), m, zf + .02), 'tin'], [box(.05, h + .1, .02), dk, M(x + q * (FLAP.w / 2 + .02), m, zf - .115), 'tin'], [box(.014, h, .16), dk, M(x + q * (FLAP.w / 2 - .004), m, zf - .05), 'tin']]), [box(FLAP.w + .12, .06, .06), dk, M(x, FLAP.y1 + .03, zf + .02), 'tin'], [box(FLAP.w + .09, .05, .02), dk, M(x, FLAP.y1 + .02, zf - .115), 'tin'], [box(FLAP.w, .014, .16), dk, M(x, FLAP.y1 - .004, zf - .05), 'tin'],
+      [box(FLAP.w, .03, .2), wd, M(x, FLAP.y0 + .012, zf - .03)], [box(FLAP.w + .06, .03, .2), wd, M(x, FLAP.y0 - .01, zf - .2)], ...pair(q => [box(.03, .16, .16), sl, M(x + q * .3, FLAP.y0 - .1, zf - .18)]),   // próg i półka w środku
+      [box(.72, .025, .72), wd, M(x, .27, zf + .36, .6)], ...[0, 1, 2, 3, 4].map(q => [box(.72, .02, .025), sl, M(x, .41 - q * .075, zf + .14 + q * .11, .6)]));
+    if (Math.abs(x + 1.36) > .3) p.push([box(FLAP.w - .1, .03, .17), wd, M(x, .27, zf - .33)], ...pair(q => [box(.03, .22, .14), sl, M(x + q * .28, .16, zf - .33)])); }   // niższy stopień, tam gdzie nie ma trapu z podestu
+  return p;
+}
+// Części ruchome: klapy na wspólnym zawiasie i brama na szynie. g.swing(open, slid) ustawia je razem
+function movingDoors(g, zf, red, red2, white) {
+  g.flaps = solid(FLAPS.flatMap(x => [[box(.8, .025, .44), 0xa9b1b5, M(x, 0, .21), 'tin'], [box(.8, .035, .03), 0x6d7478, M(x, 0, .42), 'chrome']])); g.flaps.position.set(0, .88, zf + .06); g.add(g.flaps);
+  g.gate = solid([[box(1.28, 1.94, .05), red, M(0, 1.02, 0), 'lak'], ...[-.59, .59].map(d => [box(.08, 1.94, .07), red2, M(d, 1.02, 0), 'lak']), ...[.09, 1.0, 1.95].map(y => [box(1.28, .08, .07), red2, M(0, y, 0), 'lak']), ...pair(s => [box(.06, 1.42, .06), white, M(0, .545 + (s + 1) * .465, 0, 0, 0, s * .93), 'lak']), ...[-.4, .4].map(d => [cyl(.05, .05, .03, 14), 0x54595c, M(d, 2.03, .05, Math.PI / 2), 'chrome']), [box(.035, .3, .05), 0xc4c9cc, M(-.48, 1.0, .05), 'chrome']]); g.gate.position.set(GATE_X, 0, zf + .1); g.add(g.gate);
+  g.open = g.slid = undefined; g.swing = (o, l) => { const e = o * o * (3 - 2 * o); g.flaps.rotation.x = Math.PI / 2 - e * 2.15; g.gate.position.x = GATE_X + l * l * (3 - 2 * l) * 1.3; };
+  g.move = (dt, out, day) => { const a = out ? 1 : 0, b = day ? 1 : 0; g.open = (g.open ?? a) + clamp(a - (g.open ?? a), -dt * .7, dt * .7); g.slid = (g.slid ?? b) + clamp(b - (g.slid ?? b), -dt * .5, dt * .5); g.swing(g.open, g.slid); };
+}
+// Gniazda pod tylną ścianą. lite: wersja do hal oglądanych z zewnątrz
+function nestBoxes(zb, lite) {
+  const p = [], wood = 0xa07a4d; for (let k = 0; k < 12; k++) { const x = -4.95 + k * .9; if (Math.abs(x + .665) < .45) continue; for (const y of NEST_Y) p.push([box(.84, .03, .46), wood, M(x, y, zb + .36, -.08)], [box(.84, .4, .03), wood, M(x, y + .2, zb + .14)], ...pair(q => [box(.03, .42, .48), 0x8a6238, M(x + q * .42, y + .19, zb + .37)]), ...[-.32, -.16, 0, .16, .32].map((d, i) => [lite ? box(.172, i === 2 ? .1 : .3, .006).translate(0, i === 2 ? -.05 : -.15, 0) : curtain(.172, i === 2 ? .1 : .3, k * 5 + i + y * 7), i % 2 ? 0xb5352a : 0xc4402f, M(x + d, y + .405, zb + .6 + (i % 2) * .009), 'rubber']), [box(.84, .03, .03), 0x8a6238, M(x, y + .405, zb + .6)], [box(.84, .06, .03), wood, M(x, y + .03, zb + .6)]); } return p;
+}
 // Obramowanie otworu na taśmę: metalowa tuleja przez całą ścianę i gumowe paski, pod którymi przejeżdżają jajka
 const EGG_HOLE = { w: .5, y0: .74, y1: 1.16 };
 function eggPortal(p, u, at, dark) {   // dark: za ścianą nie ma wnętrza, więc otwór jest czarny
@@ -344,22 +363,23 @@ function makeCollect(to, zb) {
     const lx = up + s * .06, H = NEST_Y[1] - NEST_Y[0], z = NEST_BELT, D1 = Math.abs(lx - a), end = to === 'C' ? [[X - s * .195, .948, z], [X - s * .066, .843, z], [X - s * .038, .824, z + .02], [X - s * .038, .824, 1.24]] : [], slow = end.length ? 2 : 0;
     if (end.length) p.push([box(.176, .006, .15), 0xeef0ee, M(X - s * .13, .864, z, 0, 0, -s * .69), 'lak'], [box(.176, .045, .006), 0xeef0ee, M(X - s * .13, .878, z - .076, 0, 0, -s * .69), 'lak'], [box(.085, .045, .006), 0xeef0ee, M(X - s * .165, .907, z + .076, 0, 0, -s * .69), 'lak']);   // zjeżdżalnia nad burtą na dużą taśmę: lewe jajka jadą lewą stroną, prawe prawą
     p.push(...pair(q => rod([lx + q * .058, NEST_Y[0] - .01, z - .062], [lx + q * .058, NEST_Y[1] + .1, z - .062], .005, 0x4b5358, 'tin', 6)), ...[NEST_Y[0] - .01, NEST_Y[1] + .1].map(y => [cyl(.022, .022, .13, 12), 0x4b5358, M(lx, y, z - .062, 0, 0, Math.PI / 2), 'chrome']));
-    runs.push({ path: [[a, NEST_Y[0] + .028, z + .02], [b, NEST_Y[0] + .028, z + .02], ...end], f: CUP / 2 - H, slow, a, s }, { path: [[a, NEST_Y[1] + .028, z - .02], [lx, NEST_Y[1] + .028, z - .02], [lx, NEST_Y[0] + .028, z - .02], [b, NEST_Y[0] + .028, z - .02], ...end], f: 0, slow, a, s });
+    runs.push({ path: [[a, NEST_Y[0] + .028, z + .02], [b, NEST_Y[0] + .028, z + .02], ...end], f: CUP / 2 - H * LIFT, slow, a, s }, { path: [[a, NEST_Y[1] + .028, z - .02], [lx, NEST_Y[1] + .028, z - .02], [lx, NEST_Y[0] + .028, z - .02], [b, NEST_Y[0] + .028, z - .02], ...end], f: 0, slow, a, s, lift: true });
     trays.push({ x: lx, z: z - .02, y: NEST_Y[1] + .028, H, D: D1 }); }
   EGG_RUNS[to] ??= runs.map(eggWay); g.add(solid(p)); const C = trays.map(trayRun), E = eggMesh(EGG_RUNS[to]); g.add(E, ...C); g.draw = (S, list) => { E.show(S, list); C.forEach(m => m.step(S)); }; return g;
 }
+const LIFT = 3;   // ile razy winda jedzie wolniej niż taśma. Na górną taśmę jajka trafiają co LIFT odstępów, więc każde ma swoją tackę
 const CUP = .118;   // odstęp tacek na łańcuchu; jajka na taśmach trzymają ten sam rytm, więc zawsze trafiają na tackę
 function trayRun({ x, z, y, H, D }) {   // puste tacki wracają z tyłu, za osłoną, więc ich nie widać
   const h = H + .012, n = Math.ceil(h / CUP) + 1, t = merge([[box(.104, .007, .082), 0xffffff, M(0, 0, 0)], [box(.104, .022, .006), 0xffffff, M(0, .009, .04)], ...pair(q => [box(.006, .022, .082), 0xffffff, M(q * .05, .009, 0)])]);
   const m = new THREE.InstancedMesh(t, new THREE.MeshStandardMaterial({ color: 0xf2a51e, roughness: .45, side: THREE.DoubleSide }), n), o = new THREE.Object3D(); m.frustumCulled = false; m.castShadow = true;
-  m.step = s => { const f = (((s - D) % CUP) + CUP) % CUP; for (let i = 0; i < n; i++) { const e = i * CUP + f, on = e <= h; if (on) o.position.set(x, y - .03 - e, z); else o.position.set(0, -9, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix); } m.instanceMatrix.needsUpdate = true; }; m.step(0); return m;
+  m.step = s => { const G = CUP * LIFT, f = ((((s - D) % G) + G) % G) / LIFT; for (let i = 0; i < n; i++) { const e = i * CUP + f, on = e <= h; if (on) o.position.set(x, y - .03 - e, z); else o.position.set(0, -9, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix); } m.instanceMatrix.needsUpdate = true; }; m.step(0); return m;
 }
 // Drogi jajek w hali. Na taśmach jadą tylko te jajka, które kury naprawdę zniosły.
 const EGG_RUNS = {}, NEST_X = Array.from({ length: 12 }, (_, k) => -4.95 + k * .9).filter(x => Math.abs(x + .665) >= .45);
-function eggWay({ path, f, slow, a, s }) { const P = path.map(v => new V3(...v)), D = P.slice(1).map((v, i) => v.distanceTo(P[i]) * (i >= P.length - 1 - slow ? .6 : 1)); return { P, D, L: D.reduce((x, y) => x + y, 0), f, a, s, end: P.at(-1).x }; }   // .6: na dużej taśmie jadą szybciej
+function eggWay({ path, f, slow, a, s, lift }) { const P = path.map(v => new V3(...v)), D = P.slice(1).map((v, i) => v.distanceTo(P[i]) * (i >= P.length - 1 - slow ? .6 : lift && i === 1 ? LIFT : 1)); return { P, D, L: D.reduce((x, y) => x + y, 0), f, a, s, lift, end: P.at(-1).x }; }   // .6: na dużej taśmie jadą szybciej
 // Nowe jajko w losowym gnieździe. b dobrane tak, żeby zgrało się z tackami i nie wpadło na inne
 function layEgg(runs, list, S, eco, at) {
-  for (let t = 0; t < 30; t++) { const x = at ? at.x : NEST_X[Math.random() * NEST_X.length | 0], up = at ? at.up : Math.random() < .5 ? 1 : 0, r = runs.findIndex((w, i) => i % 2 === up && (runs.length < 3 || (x - w.end) * w.s < 0)), w = runs[r], b = Math.round((Math.abs(x - w.a) - w.f - S) / CUP + (at ? t : 0)) * CUP + w.f; if (list.some(e => e.r === r && Math.abs(e.b - b) < .01)) continue; list.push({ r, b, from: b + S, eco }); return true; }
+  for (let t = 0; t < 30; t++) { const x = at ? at.x : NEST_X[Math.random() * NEST_X.length | 0], up = at ? at.up : Math.random() < .5 ? 1 : 0, r = runs.findIndex((w, i) => i % 2 === up && (runs.length < 3 || (x - w.end) * w.s < 0)), w = runs[r], G = w.lift ? CUP * LIFT : CUP, b = Math.round((Math.abs(x - w.a) - w.f - S) / G + (at ? t : 0)) * G + w.f; if (list.some(e => e.r === r && Math.abs(e.b - b) < .01)) continue; list.push({ r, b, from: b + S, eco }); return true; }
   return false;
 }
 function eggMesh(runs) {
@@ -374,7 +394,7 @@ function makeMain(exit = 'C') {   // exit: którędy wyjeżdżają jajka, hala g
   const wall = 0xe8e2d2, dark = 0x39434a, roof = 0x7a3b30, alu = 0xc4c9cc, inner = 0xcfc4ab, wood = 0xa07a4d, gx = 2.61, gw = .62, parts = [[-W / 2, gx - gw], [gx + gw, W / 2]];
   // ściany: osobne płyty, więc w środku jest miejsce
   const EH = EGG_HOLE, hole = u => [u, EH.w, EH.y0, EH.y1], EX = -.665, mid = exit === 'C' ? [hole(EX)] : [], atF = (u, y, d) => M(u, y, zf - d), atB = (u, y, d) => M(u, y, zb + d, 0, Math.PI), atL = (u, y, d) => M(-W / 2 + d, y, zc + u, 0, -Math.PI / 2), atR = (u, y, d) => M(W / 2 - d, y, zc + u, 0, Math.PI / 2), EL = NEST_BELT - zc, ER = NEST_BELT - zc;
-  for (const [a, b] of parts) { p.push([box(b - a, y0, .14), 0x9b968c, M((a + b) / 2, y0 / 2, zf - .04), 'concrete']); wallWith(p, a, b, y0, H, a < EX && b > EX ? mid : [], atF, wall, inner); }
+  for (const [a, b] of parts) { p.push([box(b - a, y0, .14), 0x9b968c, M((a + b) / 2, y0 / 2, zf - .04), 'concrete']); wallWith(p, a, b, y0 - .02, H, [...(a < EX && b > EX ? mid : []), ...FLAPS.filter(x => x > a && x < b).map(flapHole)], atF, wall, inner); }
   wallWith(p, -W / 2, W / 2, y0, H, mid, atB, wall, inner); wallWith(p, -D / 2, D / 2, y0, H, [[0, FAN.r * 2, FAN.y - FAN.r, FAN.y + FAN.r], ...(exit === 'L' ? [hole(EL)] : [])], atL, wall, inner); wallWith(p, -D / 2, D / 2, y0, H, exit === 'R' ? [hole(ER)] : [], atR, wall, inner);
   if (exit === 'C') { eggPortal(p, EX, atF); eggPortal(p, EX, atB); } if (exit === 'L') eggPortal(p, EL, atL); if (exit === 'R') eggPortal(p, ER, atR);
   p.push([box(gw * 2, H - 1.96, .1), wall, M(gx, (H + 1.96) / 2, zf - .03), 'tin'], [box(W + .06, y0, .14), 0x9b968c, M(0, y0 / 2, zb + .04), 'concrete'], [box(W + .8, .06, .95), 0xa8a297, M(0, .025, zf + .48), 'concrete']);
@@ -388,7 +408,7 @@ function makeMain(exit = 'C') {   // exit: którędy wyjeżdżają jajka, hala g
   for (let k = 0; k < 4; k++) { const x = -4.9 + k * 3.25; p.push([cyl(.23, .23, .62, 20), 0xd3d8da, M(x, top + .22, zc), 'tin'], [cyl(.3, .34, .1, 20), dark, M(x, top + .1, zc), 'tin'], [cone(.36, .17, 20), dark, M(x, top + .74, zc), 'tin'], ...[0, 1, 2].map(a => rod([x + Math.cos(a * 2.1) * .21, top + .5, zc + Math.sin(a * 2.1) * .21], [x + Math.cos(a * 2.1) * .26, top + .68, zc + Math.sin(a * 2.1) * .26], .01, 0x6d7478))); }
   // okna, otwory z trapami, szyna bramy i wylot taśmy
   for (let k = 0; k < 9; k++) { const x = -5.25 + k * 1.31; if (k !== 6) p.push([box(1.08, .6, .05), 0xf0f1ee, M(x, 1.76, zf + .03), 'tin'], [box(1.18, .04, .12), alu, M(x, 1.44, zf + .07), 'tin'], [box(.035, .5, .075), 0xf0f1ee, M(x, 1.76, zf + .035), 'tin']); }
-  for (const x of FLAPS) p.push([box(.86, .5, .06), dark, M(x, .66, zf + .02), 'tin'], [box(.74, .4, .05), 0x0e0c0a, M(x, .65, zf + .035), 'matte'], [box(.72, .025, .72), wood, M(x, .27, zf + .36, .6)], ...[0, 1, 2, 3, 4].map(q => [box(.72, .02, .025), 0x7b5a35, M(x, .41 - q * .075, zf + .14 + q * .11, .6)]));
+  p.push(...flapParts(zf));
   p.push([box(2.75, .06, .07), 0x6d7478, M(gx + .62, 2.05, zf + .1), 'chrome'], [box(1.6, .05, .9), 0x8f8a7f, M(gx, .03, zf + .5), 'concrete']);
   for (const x of [-3.3, 1.0, 4.9]) p.push(rod([x, 2.08, zf + .02], [x, 2.16, zf + .28], .014, 0x2c3236, 'matte'), [cone(.11, .1, 16), 0x2c3236, M(x, 2.13, zf + .3), 'matte']);
   // silos
@@ -397,12 +417,11 @@ function makeMain(exit = 'C') {   // exit: którędy wyjeżdżają jajka, hala g
   // WNĘTRZE: słoma, gniazda pod tylną ścianą, grzędy po lewej, karmidła i poidła
   p.push([box(W - .2, .05, D - .2), 0xc2a262, M(0, .035, zc), 'dirt']);
   for (let i = 0; i < 420; i++) { const f = n => { const q = Math.sin(i * 12.9898 + n * 78.233) * 43758.5; return q - Math.floor(q); }; p.push([box(.16 + f(3) * .16, .004, .006), [0xd9bd78, 0xc9a65a, 0xe6cf92][i % 3], M(-W / 2 + .2 + f(1) * (W - .4), .064 + f(4) * .012, zb + .2 + f(2) * (D - .4), (f(6) - .5) * .12, f(5) * 6.3, 0)]); }
-  for (let k = 0; k < 12; k++) { const x = -4.95 + k * .9; if (Math.abs(x + .665) < .45) continue; for (const y of NEST_Y) p.push([box(.84, .03, .46), wood, M(x, y, zb + .36, -.08)], [box(.84, .4, .03), wood, M(x, y + .2, zb + .14)], ...pair(q => [box(.03, .42, .48), 0x8a6238, M(x + q * .42, y + .19, zb + .37)]), ...[-.32, -.16, 0, .16, .32].map((d, i) => [curtain(.172, i === 2 ? .1 : .3, k * 5 + i + y * 7), i % 2 ? 0xb5352a : 0xc4402f, M(x + d, y + .405, zb + .6 + (i % 2) * .009), 'rubber']), [box(.84, .03, .03), 0x8a6238, M(x, y + .405, zb + .6)], [box(.84, .06, .03), wood, M(x, y + .03, zb + .6)]); }
+  p.push(...nestBoxes(zb));
   p.push(...hallLines(W, H, top, zc, zf));
   const g = solid(p); { const c = makeCollect(exit, zb); g.add(c); g.collect = c; } const glow = [ ...[0, 1, 2, 3, 4, 5, 7, 8].map(k => [box(.94, .47, .06), 0xffffff, M(-5.25 + k * 1.31, 1.76, zf + .035)]), ...[-3.3, 1.0, 4.9].map(x => [ball(.04, 8, 6), 0xffffff, M(x, 2.08, zf + .3)])]; g.add(glowing(glow)); g.lamps = new THREE.Mesh(merge([-4.6, -2.3, 0, 2.3, 4.6].map(x => [box(1.3, .035, .06), 0xffffff, M(x, 2.3, zc)])), new THREE.MeshBasicMaterial({ color: 0xfff6dc, toneMapped: false })); g.add(g.lamps); hallLive(g, W, zf);
   // części ruchome: klapy na zawiasach i brama na szynie
-  const flap = solid([[box(.8, .025, .44), 0xa9b1b5, M(0, 0, .21), 'tin'], [box(.8, .035, .03), 0x6d7478, M(0, 0, .42), 'chrome']]); g.flaps = FLAPS.map(x => { const f = flap.clone(); f.position.set(x, .88, zf + .06); f.rotation.x = Math.PI / 2; g.add(f); return f; });
-  const dr = 0xa3281e, d2 = 0x6f1a13; g.gate = solid([[box(1.28, 1.94, .05), dr, M(0, 1.02, 0), 'lak'], ...[-.59, .59].map(d => [box(.08, 1.94, .07), d2, M(d, 1.02, 0), 'lak']), ...[.09, 1.0, 1.95].map(y => [box(1.28, .08, .07), d2, M(0, y, 0), 'lak']), ...pair(s => [box(.06, 1.42, .06), 0xf0ebe0, M(0, .545 + (s + 1) * .465, 0, 0, 0, s * .93), 'lak']), ...[-.4, .4].map(d => [cyl(.05, .05, .03, 14), 0x54595c, M(d, 2.03, .05, Math.PI / 2), 'chrome']), [box(.035, .3, .05), alu, M(-.48, 1.0, .05), 'chrome']]); g.gate.position.set(gx, 0, zf + .1); g.add(g.gate); g.gx = gx; g.open = 1; return g;
+  movingDoors(g, zf, 0xa3281e, 0x6f1a13, 0xf0ebe0); g.gx = gx; return g;
 }
 // Wyposażenie w środku hali, w tych samych współrzędnych co makeMain
 function makeEquip(eq) {
@@ -410,8 +429,8 @@ function makeEquip(eq) {
   if (eq.litter) { p.push([box(11.7, .012, 3.5), 0xd8b768, M(0, .068, -.7), 'dirt']); for (let i = 0; i < 700; i++) p.push([box(.18 + rnd1(i, 3) * .18, .005, .007), [0xf0d88c, 0xe3c367, 0xf7e6a8][i % 3], M(-5.7 + rnd1(i, 1) * 11.4, .08 + rnd1(i, 4) * .025, -2.4 + rnd1(i, 2) * 3.4, (rnd1(i, 6) - .5) * .2, rnd1(i, 5) * 6.3, 0)]); }
   if (eq.perch) p.push(...deckParts(eq));
   if (eq.straw) {
-  const bale = (x, z, a, y = .23) => [[box(.72, .34, .4), 0xc9a65a, M(x, y, z, 0, a), 'dirt'], ...[-.18, .18].map(d => [box(.012, .35, .41), 0x7b5a35, M(x, y, z, 0, a).multiply(M(d, 0, 0))])]; p.push(...bale(5.35, .55, .3), ...bale(4.55, .75, -.1));
-    p.push(...bale(4.98, .68, .12, .57));
+  const bale = (x, z, a, y = .23) => [[box(.72, .34, .4), 0xc9a65a, M(x, y, z, 0, a), 'dirt'], ...[-.18, .18].map(d => [box(.012, .35, .41), 0x7b5a35, M(x, y, z, 0, a).multiply(M(d, 0, 0))])]; p.push(...bale(4.38, .5, .12), ...bale(3.6, .66, -.1));   // obok wejścia z klapą, nie przed nim
+    p.push(...bale(4.0, .6, .08, .57));
   }
   if (eq.dust) { const w = 0x8a6238; p.push([box(1.9, .05, .62), 0xb99b72, M(-3.3, .12, .78), 'dirt'], ...pair(q => [box(1.98, .17, .05), w, M(-3.3, .12, .78 + q * .33)]), ...pair(q => [box(.05, .17, .7), w, M(-3.3 + q * .97, .12, .78)])); for (let i = 0; i < 5; i++) p.push([ball(.1, 10, 6), 0xc2a57b, M(-4 + i * .35, .135, .72 + (i % 2) * .12, 0, 0, 0, 1.7, .28, 1), 'dirt']); }
   const g = p.length ? solid(p) : new THREE.Group(); if (eq.perch && eq.manure) { const d = makeDungIn(-2.6); g.add(d); g.live = d.live; } return g;
