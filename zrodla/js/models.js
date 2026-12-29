@@ -274,7 +274,7 @@ function makeBelt(points) {
 }
 // Prosta kura do wielkich stad: mało trójkątów, bo widać ją z daleka
 const farHen = merge([[new THREE.SphereGeometry(.16, 7, 5), 0xffffff, M(0, .27, 0, 0, 0, 0, .9, .9, 1.25)], [cone(.075, .22, 5), 0xffffff, M(0, .4, .13, .25)], [cone(.08, .2, 4), 0xe4dad0, M(0, .38, -.19, -.9)], [box(.02, .05, .07), 0xd6281f, M(0, .535, .15)], [cone(.02, .05, 4), 0xf2a01e, M(0, .47, .21, 1.6)], ...[-1, 1].map(s => [box(.018, .14, .018), 0xf0a52c, M(s * .05, .07, 0)])]);
-const HALL_AT = i => i < 3 ? { x: 3.5, z: -12 - i * 9 } : { x: -14.9, z: -21 - (i - 3) * 9 };
+const HALL_AT = i => i < 3 ? { x: 3.5, z: -12 - i * 9 } : { x: -17.1, z: -21 - (i - 3) * 9 };
 const SORTER_AT = { x: -11.9, z: -.4 };
 // Wybieg hali eko: 40 na 8 metrów, na zewnątrz od środka farmy
 function makePasture(i) {

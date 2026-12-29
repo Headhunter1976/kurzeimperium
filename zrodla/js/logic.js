@@ -86,8 +86,11 @@ function plan(st) {
   if (!st.ride || st.trip) return null; const cap = CRATES[st.crates].cap, all = stock(st), full = RIDES[st.ride].cap, busy = all > cap * .75; let ids = suggest(st); if (busy) ids = [...new Set([...ids, ...suggest(st, true)])]; if (!load(st, ids, false).ok) ids = suggest(st);
   const l = load(st, ids, false), rest = st.deals.map(d => { const k = l.q[d.id] || 0; return k < owes(d) ? { id: d.id, got: (d.got || 0) + k, due: d.due } : { id: d.id, got: 0, due: d.due + shop(d.id).every }; }), after = all - l.n; let spare = after - holdFor(st, rest, farmDay(st)); if (all > cap * .92) spare = Math.max(spare, after - cap * .6);
   const big = rest.find(d => shop(d.id).big); if (big && all <= cap * .92) spare = Math.min(spare, l.z[0] + l.z[1] + Math.max(0, l.z[2] + l.z[3] - owes(big)));   // duże jajka czekają na hotel
+  if (st.ride > 3 && all <= cap * .5) spare = Math.min(spare, after - cap * .12);   // trochę zapasu zawsze zostaje w chłodni
   spare = Math.floor(clamp(spare, 0, full - l.n)); const ecoUsed = ids.reduce((a, id) => a + (shop(id).eco ? l.q[id] : l.qe[id] || 0), 0), eLeft = st.ecoB - ecoUsed, nLeft = after - eLeft, e = Math.min(spare, Math.max(0, eLeft - holdFor(st, rest.filter(d => shop(d.id).eco), ecoDay(st)))), n = Math.min(spare - e, nLeft);
-  return ids.length || busy && n + e >= Math.min(20, full * .25) ? { ids, n: all > cap * .5 ? n : 0, e: all > cap * .5 ? e : 0 } : null;
+  const truck = st.ride > 3, top = all > cap * .5 || truck && ids.length > 0;   // ciężarówka zabiera przy okazji nadwyżkę na targ
+  if (truck && !busy && l.n + (top ? n + e : 0) < PALLET.egg && ids.length && Math.min(...ids.map(id => st.deals.find(d => d.id === id).due)) - now(st) > .6) return null;   // z kilkoma jajkami nie jedzie, dopóki termin nie nagli
+  return ids.length || busy && n + e >= Math.min(20, full * .25) ? { ids, n: top ? n : 0, e: top ? e : 0 } : null;
 }
 function load(st, ids, market) {   // q: ile jedzie do każdego sklepu, bo duże zamówienie można wozić w ratach; left i leftE: ile jeszcze można zabrać
   let cap = RIDES[st.ride]?.cap || 0, a = st.basket, b = st.ecoB, n = 0, ok = true, keep = 0; const q = {}, qe = {}, z = sizesOf(st);
@@ -105,9 +108,12 @@ function depart(st, ids, market) {
   if (l.market) { const q = quoteMarket(st, l.mn, l.me, l.f); pay += q.pay; st.rate = q.r; st.stats.market += l.market; st.basket -= l.mn; st.ecoB -= l.me; }
   if (st.grader) st.sz = l.zl; st.stats.sold += l.n + l.market; st.today.sold += l.n + l.market;
   const load1 = l.n + l.market, all = stock(st) + load1, bare = Math.min(st.raw, all), raw = Math.max(0, load1 - (all - bare)); st.raw = bare - raw;   // najpierw jadą te już ostemplowane
-  st.trip = { k: 0, dur: RIDES[st.ride].time + STOP * (ids.length + (l.market ? 1 : 0)), pay, eggs: l.n + l.market }; if (raw) { st.trip.raw = raw; st.trip.k = st.trip.k0 = -raw * PRINTER.byHand / st.trip.dur; } return true;
+  st.trip = { k: 0, dur: RIDES[st.ride].time + STOP * (ids.length + (l.market ? 1 : 0)), pay, eggs: l.n + l.market }; if (st.ride > 3 && st.sorter) { st.trip.pal = Math.min(PALLET.max, Math.ceil(load1 / PALLET.egg)); st.trip.hold = 0; } if (raw) { st.trip.raw = raw; st.trip.k = st.trip.k0 = -raw * PRINTER.byHand / st.trip.dur; } return true;
 }
-function tripStep(st, d, ev) { if (!st.trip) return; st.trip.k += d / st.trip.dur; if (st.trip.k >= 1) { const t = st.trip; st.trip = null; st.money += t.pay; st.today.earned += t.pay; st.stats.town += t.pay; ev('back', t); } }
+let dock = null;     // scena mówi, czy wózek jeszcze ładuje; bez sceny ciężarówka rusza od razu
+function tripStep(st, d, ev) {
+  if (!st.trip) return; { const t = st.trip; if (t.pal && t.k >= 0) { if (dock && !st.away && t.hold < PALLET.wait && dock(t)) { t.k = 0; t.hold += d; return; } t.pal = 0; ev('off', t); } }
+  st.trip.k += d / st.trip.dur; if (st.trip.k >= 1) { const t = st.trip; st.trip = null; st.money += t.pay; st.today.earned += t.pay; st.stats.town += t.pay; ev('back', t); } }
 function trade(st, d, ev) {
   st.sat = Math.max(0, st.sat - SATE.hungry * d); st.rate += (1 - st.rate) * MARKET.recover * d; st.fame = Math.max(0, st.fame - FAME.fade * d);
   tripStep(st, d, ev);
@@ -232,9 +238,10 @@ const pickJob = {
     if (st.cocks.length + 1 > cocksNeeded(st)) return { t: 'cock' };
     if (slots(st) > 0 && nestRoom(st) > 0 && (st.ecoB > 4 || (st.incFirst ? st.basket > 0 && !broke(st) : st.basket > 8))) return { t: 'inc' };
   },
-  rysiek(st) { if (plan(st)) return st.loaded ? { t: 'ride', w: 1.5 } : { t: 'load', w: 2 }; st.loaded = false; },   // najpierw po jajka do magazynu, potem na rower
+  rysiek(st) { if (plan(st)) return st.loaded || st.ride > 3 && st.sorter ? { t: 'ride', w: 1.5 } : { t: 'load', w: 2 }; st.loaded = false; },   // najpierw po jajka do magazynu, potem w drogę. Ciężarówkę ładuje wózek widłowy
 };
-pickJob.bartek = st => { const i = st.halls.findIndex(h => canGrain(st, h)); return i >= 0 && { t: 'hall', i, w: 2.5 }; };
+// Bartek idzie wzdłuż drogi, od najbliższych hal do najdalszych, a przy wielu halach pracuje sprawniej. Hala, do której wczoraj nie zdążył, jest dziś pierwsza
+const ROUND = [0, 1, 3, 2, 4, 5]; pickJob.bartek = st => { const day = i => Math.max(st.halls[i].fed || 0, st.day - 9), i = ROUND.filter(i => st.halls[i] && canGrain(st, st.halls[i])).sort((a, b) => day(a) - day(b))[0]; return i !== undefined && { t: 'hall', i, w: st.halls.length > 4 ? 1.2 : 2.5 }; };
 function finish(st, j, ev) {
   if (j.t === 'hall' && st.halls[j.i] && grainHall(st, j.i)) ev('keeper', j.i);
   if (j.t === 'guest') { const r = sellTo(st, j.id, spare(st)); if (r?.n) ev('sold', r); }

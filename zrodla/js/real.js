@@ -31,7 +31,7 @@ const GROUND = (() => {
         vec3 d1 = texture2D(tD, w / 2.1).rgb, d2 = texture2D(tD, rot * w / 4.3).rgb; vec3 di = mix(d1, d2, n3) * mix(.82, 1.12, n1);
         float dm = 0.; for (int i = 0; i < 4; i++) { vec2 q = (w - uSpots[i].xy) / uSpots[i].zw; dm = max(dm, 1. - length(q) * .62); }
         float inY = step(-2.75, w.x) * step(w.x, uYardR - .05) * step(-3.95, w.y) * step(w.y, 4.05); dm = max(dm, inY * uMud * mix(.45, 1.15, n1));
-        float rd = track(abs(w.y - 6.2), n3); rd = max(rd, uLane * track(abs(w.x + 5.6), n3) * step(w.y, 5.3) * step(-37., w.y)); dm = max(dm, rd);
+        float rd = track(abs(w.y - 6.2), n3); rd = max(rd, uLane * track(abs(w.x + 5.6 + .9 * (1. - smoothstep(-19., -8., w.y))), n3) * step(w.y, 5.3) * step(-37., w.y)); dm = max(dm, rd);
         float hg = dot(gr, vec3(.4, .5, .1)) * 2.2; float dirtK = smoothstep(.34, .6, dm + (n3 - .5) * .5 - hg * .35);
         di = mix(di, di * vec3(1.12, 1.08, 1.) , rd); vec3 col = mix(gr, di, dirtK); col *= 1. - .35 * smoothstep(.0, .5, dirtK) * smoothstep(1., .5, dirtK);
         // dalekie pola: łąki, zboże i orka z miedzami
@@ -152,8 +152,8 @@ function realLand() {
 }
 function freeGrass(coop) {   // gdzie wolno rosnąć: nie na drodze, nie pod kurnikiem i nie na klepisku
   const C = COOP_SIZE[coop], nx = C.x + C.w / 2 + .4, spots = [[COOP.x - .55, COOP.z + 1.75, 1], [TROUGH.x, TROUGH.z, 1], [GATE.x, 4.25, .8], [nx + .2, NEST.z, .7]];
-  if (YARD.big) return (x, z) => !(x > -2.6 && x < 12 && z < -.95 && z > -6.4) && !(x > -4.4 && x < 3.8 && z < -5.6 && z > -6.6) && !(z > 4.95 && z < 7.45 && Math.abs(z - 6.2) > .2) && [[TROUGH.x, TROUGH.z, 1], [GATE.x, 4.25, .8]].every(([a, b, r]) => Math.hypot(x - a, z - b) > r + rnd(-.3, .2)) && !(x < -7 && z < -6.5) && !(x > -6.9 && x < -4.3 && z < 5);
-  return (x, z) => !(x > C.x - C.w / 2 - .5 && x < nx + .45 && z < -1.9 && z > -3.7) && !(z > 4.95 && z < 7.45 && Math.abs(z - 6.2) > .2) && spots.every(([a, b, r]) => Math.hypot(x - a, z - b) > r + rnd(-.3, .2)) && !(x < -7 && z < -6.5) && !(x > -6.9 && x < -4.3 && z < 5);
+  if (YARD.big) return (x, z) => !(x > -2.6 && x < 12 && z < -.95 && z > -6.4) && !(x > -4.4 && x < 3.8 && z < -5.6 && z > -6.6) && !(z > 4.95 && z < 7.45 && Math.abs(z - 6.2) > .2) && [[TROUGH.x, TROUGH.z, 1], [GATE.x, 4.25, .8]].every(([a, b, r]) => Math.hypot(x - a, z - b) > r + rnd(-.3, .2)) && !(x < -7 && z < -6.5) && !(x > (z < -9 ? -7.9 : -6.9) && x < -4.3 && z < 5);
+  return (x, z) => !(x > C.x - C.w / 2 - .5 && x < nx + .45 && z < -1.9 && z > -3.7) && !(z > 4.95 && z < 7.45 && Math.abs(z - 6.2) > .2) && spots.every(([a, b, r]) => Math.hypot(x - a, z - b) > r + rnd(-.3, .2)) && !(x < -7 && z < -6.5) && !(x > (z < -9 ? -7.9 : -6.9) && x < -4.3 && z < 5);
 }
 // Trawa: krótka na wybiegu, wyższa przy płotach i na poboczu. Sadzona od nowa, gdy przesunie się płot albo urośnie kurnik.
 function sowGrass(farm) {

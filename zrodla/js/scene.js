@@ -73,7 +73,7 @@ const doorStep = (x, z) => { const a = x - HOUSE.x, b = z - HOUSE.z, u = a * Mat
 const fanSpeed = st => st.clima ? 1.2 + clamp((tempOut(st) + CLIMATE.roof - 14) / 14, 0, 1) * 13 : 0;
 const eqKey = eq => EQUIP.map(e => +!!eq[e.id]).join('');
 const tourZ = t => { const k = t.deck ? clamp((.1 - t.u) / 1.1, 0, 1) : 0; return .1 + .64 * k * k * (3 - 2 * k); };   // przy podeście idziesz przejściem wzdłuż ściany
-const PRINT_Z = 2.35, onRoad = st => st.trip && st.trip.k >= 0;
+const PRINT_Z = 2.35, onRoad = st => st.trip && st.trip.k >= 0 && !st.trip.pal;
 const girth = b => b.h.age === undefined ? .23 : .1 + Math.min(.1, b.h.age * .02);
 function puff() { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.5, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
 class Farm {
@@ -200,7 +200,7 @@ class Farm {
       }
       if (w.id === 'rysiek' && onRoad(this.st)) { [p.x, p.z] = P.ride; p.goal = null; p.rest = 0; if (this.carryM) this.carryM.visible = false; continue; }   // siedzi w aucie
       const j = this.st.jobs[w.id]; if (j) { p.goal = j.t === 'hall' ? (c => [c.x + 2.6, c.z + 2.05])(HALL_AT(j.i)) : P[j.t] || eggSpot(j); p.rest = 0; } else if ((p.rest += dt) > 3) p.goal = home[w.id];
-      const g = p.tgt = w.id === 'rysiek' || w.id === 'bartek' ? p.goal || home[w.id] : sideSpot(this.crew, w.id, p.goal || home[w.id]), dx = g[0] - p.x, dz = g[1] - p.z, d = Math.hypot(dx, dz), v = j ? 2.2 : 1.45, walk = d > .06; if (dt) { p.slow = j && walk ? (p.slow || 0) + dt : 0; p.at = !!j && (d < .5 || p.slow > (j.t === 'hall' ? 60 : j.t === 'egg' && CROSS.on ? 30 : 12)); }   // gdy ktoś zastawi drogę, po chwili pracuje i tak
+      const g = p.tgt = w.id === 'rysiek' || w.id === 'bartek' ? p.goal || home[w.id] : sideSpot(this.crew, w.id, p.goal || home[w.id]), dx = g[0] - p.x, dz = g[1] - p.z, d = Math.hypot(dx, dz), v = j ? j.t === 'hall' && this.st.halls.length > 4 ? 3.1 : 2.2 : 1.45, walk = d > .06; if (dt) { p.slow = j && walk ? (p.slow || 0) + dt : 0; p.at = !!j && (d < .5 || p.slow > (j.t === 'hall' ? 60 : j.t === 'egg' && CROSS.on ? 30 : 12)); }   // gdy ktoś zastawi drogę, po chwili pracuje i tak
       if (walk) { const [X, Z] = w.id === 'bartek' ? this.keeper(p, g) : w.id === 'rysiek' ? this.rick(p, g) : yardWay(p, g), ex = X - p.x, ez = Z - p.z, e = Math.hypot(ex, ez) || 1, m = Math.min(e, (w.id === 'rysiek' && j ? 2.7 : v) * dt); p.x += ex / e * m; p.z += ez / e * m; this.turn(p, Math.atan2(ex, ez), dt); }
       for (const [id, o] of this.crew) if (id !== w.id && dt && !o.gone) { const ax = p.x - o.x, az = p.z - o.z, ad = Math.hypot(ax, az); if (ad < .55) { const q = Math.min(1, dt * 3) * (.55 - ad), nx = ad > .01 ? ax / ad : 1; p.x += nx * q; p.z += (ad > .01 ? az / ad : 0) * q; } if (walk && ad < .85 && w.id !== 'rysiek' && w.id !== 'bartek' && -ax * Math.sin(p.yaw) - az * Math.cos(p.yaw) > .1) { const q = dt * 1.5 * (.85 - ad) / .3; p.x -= Math.cos(p.yaw) * q; p.z += Math.sin(p.yaw) * q; } }   // mijają się, każdy schodzi na swoją prawą
       if (CROSS.on && Math.abs(p.x - CROSS.x) < 1.17 && Math.abs(p.z - CROSS.z) < .45) p.z = clamp(p.z, CROSS.z - .12, CROSS.z + .12);   // na schodkach nikt nikogo nie spycha
@@ -436,7 +436,7 @@ class Farm {
   }
   // Plac przy sortowni i dostawa paszy
   supply(dt) {
-    const st = this.st, day = st.dark === undefined; if (!st.sorter) { if (this.yardW) { this.yardW.drop(); this.yardW = null; } } else { const y = this.yardW ??= new Yard(this.s), here = st.ride > 3 && (!st.trip || st.trip.k < 0); y.step(dt, Math.floor(stock(st) / FK.egg), here && (st.deals.some(d => open(st, d)) || stock(st) > CRATES[st.crates].cap * .5), day && st.t < .97 && st.t > .03); if (this.sortM?.roll) this.sortM.roll.scale.y = Math.max(.06, 1 - y.door * .94);
+    const st = this.st, day = st.dark === undefined; if (!st.sorter) { if (this.yardW) { this.yardW.drop(); this.yardW = null; } } else { const y = this.yardW ??= new Yard(this.s), pal = st.ride > 3 && st.trip?.pal || 0, here = st.ride > 3 && !onRoad(st); y.step(pal ? dt * 1.6 : dt, Math.floor(stock(st) / FK.egg) + Math.max(0, pal - y.L), here && y.L < Math.max(pal, st.trip ? 0 : PALLET.max) && (pal > 0 || stock(st) >= PALLET.egg), pal > 0 || day && st.t < .97 && st.t > .03, here, pal > 0); if (this.sortM?.roll) this.sortM.roll.scale.y = Math.max(.06, 1 - y.door * .94);
       const rear = this.rideM?.rear, o = here && y.kind === 'truck' && y.path.length && !y.path.some(p => p[0] === 'rear') && y.path.length > 5 ? 1 : 0; if (rear) rear.forEach((d, i) => d.rotation.y += clamp((i ? -1 : 1) * o * 1.9 - d.rotation.y, -dt * 2.4, dt * 2.4)); }
     const n = st.halls.length + isMain(st); if (this.feedN !== n) { this.feedN = n; if (this.feedP) this.s.remove(this.feedP); this.feedP = n ? makeFeedPoint(n) : null; if (n) { this.feedP.position.set(FEEDP.x, 0, FEEDP.z); this.s.add(this.feedP); } }
     if (this.bulkT === undefined) this.bulkT = st.bulk || 0; if ((st.bulk || 0) !== this.bulkT) { this.bulkT = st.bulk; if (n && this.feedF === undefined && now(st) - st.bulk < .2) this.feedF = 0; }
@@ -488,7 +488,7 @@ class Farm {
     for (const { e: e0, k, eco } of go) { let e = e0; for (const [b, u0, u1, at] of W) { const l = b.len * (u1 - u0); if (e < l) { const a = b.curve.getPointAt(u0 + e / b.len); const done = st.printer && (b === this.belt ? a.z > PRINT_Z : b === this.innM?.a && a.x < SORT_IN.print); let ox = (k % 3 - 1) * .05, oz = (k % 2 - .5) * .05; if (b.lane) { const l1 = u0 * b.len + e, t = b.curve.getTangentAt(l1 / b.len), w = b.lane(l1, u0 * b.len) + (k % 3 - 1) * .03, m = Math.hypot(t.x, t.z); ox = t.z / m * w; oz = -t.x / m * w; } else if (b !== this.belt) { const t = b.curve.getTangentAt(u0 + e / b.len), w = (k % 3 - 1) * .035, m = Math.hypot(t.x, t.z); ox = t.z / m * w; oz = -t.x / m * w; } egg(a.x + (at?.x || 0) + ox, a.y + .024, a.z + (at?.z || 0) + oz, done ? Math.PI + (k % 3 - 1) * .15 : k, eco, 1, done); break; } e -= l; } }
   }
   // Zajrzyj do sortowni: dach i przednia ściana znikają, a w środku widać całą linię
-  peekSorter(on) { this.peekS = !!on; const m = this.sortM; if (!m?.shell) return; m.shell.visible = !on; m.room.visible = !!on; for (const k of ['packM', 'printM', 'innM', 'stockM']) if (this[k]) this[k].visible = !this.central || !!on; for (const k of ['storeM', 'goodsM']) if (this[k]) this[k].visible = !this.central; }
+  peekSorter(on) { this.peekS = !!on; const m = this.sortM; if (!m?.shell) return; m.shell.visible = !on; m.room.visible = !!on; if (this.linkM?.dark) this.linkM.dark.visible = !on; for (const k of ['packM', 'printM', 'innM', 'stockM']) if (this[k]) this[k].visible = !this.central || !!on; for (const k of ['storeM', 'goodsM']) if (this[k]) this[k].visible = !this.central; }
   // JAJKA NA TAŚMACH: każde zniesione w hali jajko jedzie od gniazda do sortowania, ani jednego więcej. S: ile przejechały taśmy
   eggLines(dt) {
     const st = this.st; this.lines ??= {}; this.flow ??= {}; this.wait ??= {}; this.seenEgg ??= {}; this.S = (this.S || 0) + dt * .3; let busy = this.rolling.length > 0;
@@ -510,7 +510,7 @@ class Farm {
   drive(dt) {
     const m = this.rideM, t = this.st.trip; if (!m) return;
     const car = this.st.ride === 2 ? (clip, rate) => { const q = this.carP ??= { yaw: 0 }; q.x = m.position.x; q.z = m.position.z; q.yaw = m.rotation.y; this.actor(q, 'pickup', clip, dt, rate); } : null;
-    if (!t || t.k < 0) { m.visible = true; m.position.set(this.parkX(), 0, this.st.ride > 3 ? 6.1 : 5.3); m.rotation.y = Math.PI / 2; car?.('Stop', 0); if (m.stand) { m.stand.visible = true; m.load.visible = !!t; } return; }
+    if (!t || t.k < 0 || t.pal) { m.visible = true; m.position.set(this.parkX(), 0, this.st.ride > 3 ? 6.1 : 5.3); m.rotation.y = Math.PI / 2; car?.('Stop', 0); if (m.stand) { m.stand.visible = true; m.load.visible = !!t; } return; }
     // Ktoś jest jeszcze na jezdni: kierowca czeka z ruszeniem, aż zejdzie
     if (this.tripT !== t) { this.tripT = t; this.held = 0; this.off = t.k * t.dur * lightSec(this.st) > 3; }
     if (!this.off) { if (this.held < 6 && (this.yardW?.atTruck || this.st.cust.some(c => { const q = this.people.get(c.id); return q && q.z > 4.95 && q.z < 8.3; }))) this.held = t.k * t.dur * lightSec(this.st); else this.off = true; }
@@ -521,7 +521,7 @@ class Farm {
       m.stand.visible = false; m.load.visible = out < home; for (const [w, r] of m.spin) w.rotation.x += v * dt / r; const c = BIRD.kinds.man.clips.Bike, th = (q.f1 - c[0]) / c[1] * Math.PI * 2; m.crank.rotation.x = th; for (const s of m.pedals) s.rotation.x = -th; }
   }
   // Opiekun hal: drogą między halami, a potem wzdłuż frontu do czerwonej bramy
-  keeper(p, g) { const L = -5.42; if (Math.abs(p.z - g[1]) < .06 || Math.abs(p.x - g[0]) < .5 && Math.abs(p.z - g[1]) < 1.2) return g; return Math.abs(p.x - L) > .15 ? [L, p.z] : [L, g[1]]; }
+  keeper(p, g) { const L = -5.75; if (Math.abs(p.z - g[1]) < .06 || Math.abs(p.x - g[0]) < .5 && Math.abs(p.z - g[1]) < 1.2) return g; return Math.abs(p.x - L) > .15 ? [L, p.z] : [L, g[1]]; }
   // Rysiek chodzi brzegiem drogi, a auto obchodzi od strony płotu
   rick(p, g) {
     if (this.central) {   // przy sortowni: wzdłuż placu do doku i z powrotem do auta, z dala od wózka widłowego
@@ -531,6 +531,8 @@ class Farm {
     if (g[0] < -3) return p.x > -2.5 ? [p.z > 5.15 ? -2.7 : p.x - .35, 5.38] : p.x > -3.15 ? [-3.2, 3.8] : g;
     if (p.x < -3.25) return [-3.2, 3.8]; if (p.x < -2.62 && g[0] > -2.5) return [-2.5, 5.2]; const dx = g[0] - p.x; return Math.abs(dx) > .7 ? [p.z > 5.15 ? g[0] : p.x + Math.sign(dx) * .35, 5.38] : g;
   }
+  // Ciężarówka czeka, aż wózek wstawi tyle palet, ile trzeba, i odjedzie od jej drzwi
+  loading(t) { const y = this.yardW; return !!y && (y.L < t.pal || y.kind === 'truck' && y.path.length > 0 && y.x < -11 && y.z > 5.5); }
   // Czy pracownik jest już tam, gdzie ma coś zrobić? W drodze z domu i w nocy nie.
   arrived(id) { const p = this.crew?.get(id); return !!p && !p.gone && p.way === undefined && this.st.dark === undefined && !!p.at; }
   person(c, dt) {

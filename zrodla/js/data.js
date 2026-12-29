@@ -44,6 +44,8 @@ const SATE = { full: .045, hungry: .35, cut: .4 };
 const BARTER = 45;                                                            // tyle jajek kosztuje pierwszy rower, gdy brakuje pieniędzy
 const CRATES = [{ cap: 30, name: 'Koszyk' }, { cap: 90, price: 35, name: 'Skrzynki' }, { cap: 220, price: 120, name: 'Spiżarnia' }, { cap: 1200, price: 420, name: 'Magazyn jaj' }, { cap: 5000, price: 1600, name: 'Chłodnia' }];
 const RIDES = [null, { name: 'Rower z przyczepką', cap: 40, price: 50, time: .2 }, { name: 'Stary pickup', cap: 160, price: 380, time: .13 }, { name: 'Dostawczak', cap: 320, price: 950, time: .11 }, { name: 'Ciężarówka', cap: 1200, price: 2800, time: .12 }];  // time: część dnia na wyjazd
+// ZAŁADUNEK CIĘŻARÓWKI przy sortowni: egg: jajek na palecie, max: tyle palet widać, wait: najdłuższe czekanie na wózek (część dnia)
+const PALLET = { egg: 120, max: 2, wait: .4 };
 const STOP = .03;                                                             // każdy przystanek trochę wydłuża wyjazd
 const MARKET = { price: 1.2, drop: .005, floor: .45, recover: .35, noise: .12 };
 // n: ile jajek co every dni, need: po ilu dostawach się odzywają
