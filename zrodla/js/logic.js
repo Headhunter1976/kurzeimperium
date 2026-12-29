@@ -24,6 +24,7 @@ function upgrade(s) {
   s.incLevel ??= 0; s.inc ??= []; s.chicks ??= []; s.cocks ??= []; s.coop ??= 0; s.cockRate ??= 1;
   s.sat ??= 0; s.crates ??= 0; s.ride ??= 0; s.trip ??= null; s.deals ??= []; s.pause ??= {}; s.rate ??= 1;
   s.belt ??= false; s.autoFeed ??= false; s.autoBuy ??= false; s.halls ??= []; s.debt ??= 0; s.instal ??= 0;
+  if (s.len === undefined) { const was = s.dayLen || 90; delete s.dayLen; s.coop ??= 0; s.len = autoLen(s); if (!s.live && s.day > 1 && s.len > was) s.longer = 1; }   // dłuższy dzień także na starszych farmach
   if (s.yard === undefined) { const n = s.hens.length + s.cocks.length; s.yard = n > 24 ? 2 : n > 11 ? 1 : 0; if (s.won) s.task++; }   // starsze farmy dostają wybieg w prezencie
   s.y0 ??= new Date().getFullYear(); if (s.live === undefined) { s.live = true; s.news = s.day > 1; } s.seen ??= Date.now(); delete s.away; s.incFirst ??= true; s.mixEco ??= true; s.sorter ??= false; s.brand ??= { name: '', color: 0 }; s.fame ??= 0; s.won ??= 0;
   if (s.grader === undefined) { if (s.packer !== undefined && s.task >= TASKS.findIndex(t => t.text === 'Kup sortownicę')) s.task++; s.grader = false; s.sz = [0, 0, 0, 0]; s.clsB = 0; }
@@ -317,7 +318,7 @@ function planDay(st) {
 function dawn(st, ev) {
     const sum = st.today; if (st.clsB) { sum.b = st.clsB; sum.bPay = Math.round(st.clsB * GRADER.b * 100) / 100; st.clsB = 0; st.money += sum.bPay; sum.earned += sum.bPay; st.stats.town += sum.bPay; }   // piekarnia odbiera klasę B
     for (let i = isMain(st) ? -1 : 0; i < st.halls.length; i++) { const eq = eqOf(st, i); if (eq.dung >= DUNG.cap - .01) { eq.dung = 0; sum.dung = (sum.dung || 0) + DUNG.pay; } } if (sum.dung) { st.money += sum.dung; sum.earned += sum.dung; }   // rolnik zabiera pełne przyczepy
-    st.day++; st.t = Math.max(0, (st.dark - 1) * nightSec(st) / lightSec(st)); delete st.dark;
+    st.day++; st.t = Math.max(0, (st.dark - 1) * nightSec(st) / lightSec(st)); delete st.dark; { const n = autoLen(st); if (n !== (st.len || n) && !st.dayLen && !st.live) sum.len = n; st.len = n; }
     sum.tight = perHen(st) < RUN.perHen && st.hens.some(h => BREEDS[h.b].eco);
     st.paid = []; sum.wages = 0; for (const id of st.staff) { let w = wageOf(st, STAFF.find(s => s.id === id)); if (st.away) w = Math.min(w, Math.max(0, sum.earned - sum.wages));   // gdy Cię nie ma, pensje idą tylko z bieżących zarobków
       if (st.money >= w) { st.money -= w; sum.wages += w; st.paid.push(id); } } st.jobs = {}; st.bot = st.botAt = null; sum.unpaid = st.staff.length - st.paid.length;

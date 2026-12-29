@@ -171,7 +171,7 @@ dialog .bhead{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-alig
   <div id="logo"><svg viewBox="0 0 80 96" aria-hidden="true"><path fill="#2c1a12" d="M40 2c20 0 38 32 38 56a38 36 0 0 1-76 0C2 34 20 2 40 2z"/><path fill="#ffe3b3" d="M40 8c17 0 32 29 32 50a32 31 0 0 1-64 0C8 37 23 8 40 8z"/><path fill="#fffaf0" d="M30 20c8-8 17-4 13 3S29 41 24 43s-3-14 6-23z"/><path fill="#cf3324" d="M26 60c0-8 8-9 10-2 1-9 11-9 11 0 3-6 10-4 9 3l-2 13H28z"/><path fill="#ffb71f" d="M26 72h30v7H26z"/></svg><h1>Kurze<br>Imperium</h1></div>
   <div id="homeBtns"><button id="vr" hidden>Wejdź w gogle</button><button id="play" class="go"><span id="playTxt"></span><small id="playSub"></small></button><button id="fresh">Nowa gra</button><div class="two"><button id="toSet">Ustawienia</button><button id="toHelp">Jak grać</button></div><button id="langBtn"></button></div>
 </div>
-<dialog id="settings"><h2>Ustawienia</h2><h3>Dźwięk</h3><div class="pick" id="snd" role="group" aria-label="Dźwięk"></div><div id="vols"><label for="volFx"><span>Kury i maszyny</span><input type="range" id="volFx" min="0" max="100" step="5"></label><label for="volAmb"><span>Ptaki, wiatr i tło</span><input type="range" id="volAmb" min="0" max="100" step="5"></label></div><h3>Czas</h3><div class="pick" id="clock1" role="group" aria-label="Czas"></div><p id="clock1T"></p><div id="lenBox"><h3>Długość dnia</h3><div class="pick" id="len" role="group" aria-label="Długość dnia"></div></div><h3>Język</h3><div class="pick" id="lang" role="group" aria-label="Język"></div><h3>Grafika</h3><div class="pick" id="gfx" role="group" aria-label="Grafika"></div><p>Jeśli obraz się tnie albo telefon się grzeje, wybierz oszczędną.</p><h3>Przenieś farmę</h3><p>Zapis jest osobny na każdym urządzeniu i pod każdym adresem. Kodem przeniesiesz farmę dalej.</p><button id="toMove">Przenieś farmę</button><button class="shut go">Gotowe</button></dialog>
+<dialog id="settings"><h2>Ustawienia</h2><h3>Dźwięk</h3><div class="pick" id="snd" role="group" aria-label="Dźwięk"></div><div id="vols"><label for="volFx"><span>Kury i maszyny</span><input type="range" id="volFx" min="0" max="100" step="5"></label><label for="volAmb"><span>Ptaki, wiatr i tło</span><input type="range" id="volAmb" min="0" max="100" step="5"></label></div><h3>Czas</h3><div class="pick" id="clock1" role="group" aria-label="Czas"></div><p id="clock1T"></p><div id="lenBox"><h3>Długość dnia</h3><div class="pick" id="len" role="group" aria-label="Długość dnia"></div><p id="lenT"></p></div><h3>Język</h3><div class="pick" id="lang" role="group" aria-label="Język"></div><h3>Grafika</h3><div class="pick" id="gfx" role="group" aria-label="Grafika"></div><p>Jeśli obraz się tnie albo telefon się grzeje, wybierz oszczędną.</p><h3>Przenieś farmę</h3><p>Zapis jest osobny na każdym urządzeniu i pod każdym adresem. Kodem przeniesiesz farmę dalej.</p><button id="toMove">Przenieś farmę</button><button class="shut go">Gotowe</button></dialog>
 <dialog id="vrInfo"><h2>Sterowanie w goglach</h2><ul><li><b>Jajko, gniazdo, kura:</b> dotknij dłonią albo wskaż promieniem i naciśnij spust.</li><li><b>Ziarno:</b> wskaż trawę i naciśnij spust.</li><li><b>Tablet:</b> wskaż przycisk i naciśnij spust. Listę przewiniesz prawą gałką albo przeciągając.</li><li><b>Chodzenie:</b> lewa gałka. Prawa w bok obraca, prawa do przodu przenosi tam, gdzie wskazujesz.</li><li><b>A:</b> makieta całej farmy. <b>B:</b> zamyka okienko. <b>X:</b> chowa tablet.</li><li><b>Bez kontrolerów:</b> złącz kciuk z palcem wskazującym, żeby nacisnąć.</li></ul><button class="shut go">Jasne</button></dialog>
 <dialog id="move"><h2>Przenieś farmę</h2><h3>1. Tutaj, na starej</h3><p>Skopiuj kod i wyślij go sobie, na przykład w wiadomości.</p><textarea id="codeOut" readonly rows="3" aria-label="Kod Twojej farmy"></textarea><button id="copyCode">Skopiuj kod</button><h3>2. Na nowym urządzeniu</h3><p>Otwórz to samo okienko i wklej kod.</p><textarea id="codeIn" rows="3" aria-label="Wklej kod farmy" placeholder="KI1…" autocomplete="off" spellcheck="false"></textarea><p id="codeMsg" role="status"></p><button id="loadCode" class="go">Sprawdź kod</button></dialog>
 <dialog id="hatch"><h2>Inkubator</h2><p id="hatchInfo"></p><div id="nestgrid"></div><p id="hatchNext"></p><p id="hatchNote"></p><div class="two"><button id="put1"></button><button id="putAll"></button></div><button id="putEco"></button><button id="hatchHall">Postaw kolejną halę</button><div id="firstBox"><h3>Kto pierwszy dostaje jajka?</h3><div class="pick" id="first" role="group" aria-label="Kto pierwszy dostaje jajka"></div><p id="firstNote"></p></div><button id="buyInc"></button><button class="shut go">Wróć na farmę</button></dialog>
@@ -204,8 +204,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 </script>
 <script type="text/plain" id="pl-data">
 // LICZBY GRY: tutaj zmieniasz ceny i tempo.
-const DAY = 90;                 // sekund na jeden dzień, gdy gracz nic nie wybrał
-const DAY_CHOICES = [[60, '1 min'], [90, '1,5 min'], [120, '2 min'], [180, '3 min']];
+// DŁUGOŚĆ DNIA w sekundach. Sama rośnie z farmą: mały kurnik, pierwsza hala, sortownia. W goglach dzień jest dłuższy, bo ruchy rąk zajmują więcej czasu.
+const DAY = { small: 120, hall: 180, plant: 300, vr: 600 };
+let goggles = false;            // gogle włączają to na czas gry
+const DAY_CHOICES = [[0, 'Sama'], [120, '2 min'], [180, '3 min'], [300, '5 min'], [600, '10 min']];
 const START = { money: 60, sack: 8, trough: 2, hens: 5 };
 const HEN = { price: 25, eat: .13, moodDrop: 22, hungryDrop: 60, calm: 45 };   // calm: poniżej tego nie spada zadowolenie najedzonej kury, eat: kg paszy na dzień
 const EGG = { price: 1.5, inNest: .72 };                          // inNest: jaka część trafia do gniazd
@@ -225,7 +227,8 @@ const MONTH = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'li
 const dateOf = st => { const d = new Date(Date.UTC(st.y0, 2, st.day)), m = d.getUTCMonth(), y = d.getUTCFullYear(); return { d: d.getUTCDate(), m, y, len: new Date(Date.UTC(y, m + 1, 0)).getUTCDate() }; };
 const dateTxt = st => { const q = dateOf(st); return q.d + ' ' + MONTHS[q.m]; };
 const seasonOf = st => [3, 3, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3][dateOf(st).m];
-const daySec = st => st.live ? 86400 / dateOf(st).len : st.dayLen || DAY;            // ile prawdziwych sekund trwa dzień
+const daySec = st => st.live ? 86400 / dateOf(st).len : goggles ? DAY.vr : st.dayLen || st.len || autoLen(st);   // ile prawdziwych sekund trwa dzień
+const autoLen = st => st.sorter ? DAY.plant : bigFarm(st) ? DAY.hall : DAY.small;   // zmienia się tylko o świcie, żeby dzień nie skakał w połowie
 const nightSec = st => st.live ? .2 * daySec(st) : Math.min(28, .25 * daySec(st));   // noc: na żywo około 9 minut, w szybkim kilkanaście sekund
 const lightSec = st => st.live ? .8 * daySec(st) : daySec(st);                       // dzień od 5:00 do 21:00
 const fullSec = st => lightSec(st) + nightSec(st);
@@ -377,8 +380,10 @@ const SURPRISE = { first: [[1.6, 'gold'], [2.3, 'vip'], [3.25, 'stray']], gap: [
 </script>
 <script type="text/plain" id="en-data">
 // LICZBY GRY: tutaj zmieniasz ceny i tempo.
-const DAY = 90;                 // sekund na jeden dzień, gdy gracz nic nie wybrał
-const DAY_CHOICES = [[60, '1 min'], [90, "1.5 min"], [120, '2 min'], [180, '3 min']];
+// DŁUGOŚĆ DNIA w sekundach. Sama rośnie z farmą: mały kurnik, pierwsza hala, sortownia. W goglach dzień jest dłuższy, bo ruchy rąk zajmują więcej czasu.
+const DAY = { small: 120, hall: 180, plant: 300, vr: 600 };
+let goggles = false;            // gogle włączają to na czas gry
+const DAY_CHOICES = [[0, "Auto"], [120, '2 min'], [180, '3 min'], [300, "5 min"], [600, "10 min"]];
 const START = { money: 60, sack: 8, trough: 2, hens: 5 };
 const HEN = { price: 25, eat: .13, moodDrop: 22, hungryDrop: 60, calm: 45 };   // calm: poniżej tego nie spada zadowolenie najedzonej kury, eat: kg paszy na dzień
 const EGG = { price: 1.5, inNest: .72 };                          // inNest: jaka część trafia do gniazd
@@ -398,7 +403,8 @@ const MONTH = ["January", "February", "March", "April", "May", "June", "July", "
 const dateOf = st => { const d = new Date(Date.UTC(st.y0, 2, st.day)), m = d.getUTCMonth(), y = d.getUTCFullYear(); return { d: d.getUTCDate(), m, y, len: new Date(Date.UTC(y, m + 1, 0)).getUTCDate() }; };
 const dateTxt = st => { const q = dateOf(st); return q.d + ' ' + MONTHS[q.m]; };
 const seasonOf = st => [3, 3, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3][dateOf(st).m];
-const daySec = st => st.live ? 86400 / dateOf(st).len : st.dayLen || DAY;            // ile prawdziwych sekund trwa dzień
+const daySec = st => st.live ? 86400 / dateOf(st).len : goggles ? DAY.vr : st.dayLen || st.len || autoLen(st);   // ile prawdziwych sekund trwa dzień
+const autoLen = st => st.sorter ? DAY.plant : bigFarm(st) ? DAY.hall : DAY.small;   // zmienia się tylko o świcie, żeby dzień nie skakał w połowie
 const nightSec = st => st.live ? .2 * daySec(st) : Math.min(28, .25 * daySec(st));   // noc: na żywo około 9 minut, w szybkim kilkanaście sekund
 const lightSec = st => st.live ? .8 * daySec(st) : daySec(st);                       // dzień od 5:00 do 21:00
 const fullSec = st => lightSec(st) + nightSec(st);
@@ -576,6 +582,7 @@ function upgrade(s) {
   s.incLevel ??= 0; s.inc ??= []; s.chicks ??= []; s.cocks ??= []; s.coop ??= 0; s.cockRate ??= 1;
   s.sat ??= 0; s.crates ??= 0; s.ride ??= 0; s.trip ??= null; s.deals ??= []; s.pause ??= {}; s.rate ??= 1;
   s.belt ??= false; s.autoFeed ??= false; s.autoBuy ??= false; s.halls ??= []; s.debt ??= 0; s.instal ??= 0;
+  if (s.len === undefined) { const was = s.dayLen || 90; delete s.dayLen; s.coop ??= 0; s.len = autoLen(s); if (!s.live && s.day > 1 && s.len > was) s.longer = 1; }   // dłuższy dzień także na starszych farmach
   if (s.yard === undefined) { const n = s.hens.length + s.cocks.length; s.yard = n > 24 ? 2 : n > 11 ? 1 : 0; if (s.won) s.task++; }   // starsze farmy dostają wybieg w prezencie
   s.y0 ??= new Date().getFullYear(); if (s.live === undefined) { s.live = true; s.news = s.day > 1; } s.seen ??= Date.now(); delete s.away; s.incFirst ??= true; s.mixEco ??= true; s.sorter ??= false; s.brand ??= { name: '', color: 0 }; s.fame ??= 0; s.won ??= 0;
   if (s.grader === undefined) { if (s.packer !== undefined && s.task >= TASKS.findIndex(t => t.text === 'Kup sortownicę')) s.task++; s.grader = false; s.sz = [0, 0, 0, 0]; s.clsB = 0; }
@@ -869,7 +876,7 @@ function planDay(st) {
 function dawn(st, ev) {
     const sum = st.today; if (st.clsB) { sum.b = st.clsB; sum.bPay = Math.round(st.clsB * GRADER.b * 100) / 100; st.clsB = 0; st.money += sum.bPay; sum.earned += sum.bPay; st.stats.town += sum.bPay; }   // piekarnia odbiera klasę B
     for (let i = isMain(st) ? -1 : 0; i < st.halls.length; i++) { const eq = eqOf(st, i); if (eq.dung >= DUNG.cap - .01) { eq.dung = 0; sum.dung = (sum.dung || 0) + DUNG.pay; } } if (sum.dung) { st.money += sum.dung; sum.earned += sum.dung; }   // rolnik zabiera pełne przyczepy
-    st.day++; st.t = Math.max(0, (st.dark - 1) * nightSec(st) / lightSec(st)); delete st.dark;
+    st.day++; st.t = Math.max(0, (st.dark - 1) * nightSec(st) / lightSec(st)); delete st.dark; { const n = autoLen(st); if (n !== (st.len || n) && !st.dayLen && !st.live) sum.len = n; st.len = n; }
     sum.tight = perHen(st) < RUN.perHen && st.hens.some(h => BREEDS[h.b].eco);
     st.paid = []; sum.wages = 0; for (const id of st.staff) { let w = wageOf(st, STAFF.find(s => s.id === id)); if (st.away) w = Math.min(w, Math.max(0, sum.earned - sum.wages));   // gdy Cię nie ma, pensje idą tylko z bieżących zarobków
       if (st.money >= w) { st.money -= w; sum.wages += w; st.paid.push(id); } } st.jobs = {}; st.bot = st.botAt = null; sum.unpaid = st.staff.length - st.paid.length;
@@ -987,6 +994,7 @@ function upgrade(s) {
   s.incLevel ??= 0; s.inc ??= []; s.chicks ??= []; s.cocks ??= []; s.coop ??= 0; s.cockRate ??= 1;
   s.sat ??= 0; s.crates ??= 0; s.ride ??= 0; s.trip ??= null; s.deals ??= []; s.pause ??= {}; s.rate ??= 1;
   s.belt ??= false; s.autoFeed ??= false; s.autoBuy ??= false; s.halls ??= []; s.debt ??= 0; s.instal ??= 0;
+  if (s.len === undefined) { const was = s.dayLen || 90; delete s.dayLen; s.coop ??= 0; s.len = autoLen(s); if (!s.live && s.day > 1 && s.len > was) s.longer = 1; }   // dłuższy dzień także na starszych farmach
   if (s.yard === undefined) { const n = s.hens.length + s.cocks.length; s.yard = n > 24 ? 2 : n > 11 ? 1 : 0; if (s.won) s.task++; }   // starsze farmy dostają wybieg w prezencie
   s.y0 ??= new Date().getFullYear(); if (s.live === undefined) { s.live = true; s.news = s.day > 1; } s.seen ??= Date.now(); delete s.away; s.incFirst ??= true; s.mixEco ??= true; s.sorter ??= false; s.brand ??= { name: '', color: 0 }; s.fame ??= 0; s.won ??= 0;
   if (s.grader === undefined) { if (s.packer !== undefined && s.task >= TASKS.findIndex(t => t.text === "Buy the egg grader")) s.task++; s.grader = false; s.sz = [0, 0, 0, 0]; s.clsB = 0; }
@@ -1280,7 +1288,7 @@ function planDay(st) {
 function dawn(st, ev) {
     const sum = st.today; if (st.clsB) { sum.b = st.clsB; sum.bPay = Math.round(st.clsB * GRADER.b * 100) / 100; st.clsB = 0; st.money += sum.bPay; sum.earned += sum.bPay; st.stats.town += sum.bPay; }   // piekarnia odbiera klasę B
     for (let i = isMain(st) ? -1 : 0; i < st.halls.length; i++) { const eq = eqOf(st, i); if (eq.dung >= DUNG.cap - .01) { eq.dung = 0; sum.dung = (sum.dung || 0) + DUNG.pay; } } if (sum.dung) { st.money += sum.dung; sum.earned += sum.dung; }   // rolnik zabiera pełne przyczepy
-    st.day++; st.t = Math.max(0, (st.dark - 1) * nightSec(st) / lightSec(st)); delete st.dark;
+    st.day++; st.t = Math.max(0, (st.dark - 1) * nightSec(st) / lightSec(st)); delete st.dark; { const n = autoLen(st); if (n !== (st.len || n) && !st.dayLen && !st.live) sum.len = n; st.len = n; }
     sum.tight = perHen(st) < RUN.perHen && st.hens.some(h => BREEDS[h.b].eco);
     st.paid = []; sum.wages = 0; for (const id of st.staff) { let w = wageOf(st, STAFF.find(s => s.id === id)); if (st.away) w = Math.min(w, Math.max(0, sum.earned - sum.wages));   // gdy Cię nie ma, pensje idą tylko z bieżących zarobków
       if (st.money >= w) { st.money -= w; sum.wages += w; st.paid.push(id); } } st.jobs = {}; st.bot = st.botAt = null; sum.unpaid = st.staff.length - st.paid.length;
@@ -3943,7 +3951,7 @@ class Farm {
       }
       if (w.id === 'rysiek' && onRoad(this.st)) { [p.x, p.z] = P.ride; p.goal = null; p.rest = 0; if (this.carryM) this.carryM.visible = false; continue; }   // siedzi w aucie
       const j = this.st.jobs[w.id]; if (j) { p.goal = j.t === 'hall' ? (c => [c.x + 2.6, c.z + 2.05])(HALL_AT(j.i)) : P[j.t] || eggSpot(j); p.rest = 0; } else if ((p.rest += dt) > 3) p.goal = home[w.id];
-      const g = p.tgt = w.id === 'rysiek' || w.id === 'bartek' ? p.goal || home[w.id] : sideSpot(this.crew, w.id, p.goal || home[w.id]), dx = g[0] - p.x, dz = g[1] - p.z, d = Math.hypot(dx, dz), v = j ? j.t === 'hall' && this.st.halls.length > 4 ? 3.1 : 2.2 : 1.45, walk = d > .06; if (dt) { p.slow = j && walk ? (p.slow || 0) + dt : 0; p.at = !!j && (d < .5 || p.slow > (j.t === 'hall' ? 60 : j.t === 'egg' && CROSS.on ? 30 : 12)); }   // gdy ktoś zastawi drogę, po chwili pracuje i tak
+      const g = p.tgt = w.id === 'rysiek' || w.id === 'bartek' ? p.goal || home[w.id] : sideSpot(this.crew, w.id, p.goal || home[w.id]), dx = g[0] - p.x, dz = g[1] - p.z, d = Math.hypot(dx, dz), v = j ? j.t === 'hall' && this.st.halls.length > 4 && lightSec(this.st) < 200 ? 3.1 : 2.2 : 1.45, walk = d > .06; if (dt) { p.slow = j && walk ? (p.slow || 0) + dt : 0; p.at = !!j && (d < .5 || p.slow > (j.t === 'hall' ? 60 : j.t === 'egg' && CROSS.on ? 30 : 12)); }   // gdy ktoś zastawi drogę, po chwili pracuje i tak
       if (walk) { const [X, Z] = w.id === 'bartek' ? this.keeper(p, g) : w.id === 'rysiek' ? this.rick(p, g) : yardWay(p, g), ex = X - p.x, ez = Z - p.z, e = Math.hypot(ex, ez) || 1, m = Math.min(e, (w.id === 'rysiek' && j ? 2.7 : v) * dt); p.x += ex / e * m; p.z += ez / e * m; this.turn(p, Math.atan2(ex, ez), dt); }
       for (const [id, o] of this.crew) if (id !== w.id && dt && !o.gone) { const ax = p.x - o.x, az = p.z - o.z, ad = Math.hypot(ax, az); if (ad < .55) { const q = Math.min(1, dt * 3) * (.55 - ad), nx = ad > .01 ? ax / ad : 1; p.x += nx * q; p.z += (ad > .01 ? az / ad : 0) * q; } if (walk && ad < .85 && w.id !== 'rysiek' && w.id !== 'bartek' && -ax * Math.sin(p.yaw) - az * Math.cos(p.yaw) > .1) { const q = dt * 1.5 * (.85 - ad) / .3; p.x -= Math.cos(p.yaw) * q; p.z += Math.sin(p.yaw) * q; } }   // mijają się, każdy schodzi na swoją prawą
       if (CROSS.on && Math.abs(p.x - CROSS.x) < 1.17 && Math.abs(p.z - CROSS.z) < .45) p.z = clamp(p.z, CROSS.z - .12, CROSS.z + .12);   // na schodkach nikt nikogo nie spycha
@@ -4179,7 +4187,7 @@ class Farm {
   }
   // Plac przy sortowni i dostawa paszy
   supply(dt) {
-    const st = this.st, day = st.dark === undefined; if (!st.sorter) { if (this.yardW) { this.yardW.drop(); this.yardW = null; } } else { const y = this.yardW ??= new Yard(this.s), pal = st.ride > 3 && st.trip?.pal || 0, here = st.ride > 3 && !onRoad(st); y.step(pal ? dt * 1.6 : dt, Math.floor(stock(st) / FK.egg) + Math.max(0, pal - y.L), here && y.L < Math.max(pal, st.trip ? 0 : PALLET.max) && (pal > 0 || stock(st) >= PALLET.egg), pal > 0 || day && st.t < .97 && st.t > .03, here, pal > 0); if (this.sortM?.roll) this.sortM.roll.scale.y = Math.max(.06, 1 - y.door * .94);
+    const st = this.st, day = st.dark === undefined; if (!st.sorter) { if (this.yardW) { this.yardW.drop(); this.yardW = null; } } else { const y = this.yardW ??= new Yard(this.s), pal = st.ride > 3 && st.trip?.pal || 0, here = st.ride > 3 && !onRoad(st); y.step(pal && lightSec(st) < 200 ? dt * 1.6 : dt, Math.floor(stock(st) / FK.egg) + Math.max(0, pal - y.L), here && y.L < Math.max(pal, st.trip ? 0 : PALLET.max) && (pal > 0 || stock(st) >= PALLET.egg), pal > 0 || day && st.t < .97 && st.t > .03, here, pal > 0); if (this.sortM?.roll) this.sortM.roll.scale.y = Math.max(.06, 1 - y.door * .94);
       const rear = this.rideM?.rear, o = here && y.kind === 'truck' && y.path.length && !y.path.some(p => p[0] === 'rear') && y.path.length > 5 ? 1 : 0; if (rear) rear.forEach((d, i) => d.rotation.y += clamp((i ? -1 : 1) * o * 1.9 - d.rotation.y, -dt * 2.4, dt * 2.4)); }
     const n = st.halls.length + isMain(st); if (this.feedN !== n) { this.feedN = n; if (this.feedP) this.s.remove(this.feedP); this.feedP = n ? makeFeedPoint(n) : null; if (n) { this.feedP.position.set(FEEDP.x, 0, FEEDP.z); this.s.add(this.feedP); } }
     if (this.bulkT === undefined) this.bulkT = st.bulk || 0; if ((st.bulk || 0) !== this.bulkT) { this.bulkT = st.bulk; if (n && this.feedF === undefined && now(st) - st.bulk < .2) this.feedF = 0; }
@@ -4590,7 +4598,7 @@ class Farm {
       }
       if (w.id === 'rysiek' && onRoad(this.st)) { [p.x, p.z] = P.ride; p.goal = null; p.rest = 0; if (this.carryM) this.carryM.visible = false; continue; }   // siedzi w aucie
       const j = this.st.jobs[w.id]; if (j) { p.goal = j.t === 'hall' ? (c => [c.x + 2.6, c.z + 2.05])(HALL_AT(j.i)) : P[j.t] || eggSpot(j); p.rest = 0; } else if ((p.rest += dt) > 3) p.goal = home[w.id];
-      const g = p.tgt = w.id === 'rysiek' || w.id === 'bartek' ? p.goal || home[w.id] : sideSpot(this.crew, w.id, p.goal || home[w.id]), dx = g[0] - p.x, dz = g[1] - p.z, d = Math.hypot(dx, dz), v = j ? j.t === 'hall' && this.st.halls.length > 4 ? 3.1 : 2.2 : 1.45, walk = d > .06; if (dt) { p.slow = j && walk ? (p.slow || 0) + dt : 0; p.at = !!j && (d < .5 || p.slow > (j.t === 'hall' ? 60 : j.t === 'egg' && CROSS.on ? 30 : 12)); }   // gdy ktoś zastawi drogę, po chwili pracuje i tak
+      const g = p.tgt = w.id === 'rysiek' || w.id === 'bartek' ? p.goal || home[w.id] : sideSpot(this.crew, w.id, p.goal || home[w.id]), dx = g[0] - p.x, dz = g[1] - p.z, d = Math.hypot(dx, dz), v = j ? j.t === 'hall' && this.st.halls.length > 4 && lightSec(this.st) < 200 ? 3.1 : 2.2 : 1.45, walk = d > .06; if (dt) { p.slow = j && walk ? (p.slow || 0) + dt : 0; p.at = !!j && (d < .5 || p.slow > (j.t === 'hall' ? 60 : j.t === 'egg' && CROSS.on ? 30 : 12)); }   // gdy ktoś zastawi drogę, po chwili pracuje i tak
       if (walk) { const [X, Z] = w.id === 'bartek' ? this.keeper(p, g) : w.id === 'rysiek' ? this.rick(p, g) : yardWay(p, g), ex = X - p.x, ez = Z - p.z, e = Math.hypot(ex, ez) || 1, m = Math.min(e, (w.id === 'rysiek' && j ? 2.7 : v) * dt); p.x += ex / e * m; p.z += ez / e * m; this.turn(p, Math.atan2(ex, ez), dt); }
       for (const [id, o] of this.crew) if (id !== w.id && dt && !o.gone) { const ax = p.x - o.x, az = p.z - o.z, ad = Math.hypot(ax, az); if (ad < .55) { const q = Math.min(1, dt * 3) * (.55 - ad), nx = ad > .01 ? ax / ad : 1; p.x += nx * q; p.z += (ad > .01 ? az / ad : 0) * q; } if (walk && ad < .85 && w.id !== 'rysiek' && w.id !== 'bartek' && -ax * Math.sin(p.yaw) - az * Math.cos(p.yaw) > .1) { const q = dt * 1.5 * (.85 - ad) / .3; p.x -= Math.cos(p.yaw) * q; p.z += Math.sin(p.yaw) * q; } }   // mijają się, każdy schodzi na swoją prawą
       if (CROSS.on && Math.abs(p.x - CROSS.x) < 1.17 && Math.abs(p.z - CROSS.z) < .45) p.z = clamp(p.z, CROSS.z - .12, CROSS.z + .12);   // na schodkach nikt nikogo nie spycha
@@ -4826,7 +4834,7 @@ class Farm {
   }
   // Plac przy sortowni i dostawa paszy
   supply(dt) {
-    const st = this.st, day = st.dark === undefined; if (!st.sorter) { if (this.yardW) { this.yardW.drop(); this.yardW = null; } } else { const y = this.yardW ??= new Yard(this.s), pal = st.ride > 3 && st.trip?.pal || 0, here = st.ride > 3 && !onRoad(st); y.step(pal ? dt * 1.6 : dt, Math.floor(stock(st) / FK.egg) + Math.max(0, pal - y.L), here && y.L < Math.max(pal, st.trip ? 0 : PALLET.max) && (pal > 0 || stock(st) >= PALLET.egg), pal > 0 || day && st.t < .97 && st.t > .03, here, pal > 0); if (this.sortM?.roll) this.sortM.roll.scale.y = Math.max(.06, 1 - y.door * .94);
+    const st = this.st, day = st.dark === undefined; if (!st.sorter) { if (this.yardW) { this.yardW.drop(); this.yardW = null; } } else { const y = this.yardW ??= new Yard(this.s), pal = st.ride > 3 && st.trip?.pal || 0, here = st.ride > 3 && !onRoad(st); y.step(pal && lightSec(st) < 200 ? dt * 1.6 : dt, Math.floor(stock(st) / FK.egg) + Math.max(0, pal - y.L), here && y.L < Math.max(pal, st.trip ? 0 : PALLET.max) && (pal > 0 || stock(st) >= PALLET.egg), pal > 0 || day && st.t < .97 && st.t > .03, here, pal > 0); if (this.sortM?.roll) this.sortM.roll.scale.y = Math.max(.06, 1 - y.door * .94);
       const rear = this.rideM?.rear, o = here && y.kind === 'truck' && y.path.length && !y.path.some(p => p[0] === 'rear') && y.path.length > 5 ? 1 : 0; if (rear) rear.forEach((d, i) => d.rotation.y += clamp((i ? -1 : 1) * o * 1.9 - d.rotation.y, -dt * 2.4, dt * 2.4)); }
     const n = st.halls.length + isMain(st); if (this.feedN !== n) { this.feedN = n; if (this.feedP) this.s.remove(this.feedP); this.feedP = n ? makeFeedPoint(n) : null; if (n) { this.feedP.position.set(FEEDP.x, 0, FEEDP.z); this.s.add(this.feedP); } }
     if (this.bulkT === undefined) this.bulkT = st.bulk || 0; if ((st.bulk || 0) !== this.bulkT) { this.bulkT = st.bulk; if (n && this.feedF === undefined && now(st) - st.bulk < .2) this.feedF = 0; }
@@ -5100,13 +5108,13 @@ class Goggles {
   async enter() {
     const f = this.farm, X = f.r.xr, ses = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['hand-tracking', 'bounded-floor'] });
     this.keep = { view: { ...f.view }, tufts: f.tufts.count, ratio: f.r.getPixelRatio(), shadow: f.sun.castShadow }; X.enabled = true; X.setReferenceSpaceType('local-floor'); await X.setSession(ses); X.setFoveation(1); this.ses = ses; try { ses.updateTargetFrameRate?.(72)?.catch?.(() => {}); } catch {}
-    if (!this.rig) this.make(); const cam = f.cam; cam.position.set(0, 0, 0); cam.quaternion.identity(); cam.scale.set(1, 1, 1); cam.clearViewOffset(); cam.near = .06; cam.far = 320; cam.updateProjectionMatrix(); this.rig.add(cam); f.s.add(this.rig); f.vr = this; f.trip = null; LEAF_FADE.value = 0; this.model = false; this.rig.scale.setScalar(1); this.rig.rotation.set(0, 0, 0); this.rig.position.set(.1, 0, 2.7);
+    if (!this.rig) this.make(); const cam = f.cam; cam.position.set(0, 0, 0); cam.quaternion.identity(); cam.scale.set(1, 1, 1); cam.clearViewOffset(); cam.near = .06; cam.far = 320; cam.updateProjectionMatrix(); this.rig.add(cam); f.s.add(this.rig); f.vr = this; goggles = true; f.trip = null; LEAF_FADE.value = 0; this.model = false; this.rig.scale.setScalar(1); this.rig.rotation.set(0, 0, 0); this.rig.position.set(.1, 0, 2.7);
     f.eye = new V3(0, 1.6, 2.7); f.tufts.count = f.low ? 1800 : 3800; this.thin = f.s.children.filter(m => m.isInstancedMesh && m !== f.tufts && m.count > 200 && (m.geometry.index?.count || m.geometry.attributes.position.count) > 600).map(m => [m, m.count]); for (const [m, n] of this.thin) m.count = n >> 1; this.shadow(1024); f.r.shadowMap.autoUpdate = false; this.fps = { t: 0, n: 0, s: 0 }; document.body.classList.add('vr'); if (this.api.home()) this.api.leaveHome(); this.pad.watch(true); this.show = true; Sound.wake();
     ses.addEventListener('end', () => this.leave());
   }
   shadow(n) { const s = this.farm.sun.shadow; s.mapSize.set(n, n); s.map?.dispose(); s.map = null; }
   leave() {
-    const f = this.farm, c = f.cam; f.vr = null; f.r.xr.enabled = false; this.rig.remove(c); f.s.remove(this.rig); for (const t of this.tags.values()) t.hide(); f.eye = c.position; c.scale.set(1, 1, 1); c.fov = 38; f.r.shadowMap.autoUpdate = true; f.sun.castShadow = this.keep.shadow; this.shadow(2048); LEAF_FADE.value = 1; f.tufts.count = this.keep.tufts; for (const t of f.trees || []) if (t.position.z > 6) t.visible = true; for (const [m, n] of this.thin) m.count = n; f.r.setPixelRatio(this.keep.ratio); Object.assign(f.view, this.keep.view); this.pad.watch(false); document.body.classList.remove('vr'); document.querySelectorAll('dialog[open]').forEach(d => d.close()); f.resize(); this.api.goHome();
+    const f = this.farm, c = f.cam; f.vr = null; goggles = false; f.r.xr.enabled = false; this.rig.remove(c); f.s.remove(this.rig); for (const t of this.tags.values()) t.hide(); f.eye = c.position; c.scale.set(1, 1, 1); c.fov = 38; f.r.shadowMap.autoUpdate = true; f.sun.castShadow = this.keep.shadow; this.shadow(2048); LEAF_FADE.value = 1; f.tufts.count = this.keep.tufts; for (const t of f.trees || []) if (t.position.z > 6) t.visible = true; for (const [m, n] of this.thin) m.count = n; f.r.setPixelRatio(this.keep.ratio); Object.assign(f.view, this.keep.view); this.pad.watch(false); document.body.classList.remove('vr'); document.querySelectorAll('dialog[open]').forEach(d => d.close()); f.resize(); this.api.goHome();
   }
   make() {
     const f = this.farm, X = f.r.xr, R = this.rig = new THREE.Group(); this.hands = [0, 1].map(i => { const ray = X.getController(i), grip = X.getControllerGrip(i), h = { ray, grip, gloves: {}, hold: null }; R.add(ray, grip); for (const s of ['left', 'right']) { const g = h.gloves[s] = makeGlove(s === 'right' ? 1 : -1); g.visible = false; g.castShadow = false; grip.add(g); }
@@ -5242,13 +5250,13 @@ class Goggles {
   async enter() {
     const f = this.farm, X = f.r.xr, ses = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['hand-tracking', 'bounded-floor'] });
     this.keep = { view: { ...f.view }, tufts: f.tufts.count, ratio: f.r.getPixelRatio(), shadow: f.sun.castShadow }; X.enabled = true; X.setReferenceSpaceType('local-floor'); await X.setSession(ses); X.setFoveation(1); this.ses = ses; try { ses.updateTargetFrameRate?.(72)?.catch?.(() => {}); } catch {}
-    if (!this.rig) this.make(); const cam = f.cam; cam.position.set(0, 0, 0); cam.quaternion.identity(); cam.scale.set(1, 1, 1); cam.clearViewOffset(); cam.near = .06; cam.far = 320; cam.updateProjectionMatrix(); this.rig.add(cam); f.s.add(this.rig); f.vr = this; f.trip = null; LEAF_FADE.value = 0; this.model = false; this.rig.scale.setScalar(1); this.rig.rotation.set(0, 0, 0); this.rig.position.set(.1, 0, 2.7);
+    if (!this.rig) this.make(); const cam = f.cam; cam.position.set(0, 0, 0); cam.quaternion.identity(); cam.scale.set(1, 1, 1); cam.clearViewOffset(); cam.near = .06; cam.far = 320; cam.updateProjectionMatrix(); this.rig.add(cam); f.s.add(this.rig); f.vr = this; goggles = true; f.trip = null; LEAF_FADE.value = 0; this.model = false; this.rig.scale.setScalar(1); this.rig.rotation.set(0, 0, 0); this.rig.position.set(.1, 0, 2.7);
     f.eye = new V3(0, 1.6, 2.7); f.tufts.count = f.low ? 1800 : 3800; this.thin = f.s.children.filter(m => m.isInstancedMesh && m !== f.tufts && m.count > 200 && (m.geometry.index?.count || m.geometry.attributes.position.count) > 600).map(m => [m, m.count]); for (const [m, n] of this.thin) m.count = n >> 1; this.shadow(1024); f.r.shadowMap.autoUpdate = false; this.fps = { t: 0, n: 0, s: 0 }; document.body.classList.add('vr'); if (this.api.home()) this.api.leaveHome(); this.pad.watch(true); this.show = true; Sound.wake();
     ses.addEventListener('end', () => this.leave());
   }
   shadow(n) { const s = this.farm.sun.shadow; s.mapSize.set(n, n); s.map?.dispose(); s.map = null; }
   leave() {
-    const f = this.farm, c = f.cam; f.vr = null; f.r.xr.enabled = false; this.rig.remove(c); f.s.remove(this.rig); for (const t of this.tags.values()) t.hide(); f.eye = c.position; c.scale.set(1, 1, 1); c.fov = 38; f.r.shadowMap.autoUpdate = true; f.sun.castShadow = this.keep.shadow; this.shadow(2048); LEAF_FADE.value = 1; f.tufts.count = this.keep.tufts; for (const t of f.trees || []) if (t.position.z > 6) t.visible = true; for (const [m, n] of this.thin) m.count = n; f.r.setPixelRatio(this.keep.ratio); Object.assign(f.view, this.keep.view); this.pad.watch(false); document.body.classList.remove('vr'); document.querySelectorAll('dialog[open]').forEach(d => d.close()); f.resize(); this.api.goHome();
+    const f = this.farm, c = f.cam; f.vr = null; goggles = false; f.r.xr.enabled = false; this.rig.remove(c); f.s.remove(this.rig); for (const t of this.tags.values()) t.hide(); f.eye = c.position; c.scale.set(1, 1, 1); c.fov = 38; f.r.shadowMap.autoUpdate = true; f.sun.castShadow = this.keep.shadow; this.shadow(2048); LEAF_FADE.value = 1; f.tufts.count = this.keep.tufts; for (const t of f.trees || []) if (t.position.z > 6) t.visible = true; for (const [m, n] of this.thin) m.count = n; f.r.setPixelRatio(this.keep.ratio); Object.assign(f.view, this.keep.view); this.pad.watch(false); document.body.classList.remove('vr'); document.querySelectorAll('dialog[open]').forEach(d => d.close()); f.resize(); this.api.goHome();
   }
   make() {
     const f = this.farm, X = f.r.xr, R = this.rig = new THREE.Group(); this.hands = [0, 1].map(i => { const ray = X.getController(i), grip = X.getControllerGrip(i), h = { ray, grip, gloves: {}, hold: null }; R.add(ray, grip); for (const s of ['left', 'right']) { const g = h.gloves[s] = makeGlove(s === 'right' ? 1 : -1); g.visible = false; g.castShadow = false; grip.add(g); }
@@ -5435,7 +5443,7 @@ function ev(n, d) {
   if (n === 'lost') say(`${d.name} rozwiązuje umowę. Za kilka dni można spróbować znowu.`);
   if (n === 'gift') say('Sąsiad podrzucił 5 kg paszy na dobry początek.');
   if (n === 'task') say(`Zadanie wykonane: +${zl(d.pay)}.`);
-  if (n === 'day') { const e = $('night'); e.children[0].textContent = dateTxt(st) + (dateOf(st).d === 1 && dateOf(st).m % 3 === 2 ? '. ' + SEASONS[seasonOf(st)] : ''); e.children[1].textContent = `Wczoraj: ${eggs(d.laid)}\nZarobek: ${zl(d.earned)}${d.instal ? `\nRata kredytu: ${zl(d.instal)}` : ''}${d.wages ? `\nWypłaty: ${zl(d.wages)}` : ''}${d.b ? `\nKlasa B dla piekarni: ${eggs(d.b)}, ${zl(d.bPay)}` : ''}${d.short ? `\nKrótki dzień, jajek mniej o ${Math.round(d.short * 100)}%` : ''}${d.hot ? `\nDziś upał, jajek mniej o ${Math.round(d.hot * 100)}%` : ''}${d.dung ? `\nRolnik zabrał obornik: ${zl(d.dung)}` : ''}${d.tight ? '\nZa ciasno na jajka eko, potrzeba 4 m² na kurę' : ''}${d.unpaid ? '\nNie starczyło na wszystkie wypłaty' : ''}`; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 1500); farm.grains = []; save(); }
+  if (n === 'day') { const e = $('night'); e.children[0].textContent = dateTxt(st) + (dateOf(st).d === 1 && dateOf(st).m % 3 === 2 ? '. ' + SEASONS[seasonOf(st)] : ''); e.children[1].textContent = `Wczoraj: ${eggs(d.laid)}\nZarobek: ${zl(d.earned)}${d.instal ? `\nRata kredytu: ${zl(d.instal)}` : ''}${d.wages ? `\nWypłaty: ${zl(d.wages)}` : ''}${d.b ? `\nKlasa B dla piekarni: ${eggs(d.b)}, ${zl(d.bPay)}` : ''}${d.short ? `\nKrótki dzień, jajek mniej o ${Math.round(d.short * 100)}%` : ''}${d.hot ? `\nDziś upał, jajek mniej o ${Math.round(d.hot * 100)}%` : ''}${d.len ? `\nFarma urosła, dzień trwa teraz ${mins(d.len)}` : ''}${d.dung ? `\nRolnik zabrał obornik: ${zl(d.dung)}` : ''}${d.tight ? '\nZa ciasno na jajka eko, potrzeba 4 m² na kurę' : ''}${d.unpaid ? '\nNie starczyło na wszystkie wypłaty' : ''}`; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 1500); farm.grains = []; save(); }
 }
 // Palce i mysz: dotknięcie działa, przeciąganie obraca, dwa palce przybliżają i przesuwają
 function controls(cv) {
@@ -5643,7 +5651,8 @@ $('buyFeed').onclick = () => { if (bigFarm(st)) openFeed(); else if (buyFeed(st)
 // Menu główne i ustawienia
 const mark = (id, opts, cur) => { $(id).innerHTML = opts.map(([v, n]) => `<button data-v="${v}" aria-pressed="${v === cur}">${n}</button>`).join(''); };
 let gfx = 'high'; try { gfx = localStorage.getItem('kurze-grafika') || 'high'; } catch {}
-const settings = () => { mark('snd', [[1, 'Włączony'], [0, 'Wyłączony']], +Sound.on); $('vols').hidden = !Sound.on; $('volFx').value = Sound.vol.fx * 100; $('volAmb').value = Sound.vol.amb * 100; mark('len', DAY_CHOICES, st.dayLen || DAY); clockPick(); mark('lang', LANGS, lang); mark('gfx', [['high', 'Ładna'], ['low', 'Oszczędna']], gfx); };
+const mins = s => { const m = Math.round(s / 60); return m + (m % 10 > 1 && m % 10 < 5 && (m < 12 || m > 14) ? ' minuty' : ' minut'); };
+const settings = () => { mark('snd', [[1, 'Włączony'], [0, 'Wyłączony']], +Sound.on); $('vols').hidden = !Sound.on; $('volFx').value = Sound.vol.fx * 100; $('volAmb').value = Sound.vol.amb * 100; mark('len', DAY_CHOICES, st.dayLen || 0); $('lenT').textContent = `Teraz dzień trwa ${mins(daySec(st))}, a potem jest krótka noc. „Sama” wydłuża dzień razem z farmą: ${mins(DAY.small)}, od pierwszej hali ${mins(DAY.hall)}, od sortowni ${mins(DAY.plant)}. W goglach dzień trwa zawsze ${mins(DAY.vr)}.`; clockPick(); mark('lang', LANGS, lang); mark('gfx', [['high', 'Ładna'], ['low', 'Oszczędna']], gfx); };
 const CLOCKS = [[1, 'Na żywo'], [0, 'Szybki']], clockNote = () => st.live ? `Miesiąc na farmie trwa prawdziwą dobę, więc dzień to około ${Math.round(daySec(st) / 60)} minut. Farma żyje też wtedy, gdy gra jest zamknięta.` : 'Dzień trwa minuty, możesz go zatrzymać i przyspieszyć. Gdy zamkniesz grę albo otworzysz okienko, czas stoi.';
 function clockPick() { for (const id of ['clock1', 'clock2']) { mark(id, CLOCKS, +st.live); $(id + 'T').textContent = clockNote(); } $('lenBox').hidden = st.live; document.body.classList.toggle('live', st.live); if (st.live) setSpeed(1); }
 $('clock1').onclick = $('clock2').onclick = e => { const v = e.target.dataset.v; if (!v) return; st.live = v === '1'; st.seen = Date.now(); clockPick(); save(); ui(); };
@@ -5661,7 +5670,7 @@ function catchUp(sec) { const r = whileAway(st, sec, h => farm.spot(h)); farm.gr
 $('snd').onclick = e => { const v = e.target.dataset.v; if (v && +v !== +Sound.on) Sound.toggle(); settings(); };
 $('volFx').oninput = e => Sound.setVol('fx', e.target.value / 100); $('volAmb').oninput = e => Sound.setVol('amb', e.target.value / 100); $('volFx').onchange = () => Sound.play('cluck');
 addEventListener('click', e => { if (e.target.closest?.('button') && !e.target.closest('#snd')) Sound.play('tap'); }, true);
-$('len').onclick = e => { const v = +e.target.dataset.v; if (v) { st.dayLen = v; save(); settings(); } };
+$('len').onclick = e => { const v = e.target.dataset.v; if (v !== undefined) { if (+v) st.dayLen = +v; else { delete st.dayLen; st.len = autoLen(st); } save(); settings(); } };
 const LANGS = [['pl', 'Polski'], ['en', 'English']], lang = window.LANG || 'pl', setLang = v => { if (v === lang) return; save(); try { localStorage.setItem('kurze-jezyk', v); } catch {} location.reload(); };
 $('lang').onclick = e => setLang(e.target.dataset.v || lang); $('langBtn').textContent = lang === 'pl' ? 'English' : 'Polski'; $('langBtn').onclick = () => setLang(lang === 'pl' ? 'en' : 'pl');
 $('gfx').onclick = e => { const v = e.target.dataset.v; if (v) { gfx = v; try { localStorage.setItem('kurze-grafika', v); } catch {} farm.quality(v); settings(); } };
@@ -5689,7 +5698,7 @@ function goHome() {
   const L = st.halls.length; Object.assign(farm.view, L ? { zoom: farm.h > farm.w ? 2.3 : 2, x: 1.5, z: -5, el: .42, az: .1 } : { zoom: .85, x: 0, z: 0, el: .34, az: .1 });
 }
 function leaveHome() { home = false; document.body.classList.remove('home'); const v = farm.view, turn = Math.PI * 2; v.az = ((v.az + Math.PI) % turn + turn) % turn - Math.PI; farm.fly(seen); if (untouched()) { clockPick(); $('hello').showModal(); } }
-$('vr').onclick = async () => { try { await vr.enter(); } catch (e) { console.error(e); farm.vr = null; farm.r.xr.enabled = false; $('vr').textContent = 'Gogle nie odpowiadają. Spróbuj jeszcze raz'; } };
+$('vr').onclick = async () => { try { await vr.enter(); } catch (e) { console.error(e); farm.vr = null; goggles = false; farm.r.xr.enabled = false; $('vr').textContent = 'Gogle nie odpowiadają. Spróbuj jeszcze raz'; } };
 $('vrModel').onclick = () => { vr.toggleModel(); $('vrModel').textContent = vr.model ? 'Wróć na farmę' : 'Makieta farmy'; }; $('vrHand').onclick = () => { vr.main = vr.main === 'right' ? 'left' : 'right'; try { localStorage.setItem('kurze-reka', vr.main); } catch {} }; $('vrSet').onclick = () => $('toSet').click(); $('vrHelp').onclick = () => $('vrInfo').showModal(); $('vrExit').onclick = () => vr.ses.end();
 $('help').onclick = goHome; $('play').onclick = leaveHome;
 $('fresh').onclick = () => {
@@ -5710,6 +5719,7 @@ async function start(d) {
     const real = Math.max(0, (now - last) / 1000), dt = Math.min(.25, real); last = now; farm.pace(real); const run = st.live ? 1 : home || document.querySelector('dialog[open]') ? 0 : speed; if (home) farm.view.az += dt * .05;
     if (st.live) { const t = Date.now(), gap = Math.max(0, (t - st.seen) / 1000); st.seen = t; if (gap > 5) catchUp(gap); else if (gap) step(st, gap, ev, h => farm.spot(h)); showBack(); }
     else for (let i = 0; i < run; i++) step(st, dt, ev, h => farm.spot(h));
+    if (st.longer && !home && !document.querySelector('dialog[open]')) { delete st.longer; say(`Dzień jest teraz dłuższy: ${mins(daySec(st))}. Nikt nie musi się spieszyć. Zmienisz to w Ustawieniach.`); }
     if (st.sorry && !home && !document.querySelector('dialog[open]')) { delete st.sorry; say('Market Koszyczek wraca i przeprasza: duże zamówienia możesz teraz wozić w ratach.'); }
     if (farm.vr) farm.vr.frame(dt, dt); farm.update(dt * (run || 1), run > 0 || home); Sound.frame(dt, farm, st, run, home); labels(dt); ui(); tourUi(); if (now - saveAt > 4000) { saveAt = now; save(); }
   };
@@ -5838,7 +5848,7 @@ function ev(n, d) {
   if (n === 'lost') say(`${d.name} ends the contract. You can try again in a few days.`);
   if (n === 'gift') say("A neighbour dropped off 5 kg of feed to get you started.");
   if (n === 'task') say(`Task complete: +${zl(d.pay)}.`);
-  if (n === 'day') { const e = $('night'); e.children[0].textContent = dateTxt(st) + (dateOf(st).d === 1 && dateOf(st).m % 3 === 2 ? '. ' + SEASONS[seasonOf(st)] : ''); e.children[1].textContent = `Yesterday: ${eggs(d.laid)}\nEarned: ${zl(d.earned)}${d.instal ? `\nLoan payment: ${zl(d.instal)}` : ''}${d.wages ? `\nWages: ${zl(d.wages)}` : ''}${d.b ? `\nGrade B to the bakery: ${eggs(d.b)}, ${zl(d.bPay)}` : ''}${d.short ? `\nShort day, fewer eggs: -${Math.round(d.short * 100)}%` : ''}${d.hot ? `\nHot today, fewer eggs: -${Math.round(d.hot * 100)}%` : ''}${d.dung ? `\nThe farmer took the manure: ${zl(d.dung)}` : ''}${d.tight ? "\nToo crowded for organic eggs: each hen needs 4 m²" : ''}${d.unpaid ? "\nNot enough money for all the wages" : ''}`; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 1500); farm.grains = []; save(); }
+  if (n === 'day') { const e = $('night'); e.children[0].textContent = dateTxt(st) + (dateOf(st).d === 1 && dateOf(st).m % 3 === 2 ? '. ' + SEASONS[seasonOf(st)] : ''); e.children[1].textContent = `Yesterday: ${eggs(d.laid)}\nEarned: ${zl(d.earned)}${d.instal ? `\nLoan payment: ${zl(d.instal)}` : ''}${d.wages ? `\nWages: ${zl(d.wages)}` : ''}${d.b ? `\nGrade B to the bakery: ${eggs(d.b)}, ${zl(d.bPay)}` : ''}${d.short ? `\nShort day, fewer eggs: -${Math.round(d.short * 100)}%` : ''}${d.hot ? `\nHot today, fewer eggs: -${Math.round(d.hot * 100)}%` : ''}${d.len ? `\nThe farm has grown, a day now lasts ${mins(d.len)}` : ''}${d.dung ? `\nThe farmer took the manure: ${zl(d.dung)}` : ''}${d.tight ? "\nToo crowded for organic eggs: each hen needs 4 m²" : ''}${d.unpaid ? "\nNot enough money for all the wages" : ''}`; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 1500); farm.grains = []; save(); }
 }
 // Palce i mysz: dotknięcie działa, przeciąganie obraca, dwa palce przybliżają i przesuwają
 function controls(cv) {
@@ -6046,7 +6056,8 @@ $('buyFeed').onclick = () => { if (bigFarm(st)) openFeed(); else if (buyFeed(st)
 // Menu główne i ustawienia
 const mark = (id, opts, cur) => { $(id).innerHTML = opts.map(([v, n]) => `<button data-v="${v}" aria-pressed="${v === cur}">${n}</button>`).join(''); };
 let gfx = 'high'; try { gfx = localStorage.getItem('kurze-grafika') || 'high'; } catch {}
-const settings = () => { mark('snd', [[1, "On"], [0, "Off"]], +Sound.on); $('vols').hidden = !Sound.on; $('volFx').value = Sound.vol.fx * 100; $('volAmb').value = Sound.vol.amb * 100; mark('len', DAY_CHOICES, st.dayLen || DAY); clockPick(); mark('lang', LANGS, lang); mark('gfx', [['high', "Pretty"], ['low', "Light"]], gfx); };
+const mins = s => { const m = Math.round(s / 60); return m + (m % 10 > 1 && m % 10 < 5 && (m < 12 || m > 14) ? " minutes" : " minutes"); };
+const settings = () => { mark('snd', [[1, "On"], [0, "Off"]], +Sound.on); $('vols').hidden = !Sound.on; $('volFx').value = Sound.vol.fx * 100; $('volAmb').value = Sound.vol.amb * 100; mark('len', DAY_CHOICES, st.dayLen || 0); $('lenT').textContent = `A day now lasts ${mins(daySec(st))}, followed by a short night. “Auto” makes days longer as the farm grows: ${mins(DAY.small)}, from the first barn ${mins(DAY.hall)}, from the sorting plant ${mins(DAY.plant)}. In the headset a day always lasts ${mins(DAY.vr)}.`; clockPick(); mark('lang', LANGS, lang); mark('gfx', [['high', "Pretty"], ['low', "Light"]], gfx); };
 const CLOCKS = [[1, "Live"], [0, "Fast"]], clockNote = () => st.live ? `A month on the farm takes one real day, so a farm day is about ${Math.round(daySec(st) / 60)} minutes. The farm lives on even when the game is closed.` : "A day takes minutes, and you can pause or speed it up. Time stops when you close the game or open a window.";
 function clockPick() { for (const id of ['clock1', 'clock2']) { mark(id, CLOCKS, +st.live); $(id + 'T').textContent = clockNote(); } $('lenBox').hidden = st.live; document.body.classList.toggle('live', st.live); if (st.live) setSpeed(1); }
 $('clock1').onclick = $('clock2').onclick = e => { const v = e.target.dataset.v; if (!v) return; st.live = v === '1'; st.seen = Date.now(); clockPick(); save(); ui(); };
@@ -6064,7 +6075,7 @@ function catchUp(sec) { const r = whileAway(st, sec, h => farm.spot(h)); farm.gr
 $('snd').onclick = e => { const v = e.target.dataset.v; if (v && +v !== +Sound.on) Sound.toggle(); settings(); };
 $('volFx').oninput = e => Sound.setVol('fx', e.target.value / 100); $('volAmb').oninput = e => Sound.setVol('amb', e.target.value / 100); $('volFx').onchange = () => Sound.play('cluck');
 addEventListener('click', e => { if (e.target.closest?.('button') && !e.target.closest('#snd')) Sound.play('tap'); }, true);
-$('len').onclick = e => { const v = +e.target.dataset.v; if (v) { st.dayLen = v; save(); settings(); } };
+$('len').onclick = e => { const v = e.target.dataset.v; if (v !== undefined) { if (+v) st.dayLen = +v; else { delete st.dayLen; st.len = autoLen(st); } save(); settings(); } };
 const LANGS = [['pl', 'Polski'], ['en', 'English']], lang = window.LANG || 'pl', setLang = v => { if (v === lang) return; save(); try { localStorage.setItem('kurze-jezyk', v); } catch {} location.reload(); };
 $('lang').onclick = e => setLang(e.target.dataset.v || lang); $('langBtn').textContent = lang === 'pl' ? 'English' : 'Polski'; $('langBtn').onclick = () => setLang(lang === 'pl' ? 'en' : 'pl');
 $('gfx').onclick = e => { const v = e.target.dataset.v; if (v) { gfx = v; try { localStorage.setItem('kurze-grafika', v); } catch {} farm.quality(v); settings(); } };
@@ -6092,7 +6103,7 @@ function goHome() {
   const L = st.halls.length; Object.assign(farm.view, L ? { zoom: farm.h > farm.w ? 2.3 : 2, x: 1.5, z: -5, el: .42, az: .1 } : { zoom: .85, x: 0, z: 0, el: .34, az: .1 });
 }
 function leaveHome() { home = false; document.body.classList.remove('home'); const v = farm.view, turn = Math.PI * 2; v.az = ((v.az + Math.PI) % turn + turn) % turn - Math.PI; farm.fly(seen); if (untouched()) { clockPick(); $('hello').showModal(); } }
-$('vr').onclick = async () => { try { await vr.enter(); } catch (e) { console.error(e); farm.vr = null; farm.r.xr.enabled = false; $('vr').textContent = "The headset isn't responding. Try again"; } };
+$('vr').onclick = async () => { try { await vr.enter(); } catch (e) { console.error(e); farm.vr = null; goggles = false; farm.r.xr.enabled = false; $('vr').textContent = "The headset isn't responding. Try again"; } };
 $('vrModel').onclick = () => { vr.toggleModel(); $('vrModel').textContent = vr.model ? "Back to the farm" : "Tabletop farm"; }; $('vrHand').onclick = () => { vr.main = vr.main === 'right' ? 'left' : 'right'; try { localStorage.setItem('kurze-reka', vr.main); } catch {} }; $('vrSet').onclick = () => $('toSet').click(); $('vrHelp').onclick = () => $('vrInfo').showModal(); $('vrExit').onclick = () => vr.ses.end();
 $('help').onclick = goHome; $('play').onclick = leaveHome;
 $('fresh').onclick = () => {
@@ -6113,6 +6124,7 @@ async function start(d) {
     const real = Math.max(0, (now - last) / 1000), dt = Math.min(.25, real); last = now; farm.pace(real); const run = st.live ? 1 : home || document.querySelector('dialog[open]') ? 0 : speed; if (home) farm.view.az += dt * .05;
     if (st.live) { const t = Date.now(), gap = Math.max(0, (t - st.seen) / 1000); st.seen = t; if (gap > 5) catchUp(gap); else if (gap) step(st, gap, ev, h => farm.spot(h)); showBack(); }
     else for (let i = 0; i < run; i++) step(st, dt, ev, h => farm.spot(h));
+    if (st.longer && !home && !document.querySelector('dialog[open]')) { delete st.longer; say(`Days are longer now: ${mins(daySec(st))}. No one has to rush. You can change it in Settings.`); }
     if (st.sorry && !home && !document.querySelector('dialog[open]')) { delete st.sorry; say("Little Basket Market is back and sorry: you can now deliver big orders in parts."); }
     if (farm.vr) farm.vr.frame(dt, dt); farm.update(dt * (run || 1), run > 0 || home); Sound.frame(dt, farm, st, run, home); labels(dt); ui(); tourUi(); if (now - saveAt > 4000) { saveAt = now; save(); }
   };

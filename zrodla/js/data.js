@@ -1,6 +1,8 @@
 // LICZBY GRY: tutaj zmieniasz ceny i tempo.
-const DAY = 90;                 // sekund na jeden dzień, gdy gracz nic nie wybrał
-const DAY_CHOICES = [[60, '1 min'], [90, '1,5 min'], [120, '2 min'], [180, '3 min']];
+// DŁUGOŚĆ DNIA w sekundach. Sama rośnie z farmą: mały kurnik, pierwsza hala, sortownia. W goglach dzień jest dłuższy, bo ruchy rąk zajmują więcej czasu.
+const DAY = { small: 120, hall: 180, plant: 300, vr: 600 };
+let goggles = false;            // gogle włączają to na czas gry
+const DAY_CHOICES = [[0, 'Sama'], [120, '2 min'], [180, '3 min'], [300, '5 min'], [600, '10 min']];
 const START = { money: 60, sack: 8, trough: 2, hens: 5 };
 const HEN = { price: 25, eat: .13, moodDrop: 22, hungryDrop: 60, calm: 45 };   // calm: poniżej tego nie spada zadowolenie najedzonej kury, eat: kg paszy na dzień
 const EGG = { price: 1.5, inNest: .72 };                          // inNest: jaka część trafia do gniazd
@@ -20,7 +22,8 @@ const MONTH = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'li
 const dateOf = st => { const d = new Date(Date.UTC(st.y0, 2, st.day)), m = d.getUTCMonth(), y = d.getUTCFullYear(); return { d: d.getUTCDate(), m, y, len: new Date(Date.UTC(y, m + 1, 0)).getUTCDate() }; };
 const dateTxt = st => { const q = dateOf(st); return q.d + ' ' + MONTHS[q.m]; };
 const seasonOf = st => [3, 3, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3][dateOf(st).m];
-const daySec = st => st.live ? 86400 / dateOf(st).len : st.dayLen || DAY;            // ile prawdziwych sekund trwa dzień
+const daySec = st => st.live ? 86400 / dateOf(st).len : goggles ? DAY.vr : st.dayLen || st.len || autoLen(st);   // ile prawdziwych sekund trwa dzień
+const autoLen = st => st.sorter ? DAY.plant : bigFarm(st) ? DAY.hall : DAY.small;   // zmienia się tylko o świcie, żeby dzień nie skakał w połowie
 const nightSec = st => st.live ? .2 * daySec(st) : Math.min(28, .25 * daySec(st));   // noc: na żywo około 9 minut, w szybkim kilkanaście sekund
 const lightSec = st => st.live ? .8 * daySec(st) : daySec(st);                       // dzień od 5:00 do 21:00
 const fullSec = st => lightSec(st) + nightSec(st);

@@ -112,7 +112,7 @@ function ev(n, d) {
   if (n === 'lost') say(`${d.name} rozwiązuje umowę. Za kilka dni można spróbować znowu.`);
   if (n === 'gift') say('Sąsiad podrzucił 5 kg paszy na dobry początek.');
   if (n === 'task') say(`Zadanie wykonane: +${zl(d.pay)}.`);
-  if (n === 'day') { const e = $('night'); e.children[0].textContent = dateTxt(st) + (dateOf(st).d === 1 && dateOf(st).m % 3 === 2 ? '. ' + SEASONS[seasonOf(st)] : ''); e.children[1].textContent = `Wczoraj: ${eggs(d.laid)}\nZarobek: ${zl(d.earned)}${d.instal ? `\nRata kredytu: ${zl(d.instal)}` : ''}${d.wages ? `\nWypłaty: ${zl(d.wages)}` : ''}${d.b ? `\nKlasa B dla piekarni: ${eggs(d.b)}, ${zl(d.bPay)}` : ''}${d.short ? `\nKrótki dzień, jajek mniej o ${Math.round(d.short * 100)}%` : ''}${d.hot ? `\nDziś upał, jajek mniej o ${Math.round(d.hot * 100)}%` : ''}${d.dung ? `\nRolnik zabrał obornik: ${zl(d.dung)}` : ''}${d.tight ? '\nZa ciasno na jajka eko, potrzeba 4 m² na kurę' : ''}${d.unpaid ? '\nNie starczyło na wszystkie wypłaty' : ''}`; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 1500); farm.grains = []; save(); }
+  if (n === 'day') { const e = $('night'); e.children[0].textContent = dateTxt(st) + (dateOf(st).d === 1 && dateOf(st).m % 3 === 2 ? '. ' + SEASONS[seasonOf(st)] : ''); e.children[1].textContent = `Wczoraj: ${eggs(d.laid)}\nZarobek: ${zl(d.earned)}${d.instal ? `\nRata kredytu: ${zl(d.instal)}` : ''}${d.wages ? `\nWypłaty: ${zl(d.wages)}` : ''}${d.b ? `\nKlasa B dla piekarni: ${eggs(d.b)}, ${zl(d.bPay)}` : ''}${d.short ? `\nKrótki dzień, jajek mniej o ${Math.round(d.short * 100)}%` : ''}${d.hot ? `\nDziś upał, jajek mniej o ${Math.round(d.hot * 100)}%` : ''}${d.len ? `\nFarma urosła, dzień trwa teraz ${mins(d.len)}` : ''}${d.dung ? `\nRolnik zabrał obornik: ${zl(d.dung)}` : ''}${d.tight ? '\nZa ciasno na jajka eko, potrzeba 4 m² na kurę' : ''}${d.unpaid ? '\nNie starczyło na wszystkie wypłaty' : ''}`; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 1500); farm.grains = []; save(); }
 }
 // Palce i mysz: dotknięcie działa, przeciąganie obraca, dwa palce przybliżają i przesuwają
 function controls(cv) {
@@ -320,7 +320,8 @@ $('buyFeed').onclick = () => { if (bigFarm(st)) openFeed(); else if (buyFeed(st)
 // Menu główne i ustawienia
 const mark = (id, opts, cur) => { $(id).innerHTML = opts.map(([v, n]) => `<button data-v="${v}" aria-pressed="${v === cur}">${n}</button>`).join(''); };
 let gfx = 'high'; try { gfx = localStorage.getItem('kurze-grafika') || 'high'; } catch {}
-const settings = () => { mark('snd', [[1, 'Włączony'], [0, 'Wyłączony']], +Sound.on); $('vols').hidden = !Sound.on; $('volFx').value = Sound.vol.fx * 100; $('volAmb').value = Sound.vol.amb * 100; mark('len', DAY_CHOICES, st.dayLen || DAY); clockPick(); mark('lang', LANGS, lang); mark('gfx', [['high', 'Ładna'], ['low', 'Oszczędna']], gfx); };
+const mins = s => { const m = Math.round(s / 60); return m + (m % 10 > 1 && m % 10 < 5 && (m < 12 || m > 14) ? ' minuty' : ' minut'); };
+const settings = () => { mark('snd', [[1, 'Włączony'], [0, 'Wyłączony']], +Sound.on); $('vols').hidden = !Sound.on; $('volFx').value = Sound.vol.fx * 100; $('volAmb').value = Sound.vol.amb * 100; mark('len', DAY_CHOICES, st.dayLen || 0); $('lenT').textContent = `Teraz dzień trwa ${mins(daySec(st))}, a potem jest krótka noc. „Sama” wydłuża dzień razem z farmą: ${mins(DAY.small)}, od pierwszej hali ${mins(DAY.hall)}, od sortowni ${mins(DAY.plant)}. W goglach dzień trwa zawsze ${mins(DAY.vr)}.`; clockPick(); mark('lang', LANGS, lang); mark('gfx', [['high', 'Ładna'], ['low', 'Oszczędna']], gfx); };
 const CLOCKS = [[1, 'Na żywo'], [0, 'Szybki']], clockNote = () => st.live ? `Miesiąc na farmie trwa prawdziwą dobę, więc dzień to około ${Math.round(daySec(st) / 60)} minut. Farma żyje też wtedy, gdy gra jest zamknięta.` : 'Dzień trwa minuty, możesz go zatrzymać i przyspieszyć. Gdy zamkniesz grę albo otworzysz okienko, czas stoi.';
 function clockPick() { for (const id of ['clock1', 'clock2']) { mark(id, CLOCKS, +st.live); $(id + 'T').textContent = clockNote(); } $('lenBox').hidden = st.live; document.body.classList.toggle('live', st.live); if (st.live) setSpeed(1); }
 $('clock1').onclick = $('clock2').onclick = e => { const v = e.target.dataset.v; if (!v) return; st.live = v === '1'; st.seen = Date.now(); clockPick(); save(); ui(); };
@@ -338,7 +339,7 @@ function catchUp(sec) { const r = whileAway(st, sec, h => farm.spot(h)); farm.gr
 $('snd').onclick = e => { const v = e.target.dataset.v; if (v && +v !== +Sound.on) Sound.toggle(); settings(); };
 $('volFx').oninput = e => Sound.setVol('fx', e.target.value / 100); $('volAmb').oninput = e => Sound.setVol('amb', e.target.value / 100); $('volFx').onchange = () => Sound.play('cluck');
 addEventListener('click', e => { if (e.target.closest?.('button') && !e.target.closest('#snd')) Sound.play('tap'); }, true);
-$('len').onclick = e => { const v = +e.target.dataset.v; if (v) { st.dayLen = v; save(); settings(); } };
+$('len').onclick = e => { const v = e.target.dataset.v; if (v !== undefined) { if (+v) st.dayLen = +v; else { delete st.dayLen; st.len = autoLen(st); } save(); settings(); } };
 const LANGS = [['pl', 'Polski'], ['en', 'English']], lang = window.LANG || 'pl', setLang = v => { if (v === lang) return; save(); try { localStorage.setItem('kurze-jezyk', v); } catch {} location.reload(); };
 $('lang').onclick = e => setLang(e.target.dataset.v || lang); $('langBtn').textContent = lang === 'pl' ? 'English' : 'Polski'; $('langBtn').onclick = () => setLang(lang === 'pl' ? 'en' : 'pl');
 $('gfx').onclick = e => { const v = e.target.dataset.v; if (v) { gfx = v; try { localStorage.setItem('kurze-grafika', v); } catch {} farm.quality(v); settings(); } };
@@ -366,7 +367,7 @@ function goHome() {
   const L = st.halls.length; Object.assign(farm.view, L ? { zoom: farm.h > farm.w ? 2.3 : 2, x: 1.5, z: -5, el: .42, az: .1 } : { zoom: .85, x: 0, z: 0, el: .34, az: .1 });
 }
 function leaveHome() { home = false; document.body.classList.remove('home'); const v = farm.view, turn = Math.PI * 2; v.az = ((v.az + Math.PI) % turn + turn) % turn - Math.PI; farm.fly(seen); if (untouched()) { clockPick(); $('hello').showModal(); } }
-$('vr').onclick = async () => { try { await vr.enter(); } catch (e) { console.error(e); farm.vr = null; farm.r.xr.enabled = false; $('vr').textContent = 'Gogle nie odpowiadają. Spróbuj jeszcze raz'; } };
+$('vr').onclick = async () => { try { await vr.enter(); } catch (e) { console.error(e); farm.vr = null; goggles = false; farm.r.xr.enabled = false; $('vr').textContent = 'Gogle nie odpowiadają. Spróbuj jeszcze raz'; } };
 $('vrModel').onclick = () => { vr.toggleModel(); $('vrModel').textContent = vr.model ? 'Wróć na farmę' : 'Makieta farmy'; }; $('vrHand').onclick = () => { vr.main = vr.main === 'right' ? 'left' : 'right'; try { localStorage.setItem('kurze-reka', vr.main); } catch {} }; $('vrSet').onclick = () => $('toSet').click(); $('vrHelp').onclick = () => $('vrInfo').showModal(); $('vrExit').onclick = () => vr.ses.end();
 $('help').onclick = goHome; $('play').onclick = leaveHome;
 $('fresh').onclick = () => {
@@ -387,6 +388,7 @@ async function start(d) {
     const real = Math.max(0, (now - last) / 1000), dt = Math.min(.25, real); last = now; farm.pace(real); const run = st.live ? 1 : home || document.querySelector('dialog[open]') ? 0 : speed; if (home) farm.view.az += dt * .05;
     if (st.live) { const t = Date.now(), gap = Math.max(0, (t - st.seen) / 1000); st.seen = t; if (gap > 5) catchUp(gap); else if (gap) step(st, gap, ev, h => farm.spot(h)); showBack(); }
     else for (let i = 0; i < run; i++) step(st, dt, ev, h => farm.spot(h));
+    if (st.longer && !home && !document.querySelector('dialog[open]')) { delete st.longer; say(`Dzień jest teraz dłuższy: ${mins(daySec(st))}. Nikt nie musi się spieszyć. Zmienisz to w Ustawieniach.`); }
     if (st.sorry && !home && !document.querySelector('dialog[open]')) { delete st.sorry; say('Market Koszyczek wraca i przeprasza: duże zamówienia możesz teraz wozić w ratach.'); }
     if (farm.vr) farm.vr.frame(dt, dt); farm.update(dt * (run || 1), run > 0 || home); Sound.frame(dt, farm, st, run, home); labels(dt); ui(); tourUi(); if (now - saveAt > 4000) { saveAt = now; save(); }
   };
