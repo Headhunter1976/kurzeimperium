@@ -213,7 +213,7 @@ function fire(st, id) { st.staff = st.staff.filter(x => x !== id); st.paid = st.
 // Jajka odłożone na inkubator: tyle, ile ma wolnych miejsc. Gdy brakuje na jutrzejsze pensje i worek paszy, pierwszeństwo ma sprzedaż.
 const wages = st => st.staff.reduce((a, id) => a + wageOf(st, STAFF.find(w => w.id === id)), 0);
 const broke = st => st.money < wages(st) + FEED.price;
-const reserve = st => st.incFirst && st.incLevel && !broke(st) ? Math.max(0, Math.min(slots(st), space(st))) : 0;
+const reserve = st => st.incFirst && st.incLevel && !broke(st) ? Math.max(0, Math.min(slots(st), nestRoom(st))) : 0;
 const spare = st => Math.max(0, st.basket - reserve(st));
 // O tej porze kury ruszają do kurnika. Ziarno ma sens tylko wtedy, gdy zdążą je zjeść.
 const bedTime = st => st.live ? .95 : .84, hensOut = (st, spare = 0) => st.dark === undefined && st.t > (spare ? .04 : 0) && st.t < bedTime(st) - spare;
@@ -230,7 +230,7 @@ const pickJob = {
   },
   zosia(st) {
     if (st.cocks.length + 1 > cocksNeeded(st)) return { t: 'cock' };
-    if (slots(st) > 0 && space(st) > 0 && (st.ecoB > 4 || (st.incFirst ? st.basket > 0 && !broke(st) : st.basket > 8))) return { t: 'inc' };
+    if (slots(st) > 0 && nestRoom(st) > 0 && (st.ecoB > 4 || (st.incFirst ? st.basket > 0 && !broke(st) : st.basket > 8))) return { t: 'inc' };
   },
   rysiek(st) { if (plan(st)) return st.loaded ? { t: 'ride', w: 1.5 } : { t: 'load', w: 2 }; st.loaded = false; },   // najpierw po jajka do magazynu, potem na rower
 };
@@ -253,6 +253,15 @@ function work(st, d, ev) {
 const capOf = st => COOPS[st.coop].cap;
 const flock = st => st.hens.length + st.chicks.length + st.cocks.length;
 const space = st => capOf(st) - flock(st) - st.inc.length;             // jajka w inkubatorze też rezerwują miejsce
+// Gdy hala główna jest pełna, kury przechodzą do hal z wolnym miejscem i zwalniają je pisklętom. Każda hala bierze tylko swoje rasy.
+const hallRoom = st => { const own = b => st.hens.filter(h => b.includes(h.b)).length, free = e => st.halls.reduce((a, h) => a + (h.eco === e ? Math.max(0, hallCap(h) - h.n) : 0), 0); return Math.min(free(true), own(['z', 'm'])) + Math.min(free(false), own(['w', 'n'])); };
+const nestRoom = st => Math.max(0, space(st)) + hallRoom(st);         // tyle piskląt zmieści cała farma
+function moveHen(st) {
+  for (let j = st.hens.length; j--;) { const b = st.hens[j].b, h = st.halls.find(h => h.n < hallCap(h) && hallBreeds(h).includes(b)); if (!h) continue; st.hens.splice(j, 1); hallFix(h).age *= h.n / (h.n + 1); h.n++; h.k[b] = (h.k[b] || 0) + 1; return h; }
+  return null;
+}
+const farmHens = st => flock(st) + hallHens(st), farmCap = st => capOf(st) + st.halls.reduce((a, h) => a + hallCap(h), 0);
+const farmEats = st => eatPerDay(st) + hallHens(st) * HALL.eat, feedDays = st => st.sack / farmEats(st);
 const slots = st => INC[st.incLevel].slots - st.inc.length;
 const cocksNeeded = st => Math.max(1, Math.min(4, Math.ceil(st.hens.length / HATCH.hensPerCock)));
 const hatchChance = st => HATCH.chance * Math.min(1, (st.cocks.length + 1) / cocksNeeded(st));
@@ -262,9 +271,9 @@ function buyYard(st) { const n = YARDS[st.yard + 1]; if (!n?.price || st.money <
 const eatPerDay = st => (st.hens.length + st.cocks.length + 1) * HEN.eat + st.chicks.length * CHICK.eat;
 const isTeen = c => c.age >= CHICK.teen;
 function putEggs(st, n, eco = false) {   // rasa pisklęcia zależy od tego, jakie kury znoszą takie jajka
-  const key = eco ? 'ecoB' : 'basket'; n = Math.max(0, Math.min(n, st[key], slots(st), space(st)));
-  const moms = st.hens.filter(h => !!BREEDS[h.b].eco === eco);
-  for (let i = 0; i < n; i++) st.inc.push({ k: 0, b: moms.length ? moms[Math.random() * moms.length | 0].b : eco ? 'z' : 'w' });
+  const key = eco ? 'ecoB' : 'basket'; n = Math.max(0, Math.min(n, st[key], slots(st), nestRoom(st)));
+  const moms = st.hens.filter(h => !!BREEDS[h.b].eco === eco); st.moved = 0;
+  for (let i = 0; i < n; i++) { if (space(st) < 1 && moveHen(st)) st.moved++; st.inc.push({ k: 0, b: moms.length ? moms[Math.random() * moms.length | 0].b : eco ? 'z' : 'w' }); }
   st[key] -= n; st.raw = Math.max(0, st.raw - n); st.stats.put += n; return n;
 }
 function buyInc(st) { const n = INC[st.incLevel + 1]; if (!n || st.money < n.price) return false; st.money -= n.price; st.incLevel++; if (st.incLevel === 1 && !st.stats.hatched) st.inc.push(...[.62, .5].map(k => ({ k, b: 'w', sure: true }))); return true; }   // na start dwa jajka od sąsiadki, które zaraz się wyklują
@@ -315,13 +324,13 @@ function dawn(st, ev) {
 // Niespodzianka: złote jajko w trawie, hojny gość albo zbłąkana kura
 function surprise(st, ev, spot) {
   const S = st.sur; if (st.goldNew) { ev('gold', st.goldNew); st.goldNew = 0; } if (st.away || st.day + st.t < S.at || st.t > .8) return;
-  let k = S.i < 3 ? SURPRISE.first[S.i][1] : ['gold', 'vip', 'gold', 'stray', 'vip'][Math.random() * 5 | 0]; if (k === 'stray' && (space(st) < 1 || st.stray || S.i > 3 && Math.random() < .5)) k = 'gold';
+  let k = S.i < 3 ? SURPRISE.first[S.i][1] : ['gold', 'vip', 'gold', 'stray', 'vip'][Math.random() * 5 | 0]; if (k === 'stray' && (nestRoom(st) < 1 || st.stray || S.i > 3 && Math.random() < .5)) k = 'gold';
   if (k === 'vip') { const have = stock(st) + nestAll(st); if (have < 3) { S.at += .08; return; } const who = [0, 1, 2, 3].find(w => !st.cust.some(c => c.who === w)) ?? 0; st.cust.push({ id: st.nextId++, who, want: Math.max(3, Math.min(10, have)), s: 'in', k: 0, got: 0, vip: true }); }
   if (k === 'gold') st.grass.push({ ...spot(st.hens[0]), e: false, g: 1 });
   if (k === 'stray') st.stray = { id: st.nextId++, b: 'w', name: freshName(NAMES, st.hens), tint: Math.random() * FEATHERS.length | 0, mood: 70, pet: true, lay: [] };
   S.i++; S.at = S.i < 3 ? Math.max(st.day + st.t + .3, SURPRISE.first[S.i][0]) : st.day + st.t + rnd(...SURPRISE.gap); ev('surprise', k);
 }
-function adopt(st) { const h = st.stray; if (!h || space(st) < 1) return null; st.stray = null; h.pet = false; st.hens.push(h); return h; }
+function adopt(st) { const h = st.stray; if (!h || space(st) < 1 && !moveHen(st)) return null; st.stray = null; h.pet = false; st.hens.push(h); return h; }
 function step(st, sec, ev, spot) {
   if (st.grader) sizeSync(st);
   if (st.dark !== undefined) {   // noc: wszystko śpi, tylko pojazd dojeżdża do domu, a ostatni sąsiad wraca do siebie
