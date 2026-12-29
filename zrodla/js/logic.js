@@ -134,6 +134,7 @@ function buyEquip(st, i, id) { const e = EQUIP.find(e => e.id === id), eq = eqOf
 const hallHens = st => st.halls.reduce((a, h) => a + h.n, 0);
 const buy = (st, price, f) => { if (st.money < price) return false; st.money -= price; f(); return true; };
 // Co trzeba mieć wcześniej. Zwraca brakującą rzecz: t to napis na przycisku, go to miejsce, gdzie ją kupić (dział:wiersz albo okienko)
+const coldOn = st => st.crates > 3 && !!st.sorter && !!st.link && isMain(st);   // chłodnia stoi osobno, gdy wszystkie jajka idą przez sortownię
 const roomy = (st, s) => !s.pickup || CRATES[st.crates].cap >= s.n;   // odbiorca hurtowy bierze wszystko naraz, więc musi się to zmieścić w magazynie
 function missing(st, k) {
   const N = { printer: () => !st.belt && ['gniazda z taśmą', 'line:belt'], packer: () => !st.printer && ['drukarka kodów', 'line:printer'], grader: () => !st.packer && ['stół pakujący', 'line:packer'], sorter: () => hallCount(st) < SORTER.halls && [`${SORTER.halls} hale, masz ${hallCount(st)}`, hallCount(st) ? 'halls:hall' : 'halls:main'], link: () => !st.sorter && ['sortownia', 'brand:sorter'], hall: () => st.halls.length >= hallMax(st) && !st.sorter && ['sortownia', 'brand:sorter'], ad: () => !st.brand.name && ['nazwa marki', 'brand:name'], rysiek: () => !st.ride && ['rower', 'town:buyRide'], zosia: () => !st.incLevel && ['inkubator', 'hatch'] };
@@ -195,8 +196,17 @@ function fillHall(st, i, n, b = hallBreeds(st.halls[i])[0]) { const h = st.halls
 // Wymiana na lepszą rasę: stara kura odchodzi za kilka złotych
 const swapCost = (h, n) => n * (HALL.hen[hallBreeds(h)[1]] - ECO.refund), swapMax = h => Math.min(20, h.k[hallBreeds(h)[0]] || 0);
 function swapHens(st, i) { const h = st.halls[i], [a, b] = hallBreeds(h), n = swapMax(h); return n > 0 && buy(st, swapCost(h, n), () => { h.k[a] -= n; h.k[b] = (h.k[b] || 0) + n; h.age *= 1 - n / h.n; }); }
-const hallCap = h => h.eco ? ECO.hallCap : HALL.cap;
-function ecoHall(st, i) { const h = st.halls[i]; return !h.eco && buy(st, ECO.hallPrice, () => { h.eco = true; const x = Math.max(0, h.n - ECO.hallCap); h.n -= x; h.k = mixOf(true, h.n); st.money += x * ECO.refund; }); }
+const hallSize = (h, eco) => Math.round((eco ? ECO.hallCap : HALL.cap) * (h.eq?.av ? AVIARY.more : 1)), hallCap = h => hallSize(h, h.eco), hallRun = h => hallSize(h, true) * RUN.perHen;   // hallRun: łąka hali eko
+const buyAviary = (st, i) => { const eq = eqOf(st, i); return i >= 0 && !eq.av && !!eq[AVIARY.need] && buy(st, AVIARY.price, () => eq.av = 1); };
+// Powrót hali na zwykłą: kury eko odchodzą do rolnika, a hala od razu dostaje komplet niosek
+const backPrice = h => ECO.back + hallSize(h) * HALL.hen.n - h.n * ECO.refund;
+const plainHall = (st, i) => { const h = st.halls[i]; return h.eco && buy(st, backPrice(h), () => { h.eco = false; h.n = hallCap(h); h.k = { n: h.n }; h.age = 0; }); };
+// Bilans: ile jajek dziennie znoszą kury i ile chcą kupcy, osobno zwykłe i eko
+const wantOf = (list, eco) => list.reduce((a, s) => a + (!!s.eco === eco ? s.n / s.every : 0), 0);
+function balance(st) { const e = ecoDay(st), all = SHOPS.filter(s => st.stats.deliveries >= s.need), mine = st.deals.map(d => shop(d.id)); return { e, n: farmDay(st) - e, we: wantOf(mine, true), wn: wantOf(mine, false), ae: wantOf(all, true), an: wantOf(all, false) }; }
+// Ilu jajek dziennie zabraknie po podpisaniu umowy
+const lacks = (st, s) => { const b = balance(st), k = s.n / s.every, spare = st.mixEco ? Math.max(0, b.e - b.we) : 0; return Math.max(0, s.eco ? b.we + k - b.e : b.wn + k - b.n - spare); };
+function ecoHall(st, i) { const h = st.halls[i]; return !h.eco && buy(st, ECO.hallPrice, () => { h.eco = true; const x = Math.max(0, h.n - hallCap(h)); h.n -= x; h.k = mixOf(true, h.n); st.money += x * ECO.refund; }); }
 const buyBulk = st => buy(st, BULK.price, () => { st.sack += BULK.kg; st.bulk = now(st); });   // bulk: kiedy zamówiono, po tym przyjeżdża cysterna
 const canLoan = st => !st.debt && st.stats.deliveries >= LOAN.need;
 function takeLoan(st, sum) { if (!canLoan(st)) return false; st.money += sum; st.debt = Math.round(sum * (1 + LOAN.cost)); st.instal = Math.ceil(st.debt / LOAN.days); return true; }
@@ -321,7 +331,7 @@ function dawn(st, ev) {
     st.day++; st.t = Math.max(0, (st.dark - 1) * nightSec(st) / lightSec(st)); delete st.dark; { const n = autoLen(st); if (n !== (st.len || n) && !st.dayLen && !st.live) sum.len = n; st.len = n; }
     sum.tight = perHen(st) < RUN.perHen && st.hens.some(h => BREEDS[h.b].eco);
     st.paid = []; sum.wages = 0; for (const id of st.staff) { let w = wageOf(st, STAFF.find(s => s.id === id)); if (st.away) w = Math.min(w, Math.max(0, sum.earned - sum.wages));   // gdy Cię nie ma, pensje idą tylko z bieżących zarobków
-      if (st.money >= w) { st.money -= w; sum.wages += w; st.paid.push(id); } } st.jobs = {}; st.bot = st.botAt = null; sum.unpaid = st.staff.length - st.paid.length;
+      if (st.money >= w) { st.money -= w; sum.wages += w; st.paid.push(id); } } st.jobs = {}; st.bot = st.botAt = null; sum.unpaid = st.staff.length - st.paid.length; if (coldOn(st)) { sum.power = Math.min(COLD.power, Math.max(0, Math.floor(st.money))); st.money -= sum.power; }
     if (st.debt && !st.away) { sum.instal = payLoan(st, st.instal); if (st.debt && sum.instal < st.instal) st.debt = Math.round(st.debt * (1 + LOAN.late)); } st.cust = []; st.today = { laid: 0, sold: 0, earned: 0 };
     // Pomoc sąsiedzka, gdy nie ma już z czego ruszyć
     if (st.sack + st.trough < .3 && st.money < FEED.price && st.basket + st.nest + st.grass.length < 5) { st.sack += 5; ev('gift'); }

@@ -49,6 +49,8 @@ const CRATES = [{ cap: 30, name: 'Koszyk' }, { cap: 90, price: 35, name: 'Skrzyn
 const RIDES = [null, { name: 'Rower z przyczepką', cap: 40, price: 50, time: .2 }, { name: 'Stary pickup', cap: 160, price: 380, time: .13 }, { name: 'Dostawczak', cap: 320, price: 950, time: .11 }, { name: 'Ciężarówka', cap: 1200, price: 2800, time: .12 }];  // time: część dnia na wyjazd
 // ZAŁADUNEK CIĘŻARÓWKI przy sortowni: egg: jajek na palecie, max: tyle palet widać, wait: najdłuższe czekanie na wózek (część dnia)
 const PALLET = { egg: 120, max: 2, wait: .4 };
+// CHŁODNIA obok sortowni: egg: jajek na jednej palecie w regale, slots: miejsc w regałach, power: prąd na dzień w złotych, temp: stopnie w środku
+const COLD = { egg: 250, slots: 20, power: 25, temp: 10 };
 const STOP = .03;                                                             // każdy przystanek trochę wydłuża wyjazd
 const MARKET = { price: 1.2, drop: .005, floor: .45, recover: .35, noise: .12 };
 // n: ile jajek co every dni, need: po ilu dostawach się odzywają
@@ -79,6 +81,8 @@ const EQUIP = [
   { id: 'dust', name: 'Kąpiel piaskowa', price: 160, mood: 10 },
   { id: 'manure', name: 'Taśma do pomiotu', price: 260, mood: 8, need: 'perch' },   // need: co trzeba kupić wcześniej
 ];
+// WOLIERA: piętra dla kur w hali. more: ile razy więcej kur się mieści, need: co musi już stać. Łąka hali eko rośnie razem z nią
+const AVIARY = { price: 2400, more: 1.5, need: 'perch' };
 // KLIMAT: poniżej light godzin dnia i powyżej heat stopni kury niosą mniej. perH, perC: jaka część jajek na godzinę i na stopień, roof: o ile cieplej jest w hali niż na dworze
 const CLIMATE = { price: 260, light: 11, lamps: 15, perH: .06, heat: 27, perC: .035, max: .25, roof: 3, small: 3 };
 // OBORNIK: kg na kurę dziennie, ile mieści przyczepa i ile rolnik płaci za pełną
@@ -92,7 +96,7 @@ const BREEDS = {
   z: { name: 'Zielononóżka', many: 'zielononóżki', price: 60, lay: .85, eco: true, note: 'jajka eko, zielone nogi', body: 0x9a7448, head: 0xc98a3c, leg: [.42, .95, 1.1] },
   m: { name: 'Marans', many: 'maransy', price: 95, lay: 1.05, eco: true, note: 'najwięcej jajek eko', body: 0x37302f, head: 0xb5602a },
 };
-const ECO = { market: 1.7, hallPrice: 800, hallCap: 80, refund: 5 };          // market: ile razy droższe na targu, refund: za kurę, która się nie mieści
+const ECO = { market: 1.7, hallPrice: 800, hallCap: 80, refund: 5, back: 400 };          // back: przestawienie hali z powrotem na zwykłą, bez kur; market: ile razy droższe na targu, refund: za kurę, która się nie mieści
 // PRACOWNICY: płaca za dzień
 const STAFF = [
   { id: 'jadzia', k: 'lady', name: 'Pani Jadzia', wage: 12, job: 'Zbiera jajka i sprzedaje sąsiadom', shirt: 0x2f8f83, hat: 0xffb71f, lady: true },

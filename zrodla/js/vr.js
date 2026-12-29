@@ -83,7 +83,7 @@ class Goggles {
   targets() {
     const st = this.api.st(), f = this.farm, T = [], add = (x, y, z, r, hit) => T.push({ x, y, z, r, hit }); for (const c of st.cust) if (c.s === 'wait') { const p = f.people.get(c.id); if (p) add(p.position.x, 1.2, p.position.z, .5, { k: 'guest', id: c.id }); }
     st.grass.forEach((e, i) => add(e.x, .04, e.z, .16, { k: 'egg', i })); if (nestAll(st) && !YARD.big) add(NEST.x, .72, NEST.z, .42, { k: 'nest' }); if (st.trough < FEED.trough - .3) add(TROUGH.x, .15, TROUGH.z, .42, { k: 'trough' }); if (st.incLevel) add(HATCHERY.x, .65, HATCHERY.z, .42, { k: 'inc' });
-    for (const b of f.birds.values()) if (b.bed !== 'in' && !b.h.pet) add(b.x, .24, b.z, .22, { k: 'bird', b }); if (st.ride && !st.trip) add(f.parkX(), .8, 5.3, 1, { k: 'ride' }); if (st.crates && !f.central) add(f.storeX(), 1, 4.7, .8, { k: 'store' }); if (st.sorter) add(SORTER_AT.x, 1.6, SORTER_AT.z, 2.6, { k: 'sorter' }); st.halls.forEach((h, i) => { const c = HALL_AT(i); add(c.x, 1.5, c.z, 2.6, { k: 'hall', i }); }); return T;
+    for (const b of f.birds.values()) if (b.bed !== 'in' && !b.h.pet) add(b.x, .24, b.z, .22, { k: 'bird', b }); if (st.ride && !st.trip) add(f.parkX(), .8, 5.3, 1, { k: 'ride' }); if (st.crates && !f.central) add(f.storeX(), 1, 4.7, .8, { k: 'store' }); if (st.sorter) add(SORTER_AT.x, 1.6, SORTER_AT.z, 2.6, { k: 'sorter' }); if (f.coldM) add(CS.x, 1.6, -1.6, 3, { k: 'cold' }); st.halls.forEach((h, i) => { const c = HALL_AT(i); add(c.x, 1.5, c.z, 2.6, { k: 'hall', i }); }); return T;
   }
   aim(h) {   // na co wskazuje ręka
     h.ray.getWorldPosition(this.o); this.d.set(0, 0, -1).applyQuaternion(h.ray.getWorldQuaternion(this.q)).normalize(); const S = this.rig.scale.x, o = this.o, d = this.d;

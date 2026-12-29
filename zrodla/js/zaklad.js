@@ -126,9 +126,9 @@ function rodsOn(g, F, len, hw) {
   g.rods = s => { let z = 0; T.forEach(([x], r) => { const q = ((s - x) % ROD_GAP + ROD_GAP) % ROD_GAP, W = P[r]; for (let i = 0; i < N[r]; i++) { const l = i * ROD_GAP + q, k = Math.min(W.length - 2, l / .05 | 0), f = l / .05 - k, A = W[k][0], B = W[k + 1][0], t = W[k][1], v = W[k + 1][1]; o.position.set(A.x + (B.x - A.x) * f, A.y + (B.y - A.y) * f + .011, A.z + (B.z - A.z) * f); o.rotation.y = Math.atan2(t.x + (v.x - t.x) * f, t.z + (v.z - t.z) * f); o.scale.x = 2 * hw(x + l) - .01; o.updateMatrix(); m.setMatrixAt(z++, o.matrix); } }); m.instanceMatrix.needsUpdate = true; }; g.rods(0);
 }
 // Wybieg hali eko: prawdziwa łąka z drzewami, poidłem i siatką
-function makePasture(i) {
-  const s = i < 3 ? 1 : -1, x0 = s * 7.35, a = x0, b = x0 + s * 40, g = solid([...[10, 27].flatMap(d => [[box(1.6, .05, .34), 0x8f9498, M(x0 + s * d, .16, .4), 'chrome'], ...pair(q => [box(1.6, .14, .02), 0xb9bdc0, M(x0 + s * d, .2, .4 + q * .16), 'chrome']), ...pair(q => [box(.03, .2, .36), 0x6d7478, M(x0 + s * d + q * .8, .13, .4), 'tin']), [box(1.5, .01, .3), 0x6f9db0, M(x0 + s * d, .235, .4), 'glass']])]);
-  [6, 15, 24, 33].forEach((d, k) => { const t = makeTree(.62 + (k % 2) * .1); t.position.set(x0 + s * d, 0, k % 2 ? -1.6 : 2.2); t.rotation.y = d; g.add(t); });
+function makePasture(i, len = 40) {
+  const s = i < 3 ? 1 : -1, x0 = s * 7.35, a = x0, b = x0 + s * len, g = solid([...[10, 27, 46].filter(d => d < len - 4).flatMap(d => [[box(1.6, .05, .34), 0x8f9498, M(x0 + s * d, .16, .4), 'chrome'], ...pair(q => [box(1.6, .14, .02), 0xb9bdc0, M(x0 + s * d, .2, .4 + q * .16), 'chrome']), ...pair(q => [box(.03, .2, .36), 0x6d7478, M(x0 + s * d + q * .8, .13, .4), 'tin']), [box(1.5, .01, .3), 0x6f9db0, M(x0 + s * d, .235, .4), 'glass']])]);
+  [6, 15, 24, 33, 42, 51].filter(d => d < len - 4).forEach((d, k) => { const t = makeTree(.62 + (k % 2) * .1); t.position.set(x0 + s * d, 0, k % 2 ? -1.6 : 2.2); t.rotation.y = d; g.add(t); });
   g.add(makeFence(Math.min(s * 7.02, b), 4.35, Math.max(s * 7.02, b), 4.35), makeFence(Math.min(s * 6.05, b), -3.15, Math.max(s * 6.05, b), -3.15), makeFence(b, -3.15, b, 4.35)); return g;
 }
 // HALA: betonowy cokół, ściany i dach z blachy, okna, klapy dla kur, wentylatory, silos i lampy
@@ -448,10 +448,23 @@ function makeMain(exit = 'C') {   // exit: którędy wyjeżdżają jajka, hala g
   movingDoors(g, zf, 0xa3281e, 0x6f1a13, 0xf0ebe0); g.gx = gx; return g;
 }
 // Wyposażenie w środku hali, w tych samych współrzędnych co makeMain
+// WOLIERA: drugie piętro nad rusztem, z grzędą, poidłem, taśmą na jajka i rampą
+const UP = { y: 1.5, bar: -.3, h: .24 };
+function aviaryParts() {
+  const p = [], { x0, x1, z0, z1, y } = DECK, L = x1 - x0, mx = (x0 + x1) / 2, W = z1 - z0, mz = (z0 + z1) / 2, zn = 0xc9cfd1, dk = 0x59636a, sl = 0xe7ebe8, Y = UP.y;
+  for (let z = z0 + .03; z < z1; z += .047) p.push([box(L, .02, .02), sl, M(mx, Y - .011, z), 'lak']); for (let x = x0 + .05; x < x1; x += .3) p.push([box(.022, .03, W), sl, M(x, Y - .026, mz), 'lak']);
+  p.push(...pair(q => [box(L + .04, .08, .03), zn, M(mx, Y - .03, mz + q * (W / 2 + .01)), 'tin']), ...pair(q => [box(.03, .08, W), zn, M(mx + q * (L / 2 + .01), Y - .03, mz), 'tin']));
+  for (const x of [0, 1, 2, 3].map(k => x0 + .06 + k * (L - .12) / 3)) p.push(...pair(q => rod([x, y, mz + q * (W / 2 - .02)], [x, Y + .34, mz + q * (W / 2 - .02)], .02, zn, 'tin')), rod([x, Y, UP.bar], [x, Y + UP.h - .018, UP.bar], .012, zn, 'tin'));
+  p.push(rod([x0, Y + UP.h - .018, UP.bar], [x1, Y + UP.h - .018, UP.bar], .017, 0xd3d8da, 'tin', 12)); for (const q of [z0 + .02, z1 - .02]) p.push(rod([x0, Y + .17, q], [x1, Y + .17, q], .01, zn, 'tin'), rod([x0, Y + .34, q], [x1, Y + .34, q], .01, zn, 'tin'));   // barierki
+  p.push(rod([x0, Y + .3, mz + .12], [x1, Y + .3, mz + .12], .014, 0xd2482f, 'lak', 10)); for (let x = x0 + .3; x < x1; x += .42) p.push([cyl(.008, .008, .06, 8), 0xd3d8da, M(x, Y + .265, mz + .12), 'chrome'], [cyl(.03, .02, .016, 12), 0xd2482f, M(x, Y + .235, mz + .12), 'lak']);   // poidła kropelkowe
+  p.push([box(L, .012, .16), 0x2f6b4f, M(mx, Y - .1, z1 + .05), 'rubber'], ...pair(q => [box(L, .05, .012), zn, M(mx, Y - .09, z1 + .05 + q * .085), 'tin']));   // taśma na jajka przy brzegu
+  const xa = x1 + .04, xb = x1 + .98, a = Math.atan2(Y - .09, xb - xa), rl = Math.hypot(xb - xa, Y - .09); p.push([box(rl, .022, .36), 0xa07a4d, M((xa + xb) / 2, (Y + .09) / 2, -.62, 0, 0, -a)], ...Array.from({ length: 12 }, (_, k) => { const u = (k + .5) / 12; return [box(.022, .02, .36), 0x7b5a35, M(xa + u * (xb - xa), Y - u * (Y - .09) + .02, -.62, 0, 0, -a)]; }));
+  return p;
+}
 function makeEquip(eq) {
   const p = [], rnd1 = (i, n) => { const q = Math.sin(i * 12.9898 + n * 78.233) * 43758.5; return q - Math.floor(q); };
   if (eq.litter) { p.push([box(11.7, .012, 3.5), 0xd8b768, M(0, .068, -.7), 'dirt']); for (let i = 0; i < 700; i++) p.push([box(.18 + rnd1(i, 3) * .18, .005, .007), [0xf0d88c, 0xe3c367, 0xf7e6a8][i % 3], M(-5.7 + rnd1(i, 1) * 11.4, .08 + rnd1(i, 4) * .025, -2.4 + rnd1(i, 2) * 3.4, (rnd1(i, 6) - .5) * .2, rnd1(i, 5) * 6.3, 0)]); }
-  if (eq.perch) p.push(...deckParts(eq));
+  if (eq.perch) p.push(...deckParts(eq)); if (eq.av) p.push(...aviaryParts());
   if (eq.straw) {
   const bale = (x, z, a, y = .23) => [[box(.72, .34, .4), 0xc9a65a, M(x, y, z, 0, a), 'dirt'], ...[-.18, .18].map(d => [box(.012, .35, .41), 0x7b5a35, M(x, y, z, 0, a).multiply(M(d, 0, 0))])]; p.push(...bale(4.38, .5, .12), ...bale(3.6, .66, -.1));   // obok wejścia z klapą, nie przed nim
     p.push(...bale(4.0, .6, .08, .57));

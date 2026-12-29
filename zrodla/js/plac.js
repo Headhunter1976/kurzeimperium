@@ -32,22 +32,77 @@ class Yard {   // sam decyduje, co przewieźć: z sortowni na plac, z placu na c
   place() { const f = this.f; f.position.set(this.x, .07, this.z); f.rotation.y = this.a; f.forks.position.y = this.h; this.stack.forEach((m, i) => m.visible = i < this.n); }
   // full: ile palet ma stać na placu, truck: czy ciężarówka stoi i jest co wozić
   step(dt, full, truck, work, here = truck, rush = false) {   // here: ciężarówka stoi, rush: kierowca już czeka
-    if (this.first === undefined) { this.first = 1; this.n = Math.min(FK.spots.length, full); }
+    if (this.first === undefined) { this.first = 1; this.n = Math.min(this.stack.length, full); }
     if (!here && this.L && !this.path.length) this.L = 0;
-    if (!this.path.length && work && (this.gap -= dt) < 0) { this.gap = rush ? .2 : 1.5; if (truck && this.L < 5 && this.n) this.run('truck'); else if (this.n < Math.min(FK.spots.length, full - this.L)) this.run('in'); else if (this.n > Math.max(0, full - this.L)) this.run('back'); }
-    if (this.kind === 'truck' && !here) { const i = this.path.findIndex(p => p[0] === 'go' && p[1] === -12.3); if (i >= 0) { this.kind = 'back'; this.path.splice(i, 99, ['door', 1], ['turn', Math.PI], ['wait', .5], ['go', FK.x, 1.65], ['load', 0], ['back', FK.x, FK.home], ['door', 0]); } else if (this.f.load.visible && this.path[0] && this.z > 4.5) { this.kind = 'back'; this.path = [...(this.x > -12.9 ? [['back', -13.1, 6.1]] : []), ['lift', .16], ['go', -12.3, 5.2], ['door', 1], ['go', FK.x, FK.home], ['turn', Math.PI], ['go', FK.x, 1.65], ['load', 0], ['back', FK.x, FK.home], ['door', 0]]; } }
+    if (!this.path.length && work && (this.gap -= dt) < 0) { this.gap = rush ? .2 : 1.5; this.pick(full, truck, here); }
+    if (this.kind === 'truck' && !here) this.stop();
+    this.go(dt);
+  }
+  pick(full, truck) { if (truck && this.L < 5 && this.n) this.run('truck'); else if (this.n < Math.min(FK.spots.length, full - this.L)) this.run('in'); else if (this.n > Math.max(0, full - this.L)) this.run('back'); }
+  stop() { const i = this.path.findIndex(p => p[0] === 'go' && p[1] === -12.3); if (i >= 0) { this.kind = 'back'; this.path.splice(i, 99, ['door', 1], ['turn', Math.PI], ['wait', .5], ['go', FK.x, 1.65], ['load', 0], ['back', FK.x, FK.home], ['door', 0]); } else if (this.f.load.visible && this.path[0] && this.z > 4.5) { this.kind = 'back'; this.path = [...(this.x > -12.9 ? [['back', -13.1, 6.1]] : []), ['lift', .16], ['go', -12.3, 5.2], ['door', 1], ['go', FK.x, FK.home], ['turn', Math.PI], ['go', FK.x, 1.65], ['load', 0], ['back', FK.x, FK.home], ['door', 0]]; } }
+  go(dt) {
     let t = dt, guard = 0; const was = [this.x, this.z]; while (t > 0 && this.path.length && guard++ < 12) {
       const [c, a, b] = this.path[0]; let ok = true;
       if (c === 'go' || c === 'back') { const dx = a - this.x, dz = b - this.z, d = Math.hypot(dx, dz); if (d > .02) { const [n, on] = turnTo(this.a, Math.atan2(dx, dz) + (c === 'back' ? Math.PI : 0), 1.7 * t); this.a = n; if (on) { this.v = Math.min((this.v || 0) + t * 2, this.f.load.visible ? 1.35 : 1.8, .35 + d * 1.6); const m = Math.min(d, this.v * t); this.x += dx / d * m; this.z += dz / d * m; ok = m >= d - .001; } else { ok = false; this.v = 0; } } else { this.x = a; this.z = b; } if (!ok) t = 0; else this.v = 0; }
       else if (c === 'turn') { const [n, on] = turnTo(this.a, a, 1.7 * t); this.a = n; ok = on; if (!ok) t = 0; }
       else if (c === 'lift') { const m = .55 * t; ok = Math.abs(a - this.h) <= m; this.h = ok ? a : this.h + Math.sign(a - this.h) * m; if (!ok) t = 0; }
       else if (c === 'wait') { this.path[0][1] -= t; ok = this.path[0][1] <= 0; t = 0; }
-      else if (c === 'load') this.f.load.visible = !!a; else if (c === 'stack') this.n += a; else if (c === 'door') this.want = a; else if (c === 'L') this.L++;
+      else if (c === 'load') this.f.load.visible = !!a; else if (c === 'stack') this.n += a; else if (c === 'door') this.want = a; else if (c === 'gate') this.want2 = a; else if (c === 'L') this.L++;
       if (ok) this.path.shift(); else break;
     }
     const m = Math.hypot(this.x - was[0], this.z - was[1]) * Math.sign(Math.sin(this.a) * (this.x - was[0]) + Math.cos(this.a) * (this.z - was[1]) || 1); for (const w of this.f.wheels) w.rotation.x += m / w.r; this.f.beacon.visible = !this.path.length || (performance.now() / 350 | 0) % 2 === 0;
-    this.door += clamp((this.want || 0) - this.door, -dt * .9, dt * 1.3); this.place();
+    this.door += clamp((this.want || 0) - this.door, -dt * .9, dt * 1.3); this.door2 = (this.door2 || 0) + clamp((this.want2 || 0) - (this.door2 || 0), -dt * .9, dt * 1.6); this.place();
   }
+}
+// --- CHŁODNIA: osobny budynek po lewej stronie sortowni. Wózek wozi do niej palety z sortowni, układa je w regale i stamtąd ładuje ciężarówkę. ---
+const CS = { x: -22, zf: 1.1, zb: -5.9, W: 8.6, H: 3.5, home: 3.6, lane: -1.7, rest: -16.9 };
+const RACK = [0, 4, 1, 3, 2].flatMap(c => [[-5.2, 0], [-5.2, 1.42], [-4.12, 0], [-4.12, 1.42]].map(([z, y]) => ({ x: CS.x + (c - 2) * 1.2, z, y })));   // najpierw głębokie miejsca, środkowa kolumna na końcu
+function makeCold(brand) {
+  const g = new THREE.Group(), col = BRAND_COLORS[brand.color], W = CS.W, D = CS.zf - CS.zb, H = CS.H, zc = (CS.zf + CS.zb) / 2, pan = 0xeef1f2, inn = 0xf4f6f6, dk = 0x343c42, alu = 0xc4c9cc, gate = 1.25, gh = 2.75, base = [], front = [], roof = [];
+  base.push([box(W + 1.6, .08, D + 3.6), 0xaaa59b, M(.3, .03, zc + 1.4), 'concrete'], [box(W - .1, .03, D - .1), 0xb9c1c4, M(0, .075, zc), 'lak']);
+  base.push([box(W, H, .14), pan, M(0, H / 2, CS.zb + .07), 'lak'], [box(.14, H, D), pan, M(W / 2 - .07, H / 2, zc), 'lak'], [box(.012, .3, D - .3), 0x2d5f8a, M(W / 2 - .146, 1.1, zc), 'lak'], [box(W - .3, .3, .012), 0x2d5f8a, M(0, 1.1, CS.zb + .146), 'lak']);
+  // regał wjezdny: słupy, szyny pod drugim poziomem i odboje
+  for (let k = 0; k <= 5; k++) { const x = (k - 2.5) * 1.2; for (const z of [-5.68, -4.66, -3.62]) base.push([box(.07, 2.75, .07), 0x2d5f8a, M(x, 1.46, z), 'lak'], [box(.14, .012, .14), dk, M(x, .096, z), 'tin']); base.push([box(.05, .05, 2.1), 0xe0782a, M(x, 2.8, -4.65), 'lak'], ...[-1, 1].filter(q => Math.abs(x + q * .6) < 3).map(q => [box(.13, .05, 2.1), 0xe0782a, M(x + q * .07, 1.44, -4.65), 'lak']), [box(.12, .32, .12), 0xe2b81f, M(x, .24, -3.5), 'lak']); }
+  base.push([box(6.1, .07, .05), 0xe0782a, M(0, 2.8, -5.7), 'lak'], ...pair(q => [box(.07, .004, 4.6), 0xe2b81f, M(q * 1.35, .094, -1.2), 'lak']));
+  // chłodnice pod sufitem, zostają widoczne po zajrzeniu do środka
+  for (const x of [-1.9, 1.9]) base.push([box(1.9, .5, .55), 0xd9dee0, M(x, 3.12, CS.zb + .5), 'tin'], ...pair(q => [cyl(.2, .2, .03, 24), dk, M(x + q * .45, 3.12, CS.zb + .79, Math.PI / 2), 'matte']), ...pair(q => [cyl(.06, .06, .05, 14), alu, M(x + q * .45, 3.12, CS.zb + .81, Math.PI / 2), 'chrome']));
+  g.add(solid(base));
+  const zf = CS.zf - .07, side = W / 2 - gate; front.push([box(.14, H, D), pan, M(-W / 2 + .07, H / 2, zc), 'lak'], ...pair(q => [box(side, H, .14), pan, M(q * (gate + side / 2), H / 2, zf), 'lak']), [box(gate * 2, H - gh, .14), pan, M(0, (H + gh) / 2, zf), 'lak']);
+  for (let k = 1; k < 8; k++) { const x = -W / 2 + k * W / 8; if (Math.abs(x) > gate) front.push([box(.018, H, .01), 0xc9d0d3, M(x, H / 2, CS.zf + .003), 'lak']); }
+  for (let k = 1; k < 7; k++) front.push(...pair(q => [box(.01, H, .018), 0xc9d0d3, M(q * (W / 2 + .003), H / 2, CS.zb + k * D / 7), 'lak']));
+  front.push(...pair(q => [box(.16, gh + .1, .2), 0xe2b81f, M(q * (gate + .08), gh / 2 + .05, CS.zf + .04), 'lak']), [box(gate * 2 + .5, .34, .34), dk, M(0, gh + .17, CS.zf + .13), 'tin'], ...pair(q => [cyl(.09, .1, .9, 18), 0xe2b81f, M(q * (gate + .42), .5, CS.zf + .55), 'lak']), [box(.95, 2.05, .06), 0xd3dadd, M(3.3, 1.1, CS.zf + .02), 'lak'], [box(.05, .22, .07), dk, M(3.66, 1.1, CS.zf + .07), 'chrome']);
+  roof.push([box(W + .1, .14, D + .1), 0x5b6469, M(0, H + .07, zc), 'matte'], [box(W + .24, .42, .1), col, M(0, H + .1, CS.zf + .07), 'lak'], [box(W + .24, .42, .1), col, M(0, H + .1, CS.zb - .07), 'lak'], ...pair(q => [box(.1, .42, D + .24), col, M(q * (W / 2 + .07), H + .1, zc), 'lak']));
+  for (const x of [-2.1, .3, 2.7]) roof.push([box(1.7, .75, 1.1), 0xd3d8da, M(x, H + .56, zc - 1), 'tin'], ...pair(q => [cyl(.33, .33, .05, 26), dk, M(x + q * .41, H + .95, zc - 1), 'matte']), rod([x, H + .3, zc - .45], [x, H + .3, zc + 1.4], .045, 0xc77b45, 'chrome', 10));   // skraplacze i miedziana rura
+  roof.push(rod([-2.1, H + .3, zc + 1.4], [2.7, H + .3, zc + 1.4], .045, 0xc77b45, 'chrome', 10));
+  const shell = g.shell = solid([...front, ...roof]); g.add(shell);
+  const s = brandSign(brand, 3, .62); s.position.set(-2.3, H + .72, CS.zf + .13); shell.add(s, solid([[box(3.1, .72, .1), dk, M(-2.3, H + .72, CS.zf + .06), 'tin']]));
+  // tablica przy bramie: temperatura i zapas
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .75), new THREE.MeshBasicMaterial({ map: tx })); scr.position.set(-2.75, 2.1, CS.zf + .075); shell.add(scr, solid([[box(1.62, .87, .06), dk, M(-2.75, 2.1, CS.zf + .035), 'tin']]));
+  g.show = n => { if (g.shown === n) return; g.shown = n; const c = cv.getContext('2d'); c.fillStyle = '#0d1f2b'; c.fillRect(0, 0, 512, 256); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#9fd8ff'; c.font = '700 52px system-ui, sans-serif'; c.fillText('CHŁODNIA', 256, 46); c.fillStyle = '#ffffff'; c.font = '800 88px system-ui, sans-serif'; c.fillText(COLD.temp + ' °C', 256, 126); c.fillStyle = '#ffcf5a'; c.font = '700 54px system-ui, sans-serif'; c.fillText(eggs(n), 256, 210); tx.needsUpdate = true; };
+  // brama szybkobieżna: zwija się do góry, za nią kurtyna z pasków
+  const roll = g.roll = new THREE.Group(); roll.add(solid([[box(gate * 2, gh, .04), 0x2d6fa8, M(0, -gh / 2, 0), 'lak'], [box(gate * 2, .16, .05), 0xe2b81f, M(0, -gh + .08, 0), 'lak'], ...pair(q => [box(.5, .34, .046), 0xbfe0f2, M(q * .55, -1.15, 0), 'glass'])])); roll.position.set(0, gh + .02, CS.zf + .03); shell.add(roll);
+  g.strips = solid(Array.from({ length: 13 }, (_, k) => [box(.185, gh - .1, .008), 0xb9dcec, M(-gate + .1 + k * .192, gh / 2 + .05, CS.zf - .18 - (k % 2) * .012), 'glass'])); g.strips.traverse(m => { if (m.material) { m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = .38; m.material.depthWrite = false; m.castShadow = false; } }); shell.add(g.strips);
+  return g;
+}
+class ColdYard extends Yard {
+  constructor(s) {
+    super(s); for (const m of this.stack) this.g.remove(m); this.x = CS.rest; this.z = CS.home; this.a = -Math.PI / 2; this.cold = true; this.see = false;
+    this.stack = RACK.map(q => { const m = makePallet(); m.position.set(q.x, q.y + .07, q.z); m.visible = false; this.g.add(m); return m; }); this.place();
+  }
+  place() { super.place(); if (!this.cold) return; const on = this.see || this.door2 > .02; this.stack.forEach((m, i) => m.visible = on && i < this.n); }
+  enter(q) { return [['gate', 1], ['go', CS.x, CS.home], ['turn', Math.PI], ['wait', .9], ['go', CS.x, CS.lane], ...(q.x === CS.x ? [] : [['go', q.x, CS.lane]]), ['turn', Math.PI], ['lift', q.y + .16], ['go', q.x, q.z + FK.reach]]; }
+  leave(q) { return [['back', q.x, CS.lane], ['lift', .16], ...(q.x === CS.x ? [] : [['go', CS.x, CS.lane]]), ['go', CS.x, CS.home], ['gate', 0]]; }
+  put() { const q = RACK[Math.min(this.n, RACK.length - 1)]; return [...this.enter(q), ['lift', q.y], ['load', 0], ['stack', 1], ...this.leave(q), ['lift', 0], ['go', CS.rest, CS.home]]; }
+  run(kind) {
+    this.kind = kind;
+    if (kind === 'in') this.path = [['go', FK.x, CS.home], ['door', 1], ['turn', Math.PI], ['wait', .8], ['go', FK.x, 1.65], ['load', 1], ['lift', .16], ['back', FK.x, CS.home], ['door', 0], ...this.put()];
+    else { const q = RACK[this.n - 1]; this.path = [...this.enter(q).map(p => p[0] === 'lift' ? ['lift', q.y] : p), ['stack', -1], ['load', 1], ['lift', q.y + .16], ...this.leave(q), ['go', -18.6, 5.7], ['go', -14.6, 6.1], ['go', -12.95, 6.1], ['turn', Math.PI / 2], ['rear', 1], ['lift', 1.02], ['wait', .5], ['go', -11.72, 6.1], ['load', 0], ['L', 1], ['back', -12.95, 6.1], ['lift', 0], ['back', -14.4, 6.1], ['go', CS.rest, CS.home], ['turn', -Math.PI / 2]]; }
+  }
+  pick(full, truck, here) {
+    full = Math.min(RACK.length, full); if (this.n > Math.max(0, full - (here ? this.L : 0)) && !(truck && this.L < 5)) { this.n = Math.max(0, full - (here ? this.L : 0)); return; }   // sprzedane palety znikają z regału
+    if (truck && this.n) this.run('truck'); else if (this.n < full - (here ? this.L : 0)) this.run('in');
+  }
+  stop() { if (!this.path.some(p => p[0] === 'L')) return; this.kind = 'back'; const inside = this.z < CS.zf; if (inside || !this.f.load.visible) return; this.path = [...(this.x > -14 ? [['back', -14.4, 6.1]] : []), ['lift', .16], ...this.put()]; }   // auto odjechało wcześniej: paleta wraca do regału
 }
 // --- Pasza: cysterna podjeżdża tyłem do punktu przy drodze i wdmuchuje paszę rurami do silosów ---
 const FEEDP = { x: 13.6, z: 4.72 };
