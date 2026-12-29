@@ -3,3 +3,27 @@ Ludzie i auto: mint.gg (Man in Casual Clothes, Woman in Casual Clothes, Farmer i
 Pisklęta: model własny (narzedzia/piskle.py) według arkusza autora gry z Gemini.
 Tekstury trawy, drewna, dachówki i ziemi: obraz autora gry z Gemini.
 Three.js 0.159: licencja MIT (lib/THREE-LICENSE.txt).
+
+Dźwięki: nagrania z freesound.org, licencja CC0, wybrane ze zbioru ESC-50 (K. J. Piczak) i przycięte. Pozostałe odgłosy powstają w kodzie.
+  Song thrush (pevchiy drozd), urupin, http://www.freesound.org/people/urupin/sounds/122616/
+  bees buzzing.aif, simongray, http://www.freesound.org/people/simongray/sounds/71162/
+  Dock,Wood,Creak,Water,Laping.wav, Filipe Chagas, http://www.freesound.org/people/Filipe%20Chagas/sounds/91912/
+  Rooster and chicks.mp3, Barbamiz, http://www.freesound.org/people/Barbamiz/sounds/116135/
+  winter wind 01a.aiff, klangfabrik, http://www.freesound.org/people/klangfabrik/sounds/117504/
+  Diesel Truck Idling Front.wav, ibirdfilm, http://www.freesound.org/people/ibirdfilm/sounds/128160/
+  Car Engine Idling.wav, jpkweli, http://www.freesound.org/people/jpkweli/sounds/154758/
+  bird chirps.wav, keweldog, http://www.freesound.org/people/keweldog/sounds/181132/
+  Chickens in the hen house, in a farm in the south of Patagonia, felix.blume, http://www.freesound.org/people/felix.blume/sounds/187549/
+  Chickens in the hen house, in a farm in the south of Patagonia, felix.blume, http://www.freesound.org/people/felix.blume/sounds/187549/
+  Knakande d\xf6rr.wav, Ryding, http://www.freesound.org/people/Ryding/sounds/94355/
+  bird chirps4.wav, keweldog, http://www.freesound.org/people/keweldog/sounds/182795/
+  binaural-birds-06-05-2013.flac, dwareing, http://www.freesound.org/people/dwareing/sounds/187769/
+  Chickens & Hens, musicradiocreative, http://www.freesound.org/people/musicradiocreative/sounds/197103/
+  chicken_chatter.aif, jsbarrett, http://www.freesound.org/people/jsbarrett/sounds/200330/
+  Soft, Chilled Crickets Field Recording, rayjensen, http://www.freesound.org/people/rayjensen/sounds/202749/
+  Polish hen cackling.wav, eksaa, http://www.freesound.org/people/eksaa/sounds/232495/
+  chickensMS.wav, leosalom, http://www.freesound.org/people/leosalom/sounds/234879/
+  rooster_crows_inside.aif, jsbarrett, http://www.freesound.org/people/jsbarrett/sounds/200334/
+  rooster_crows_outside.aif, jsbarrett, http://www.freesound.org/people/jsbarrett/sounds/200339/
+  Rooster - Crow 2 - 96kHz.wav, JarredGibb, http://www.freesound.org/people/JarredGibb/sounds/233160/
+  Diesel-drive2.wav, fastson, http://www.freesound.org/people/fastson/sounds/243773/

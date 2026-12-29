@@ -72,12 +72,12 @@ const buyGrader = st => !st.grader && st.packer && buy(st, GRADER.price, () => {
 function suggest(st, push) {   // push: magazyn się zapełnia, więc lepsza część zamówienia niż targ
     // najpilniejsze najpierw; część zamówienia tylko wtedy, gdy zapełni pojazd
   const full = RIDES[st.ride]?.cap || 0; let cap = full, n = st.basket, e = st.ecoB, keep = ecoKeep(st); const l = [], z = sizesOf(st);
-  for (const d of [...st.deals].sort((a, b) => a.due - b.due)) { const s = shop(d.id); if (s.pickup || !open(st, d) || !cap) continue; const k = Math.min(owes(d), cap, s.eco ? e : n + ecoFree(st, e, keep), s.big ? z[2] + z[3] : 1e9); if (!k || k < owes(d) && (push ? k < full * .3 : k < full * .75 || owes(d) <= full)) continue; l.push(d.id); cap -= k; takeSz(z, k, s.big ? BIG_FIRST : SMALL_FIRST); if (s.eco) { e -= k; keep = Math.max(0, keep - k); } else { const m = Math.min(n, k); n -= m; e -= k - m; } }
+  for (const d of [...st.deals].sort((a, b) => a.due - b.due)) { const s = shop(d.id); if (s.pickup || !open(st, d) || !cap) continue; const k = Math.min(owes(d), cap, s.eco ? e : n + ecoFree(st, e, keep, d), s.big ? z[2] + z[3] : 1e9); if (!k || k < owes(d) && (push ? k < full * .3 : k < full * .75 || owes(d) <= full)) continue; l.push(d.id); cap -= k; takeSz(z, k, s.big ? BIG_FIRST : SMALL_FIRST); if (s.eco) { e -= k; keep = Math.max(0, keep - k); } else { const m = Math.min(n, k); n -= m; e -= k - m; } }
   return l;
 }
 // Zwykły kupiec weźmie też jajka eko, gdy brakuje zwykłych. Pan Rysiek i hurtownia zostawiają kupcom eko tyle, ilu jajek kury nie zdążą znieść do terminu. Gdy pakujesz sam, decydujesz o wszystkich.
 const ecoDay = st => (perHen(st) >= RUN.perHen ? st.hens.reduce((a, h) => a + (BREEDS[h.b].eco ? BREEDS[h.b].lay : 0), 0) : 0) + st.halls.reduce((a, h) => a + (h.eco ? hallPerDay(st, h) : 0), 0), farmDay = st => layPerDay(st) + st.halls.reduce((a, h) => a + hallPerDay(st, h), 0), wantDay = st => st.deals.reduce((a, d) => a + shop(d.id).n / shop(d.id).every, 0);
-const ecoKeep = st => st.deals.reduce((a, d) => a + (shop(d.id).eco && open(st, d) ? clamp(owes(d) - ecoDay(st) * .85 * Math.max(0, d.due - now(st) - .3), 0, owes(d)) : 0), 0), ecoFree = (st, e, keep) => st.mixEco ? Math.max(0, Math.floor(e - keep)) : 0;
+const ecoKeep = st => st.deals.reduce((a, d) => a + (shop(d.id).eco && open(st, d) ? clamp(owes(d) - ecoDay(st) * .85 * Math.max(0, d.due - now(st) - .3), 0, owes(d)) : 0), 0), rescue = (st, d) => !!d && open(st, d) && d.due - now(st) < 1, ecoFree = (st, e, keep, d) => st.mixEco || rescue(st, d) ? Math.max(0, Math.floor(e - keep)) : 0;   // rescue: ostatni dzień umowy. Wtedy nadwyżka eko dopełnia zamówienie zawsze, żeby umowa nie przepadła
 const owes = d => shop(d.id).n - (d.got || 0);                                 // ile jajek brakuje do pełnego zamówienia
 // Ile jajek trzeba trzymać na zamówienia: sprawdza każdy termin po kolei i odejmuje to, co kury zdążą znieść
 const holdFor = (st, deals, day) => { let need = 0, hold = 0; for (const d of [...deals].sort((a, b) => a.due - b.due)) { if (shop(d.id).pickup && shop(d.id).n > CRATES[st.crates].cap) continue; need += owes(d); hold = Math.max(hold, need - day * .7 * Math.max(0, d.due - now(st) - .4)); } return Math.ceil(hold); };
@@ -91,10 +91,10 @@ function plan(st) {
 }
 function load(st, ids, market) {   // q: ile jedzie do każdego sklepu, bo duże zamówienie można wozić w ratach; left i leftE: ile jeszcze można zabrać
   let cap = RIDES[st.ride]?.cap || 0, a = st.basket, b = st.ecoB, n = 0, ok = true, keep = 0; const q = {}, qe = {}, z = sizesOf(st);
-  for (const id of ids) { const s = shop(id), d = st.deals.find(d => d.id === id), k = q[id] = Math.max(0, Math.min(d ? owes(d) : 0, cap, s.eco ? b : a + ecoFree(st, b, keep), s.big ? z[2] + z[3] : 1e9)); if (!k) ok = false; takeSz(z, k, s.big ? BIG_FIRST : SMALL_FIRST); cap -= k; n += k; if (s.eco) b -= k; else { const m = Math.min(a, k); a -= m; b -= qe[id] = k - m; } }
+  for (const id of ids) { const s = shop(id), d = st.deals.find(d => d.id === id), k = q[id] = Math.max(0, Math.min(d ? owes(d) : 0, cap, s.eco ? b : a + ecoFree(st, b, keep, d), s.big ? z[2] + z[3] : 1e9)); if (!k) ok = false; takeSz(z, k, s.big ? BIG_FIRST : SMALL_FIRST); cap -= k; n += k; if (s.eco) b -= k; else { const m = Math.min(a, k); a -= m; b -= qe[id] = k - m; } }
   const me = market && ok ? Math.min(b, cap, market.e ?? 1e9) : 0, mn = market && ok ? Math.min(a, cap - me, market.n ?? 1e9) : 0;
   const zl = [...z], f = mn + me && st.grader ? takeSz(zl, mn + me, st.deals.some(d => shop(d.id).big) ? SMALL_FIRST : BIG_DOWN) / (mn + me) : 1;   // f: ile razy droższe są zabrane klasy
-  return { n, ok, z, zl, f, big: z[2] + z[3], q, qe, left: Math.min(a + ecoFree(st, b, keep), cap), leftE: Math.min(b, cap), mn, me, market: mn + me };
+  return { n, ok, z, zl, f, big: z[2] + z[3], q, qe, a, b, cap, keep, left: Math.min(a + ecoFree(st, b, keep), cap), leftE: Math.min(b, cap), mn, me, market: mn + me };
 }
 const quitDeal = (st, id) => { const n = st.deals.length; st.deals = st.deals.filter(d => d.id !== id); return st.deals.length < n; };   // rezygnacja bez kary, umowę można podpisać znowu
 function depart(st, ids, market) {
@@ -205,7 +205,7 @@ function line(st, d, ev) {
   for (const h of st.halls) if (h.n) h.mood = st.stop === 'pasza' ? Math.max(10, h.mood - HALL_MOOD.hungry * d) : h.mood + (hallBase(h) - h.mood) * Math.min(1, HALL_MOOD.pull * d);
   for (let i = isMain(st) ? -1 : 0; i < st.halls.length; i++) { const eq = eqOf(st, i); if (eq.perch && eq.manure) eq.dung = Math.min(DUNG.cap, (eq.dung || 0) + (i < 0 ? st.hens.length : st.halls[i].n) * DUNG.kg * d); }   // taśma zapełnia przyczepę
   if (!st.stop) for (const h of st.halls) { h.acc += hallPerDay(st, h) * d; const n = Math.min(Math.floor(h.acc), room(st)); h.acc -= n; h.egg = (h.egg || 0) + n; if (h.eco) { st.ecoB += n; st.stats.eco += n; } else st.basket += n; st.today.laid += n; st.stats.collected += n; if (h.acc > 3) h.acc = 3; }
-  for (const c of st.deals) { const s = shop(c.id); if (s.pickup && open(st, c) && st.basket + ecoFree(st, st.ecoB, ecoKeep(st)) >= s.n) { const pay = s.n * dealPrice(st, s); { const m = Math.min(st.basket, s.n); st.basket -= m; st.ecoB -= s.n - m; } st.money += pay; c.from = c.due; c.due += s.every; c.trust = Math.min(TRUST, c.trust + 1); st.stats.deliveries++; st.stats.sold += s.n; st.stats.town += pay; st.today.sold += s.n; st.today.earned += pay; ev('pickup', { s, pay }); } }
+  for (const c of st.deals) { const s = shop(c.id); if (s.pickup && open(st, c) && st.basket + ecoFree(st, st.ecoB, ecoKeep(st), c) >= s.n) { const pay = s.n * dealPrice(st, s); { const m = Math.min(st.basket, s.n); st.basket -= m; st.ecoB -= s.n - m; } st.money += pay; c.from = c.due; c.due += s.every; c.trust = Math.min(TRUST, c.trust + 1); st.stats.deliveries++; st.stats.sold += s.n; st.stats.town += pay; st.today.sold += s.n; st.today.earned += pay; ev('pickup', { s, pay }); } }
 }
 // --- Pracownicy: każdy wybiera sobie następną czynność i po chwili ją kończy ---
 function hire(st, id) { if (st.staff.includes(id) || missing(st, id)) return false; st.staff.push(id); st.paid.push(id); return true; }
