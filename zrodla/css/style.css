@@ -132,3 +132,5 @@ dialog .bhead{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-alig
 
 #task{pointer-events:auto;cursor:pointer}#task::after{content:'?';display:inline-grid;place-items:center;width:18px;height:18px;margin-left:8px;border-radius:50%;background:var(--yolk);color:var(--ink);font-weight:700;font-size:13px;line-height:1}
 #gStages em{font-style:normal;font-size:14px;font-weight:600;color:#2f7a43}#gStages ul{margin:0 0 10px}#gStages li{font-size:15px}.tip{margin:0!important;background:#f3e3c3;border-radius:10px;padding:8px 12px}#build>#gOpen{margin-top:4px;min-height:40px}#gNow .deal button{min-width:84px}
+
+#steps{display:flex;gap:10px;justify-content:flex-end;max-width:480px;margin:0 auto 10px;padding-right:4px}#steps button{pointer-events:auto;width:60px;height:60px;border-radius:50%;padding:0;background:var(--card);box-shadow:0 3px 0 #2c1a1240;touch-action:none;display:grid;place-items:center}#steps button:active{background:var(--yolk)}#steps svg{width:30px;height:30px;fill:var(--ink)}.tour #msg{bottom:290px}
