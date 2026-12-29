@@ -418,3 +418,41 @@ function whileAway(st, sec, spot) {
   while (left > 0) { const q = Math.min(AWAY.step, left); left -= q; step(st, q, n => { if (n === 'lay') r.laid++; if (n === 'hatch') r.hatched++; if (n === 'grown') r.grown++; if (n === 'hungry') r.hungry = true; }, spot); }
   delete st.away; r.money = st.money - r.money; r.day = st.day - r.day; r.sold = st.stats.sold - r.sold; r.hungry = st.trough <= 0; return r;
 }
+// --- PORADNIK: ile da kura, po ilu dniach się zwróci i co teraz najbardziej się opłaca ---
+const eggVal = (st, eco) => { const b = balance(st), good = eco && b.e < b.ae * 1.5 + 20, l = st.deals.map(d => shop(d.id)).filter(s => !!s.eco === !!good), n = l.reduce((a, s) => a + s.n / s.every, 0); return mult(st) * (n ? l.reduce((a, s) => a + s.price * s.n / s.every, 0) / n : bigFarm(st) ? MARKET.price * (good ? ECO.market : 1) : EGG.price); };   // średnia cena z umów, a bez nich targ albo sąsiedzi   // gdy jajek eko jest za dużo, idą po zwykłej cenie
+const henLays = (st, b, h) => h ? hallPerDay(st, { ...hallFix(h), n: 1, k: { [b]: 1 }, mood: Math.max(60, h.mood) }) : BREEDS[b].lay * .92 * climate(st);
+const henBack = (st, b, price, h) => { const p = henLays(st, b, h) * eggVal(st, BREEDS[b].eco) - (h ? HALL.eat : HEN.eat) * (bigFarm(st) ? BULK.price / BULK.kg : FEED.price / FEED.bag); return p > 0 ? Math.max(1, Math.round(price / p)) : 0; };
+const stageOf = st => !bigFarm(st) ? 0 : !st.sorter ? 1 : hallCount(st) < 6 || !st.link || st.crates < 4 ? 2 : 3;
+// Podpowiedzi od najpilniejszej. t: co zrobić, d: dlaczego, go: gdzie to jest, cost: cena
+function advise(st) {
+  const A = [], add = (ok, t, d, go, cost = 0) => ok && A.push({ t, d, go, cost }), b = balance(st), big = bigFarm(st), H = st.halls, spare = st.mixEco ? Math.max(0, b.e - b.we) : 0, short = b.wn - b.n - spare, cap = CRATES[st.crates].cap, no = i => i + 1 + isMain(st);
+  add(feedDays(st) < 1 && !st.autoBuy, 'Kup paszę', 'Zostało jej na mniej niż dzień. Głodne kury przestają się nieść.', 'feed', big ? BULK.price : FEED.price);
+  add(!isMain(st) && perHen(st) < RUN.perHen && !!YARDS[st.yard + 1]?.price, 'Dokup łąkę', 'Kurom jest ciasno. Każda potrzebuje 4 m², żeby mieć dobry humor.', 'flock:buyYard', YARDS[st.yard + 1]?.price);
+  add(!st.incLevel, 'Kup inkubator', 'Z własnych jajek wyklujesz kury prawie za darmo.', 'hatch', INC[1].price);
+  add(!st.ride, 'Kup rower', 'Sąsiedzi szybko się przejadają. Z rowerem zawieziesz jajka do sklepów.', 'town:buyRide', RIDES[1].price);
+  const buyer = st.ride ? SHOPS.filter(s => canSign(st, s) && lacks(st, s) < 1).sort((x, y) => y.price * y.n / y.every - x.price * x.n / x.every)[0] : null;
+  add(!!buyer, 'Podpisz nową umowę', buyer ? `${buyer.name} weźmie ${buyer.n} jajek co ${buyer.every} dni. Jajek Ci na to wystarczy.` : '', buyer ? 'sign:' + buyer.id : '');
+  add(st.basket + st.ecoB > cap * .8 && !!CRATES[st.crates + 1], 'Powiększ magazyn', 'Jest prawie pełny. Gdy zabraknie w nim miejsca, jajka się zmarnują.', 'town:buyCrates', CRATES[st.crates + 1]?.price);
+  add(st.ride > 0 && !!RIDES[st.ride + 1] && farmDay(st) > RIDES[st.ride].cap * 1.2, 'Kup większy pojazd', 'Kury znoszą więcej, niż wozisz jednym kursem.', 'town:buyRide', RIDES[st.ride + 1]?.price);
+  const empty = H.findIndex(h => h.n < hallCap(h)); add(empty >= 0, empty >= 0 ? `Dokup kury do hali ${no(empty)}` : '', empty >= 0 ? H[empty].eco ? 'Są w niej wolne miejsca. Wybierz maransy: niosą więcej niż zielononóżki.' : 'Są w niej wolne miejsca. Wybierz nioski: jedzą tyle samo co wiejskie, a niosą o 30% więcej.' : '', 'hall:' + empty, empty >= 0 ? (hallCap(H[empty]) - H[empty].n) * HALL.hen[H[empty].eco ? 'm' : 'n'] : 0);
+  const plain = H.findIndex(h => h.eco), many = H.filter(h => h.eco).length; add(many > 1 && b.e > b.ae * 1.5 + 20 && b.n < b.an, plain >= 0 ? `Przestaw halę ${no(H.map(h => h.eco).lastIndexOf(true))} na zwykłą` : '', 'Jajek eko masz więcej, niż chcą kupcy, a zwykłych za mało.', 'hall:' + H.map(h => h.eco).lastIndexOf(true), plain >= 0 ? backPrice(H[plain]) : 0);
+  add(!big && space(st) < 1 && !!COOPS[st.coop + 1]?.price && st.money < MAIN.price * .5, 'Powiększ kurnik', 'Nie ma już miejsca dla nowych kur.', 'flock:buyCoop', COOPS[st.coop + 1]?.price);
+  add(!st.belt && !big && st.hens.length >= 12, 'Załóż taśmę przy kurniku', 'Sama zbiera jajka z gniazd, a mniej ich ginie w trawie.', 'line:belt', BELT.price);
+  add(st.belt && !st.printer, 'Kup drukarkę kodów', 'Bez równych kodów nie podpiszą umowy większe sklepy.', 'line:printer', PRINTER.price);
+  add(st.printer && !st.packer, 'Kup stół pakujący', `Za jajka w kartonikach miasteczko płaci o ${Math.round(PACKER.bonus * 100)}% więcej, już na zawsze.`, 'line:packer', PACKER.price);
+  add(!big && st.hens.length >= 18 && st.stats.deliveries >= 6, 'Zbieraj na halę główną', `Pomieści ${COOPS[3].cap} zwierząt, a taśma, karmienie i łąka są w cenie. Nie wydawaj już na większy kurnik.`, 'halls:main', MAIN.price);
+  const bare = H.findIndex(h => !h.eq?.perch || !h.eq?.litter || !h.eq?.dust); add(bare >= 0 && H[bare].n > 0, bare >= 0 ? `Wyposaż halę ${no(bare)}` : '', 'Ściółka, grzędy i kąpiel piaskowa podnoszą humor na stałe, a wesołe kury niosą więcej.', 'hall:' + bare, EQUIP[0].price);
+  add(st.packer && !st.grader && big, 'Kup sortownicę', 'Duże jajka są droższe, a Hotel Pod Dębem bierze tylko takie.', 'line:grader', GRADER.price);
+  add(big && hallCount(st) < SORTER.halls && st.packer, 'Postaw drugą halę', `Od ${SORTER.halls} hal możesz zbudować sortownię.`, isMain(st) ? 'halls:hall' : 'halls:main', isMain(st) ? hallPrice(st) : mainPrice(st));
+  add(!st.sorter && hallCount(st) >= SORTER.halls, 'Zbuduj sortownię', `Miasteczko zapłaci o ${SORTER.bonus * 100}% więcej, a Ty nazwiesz własną markę i postawisz kolejne hale.`, 'brand:sorter', SORTER.price);
+  add(H.length > 1 && !st.staff.includes('bartek'), 'Zatrudnij Pana Bartka', 'Codziennie sypie ziarno we wszystkich halach, więc kury mają lepszy humor.', 'people:bartek');
+  add(st.ride > 0 && st.deals.length > 2 && !st.staff.includes('rysiek'), 'Zatrudnij Pana Ryśka', 'Sam rozwozi zamówienia i pilnuje terminów.', 'people:rysiek');
+  add(st.sorter && !st.brand.name, 'Nazwij markę', 'Znana marka dostaje lepsze ceny i większych kupców.', 'brand:name');
+  add(st.sorter && !st.link && H.length > 0, 'Kup wspólną taśmę', `Hale dają dzięki niej o ${Math.round(LINK.more * 100)}% więcej jajek.`, 'halls:link', LINK.price);
+  add(!st.clima && big, 'Kup sterownik klimatu', 'Zimą i w upały kury niosą mniej. Sterownik temu zapobiega.', 'line:clima', CLIMATE.price);
+  add(!!st.brand.name && st.fame < 60, 'Zamów reklamę', 'Centrala Krajowa i Eksport chcą znanej marki, a im jest głośniejsza, tym lepsze ceny.', 'brand:ads', ADS[0].price);
+  const up = H.findIndex(h => !h.eco && !h.eq?.av && h.eq?.perch && h.n >= hallCap(h)), want = b.n < b.an; add(want && short < 1 && st.sorter && H.length < hallMax(st), 'Postaw kolejną halę', 'Kupcy chcą więcej zwykłych jajek, niż masz. Od razu wybierz do niej nioski.', 'halls:hall', hallPrice(st));
+  add(want && up >= 0 && st.sorter, up >= 0 ? `Postaw wolierę w hali ${no(up)}` : '', `W tym samym budynku zmieści się ${hallSize({ eq: { av: 1 } }, false)} kur zamiast ${HALL.cap}.`, 'hall:' + up, AVIARY.price);
+  if (short >= 1) A.unshift({ t: 'Masz za dużo umów', d: `Kurom brakuje około ${Math.ceil(short)} jajek dziennie. ${big ? 'Dokup kury, postaw wolierę albo zrezygnuj z najtańszego kupca.' : 'Dokup kury albo zrezygnuj z najtańszego kupca.'}`, go: big ? 'flock' : 'town:demand', cost: 0 });
+  return A.slice(0, 3);
+}
