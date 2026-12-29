@@ -348,7 +348,7 @@ class Farm {
   }
   // Rano klapy idą w górę i brama się odsuwa, wieczorem wszystko się zamyka za ostatnią kurą
   doors(dt) {
-    const g = this.coopM; if (!g?.flaps) return; const st = this.st; if (g.fan) g.fan.rotation.x -= dt * fanSpeed(st); g.eqM?.live?.(this.clock || 0); g.lamps.visible = !!st.clima; g.collect?.draw(this.S || 0, this.lines?.[-1]); let out = st.dark === undefined; if (!out) for (const b of this.birds.values()) if (b.bed !== 'in') { out = true; break; }
+    const g = this.coopM; if (!g?.flaps) return; const st = this.st; for (const f of g.fans || []) f.rotation.x -= dt * fanSpeed(st); g.eqM?.live?.(this.clock || 0); g.lamps.visible = !!st.clima; g.collect?.draw(this.S || 0, this.lines?.[-1]); let out = st.dark === undefined; if (!out) for (const b of this.birds.values()) if (b.bed !== 'in') { out = true; break; }
     g.move(dt, out, st.dark === undefined);
   }
   // --- OBCHÓD: jesteś w środku hali. Prawdziwy budynek na ten czas znika, a w jego miejscu stoi pusta w środku sala. ---
@@ -406,7 +406,7 @@ class Farm {
     const t = this.tour, st = this.st; if (!t) return; const h = t.i < 0 ? null : st.halls[t.i]; if (t.i >= 0 && !h) return this.leave(); const eq = eqOf(st, t.i), key = eqKey(eq); if (key !== t.key) { t.key = key; this.hallRoom.remove(this.roomEq); this.hallRoom.add(this.roomEq = makeEquip(eq)); }
     { const o = t.i < 0 ? this.coopM : this.halls[t.i]; if (o?.open !== undefined) this.hallRoom.swing(o.open, o.slid); }   // w środku klapy i brama stoją tak samo jak na zewnątrz
     t.deck = !!eq.perch; this.roomEq.live?.(T); this.hallRoom.collect.draw(this.S || 0, this.lines?.[t.i]);
-    { const g = this.hallRoom, b = h ? hallPerDay(st, h) : layPerDay(st), k = h ? h.n * HALL.eat : eatPerDay(st); g.fan.rotation.x -= dt * fanSpeed(st); g.lamps.visible = !!st.clima; g.panel([['Temperatura', Math.round(warmIn(st, tempOut(st))) + '°C'], ['Światło', Math.round(st.clima ? Math.max(CLIMATE.lamps, weather(st).len) : weather(st).len) + ' godz.'], ['Pasza na dzień', Math.round(k) + ' kg'], ['Woda na dzień', Math.round(k * 1.9) + ' l'], ['Jajka na dzień', '' + Math.round(b)]]); }
+    { const g = this.hallRoom, b = h ? hallPerDay(st, h) : layPerDay(st), k = h ? h.n * HALL.eat : eatPerDay(st); for (const f of g.fans) f.rotation.x -= dt * fanSpeed(st); g.lamps.visible = !!st.clima; g.panel([['Temperatura', Math.round(warmIn(st, tempOut(st))) + '°C'], ['Światło', Math.round(st.clima ? Math.max(CLIMATE.lamps, weather(st).len) : weather(st).len) + ' godz.'], ['Pasza na dzień', Math.round(k) + ' kg'], ['Woda na dzień', Math.round(k * 1.9) + ' l'], ['Jajka na dzień', '' + Math.round(b)]]); }
     const m = Math.min(1, dt * 5); t.u += (t.uu - t.u) * m; t.yaw += (t.yy - t.yaw) * m; if (t.g > 0) t.g -= dt; const n = h ? h.n : st.hens.length, N = Math.min(this.vr ? 24 : this.low ? 26 : 46, Math.ceil(n * .6)), C = BIRD.meta.clips, mix = h ? Object.entries(h.k) : null, step = Math.max(1, n / N);
     this.nesting(t, n, N, eq, dt); this.strolls(t, N, eq, dt);
     for (let k = 0; k < N; k++) {
@@ -607,6 +607,11 @@ class Farm {
   toScreen(x, y, z) { const v = this.v.set(x, y, z).project(this.cam); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h, v.z < 1]; }
   ground(px, py) { this.ray.setFromCamera({ x: px / this.w * 2 - 1, y: 1 - py / this.h * 2 }, this.cam); const p = this.ray.ray.intersectPlane(this.plane, new V3()); return p && onGrass(p.x, p.z) ? p : null; }
   // Co jest pod palcem? Szuka najbliższej rzeczy, z zapasem na grubość palca.
+  // Która hala jest pod palcem? g: punkt na trawie, jeśli promień w niego trafia
+  barnAt(g) {
+    const R = this.ray.ray, B = new THREE.Box3(), P = new V3(); let best = null, bd = g ? R.origin.distanceTo(g) - .05 : 1e9; const box3 = (c, z0, hit) => { const m = (z0 + 1.6) / 2; for (const [y0, y1, w] of [[0, 2.25, 1], [2.25, 2.8, .72], [2.8, 3.3, .3]]) { const h = (1.6 - z0) / 2 * w; B.min.set(c.x - 6.3, y0, c.z + m - h); B.max.set(c.x + 6.3, y1, c.z + m + h); if (B.containsPoint(R.origin) || !R.intersectBox(B, P)) continue; const d = R.origin.distanceTo(P); if (d < bd) { bd = d; best = hit; } } };   // ściany i coraz węższy dach
+    if (YARD.big) box3(MAIN, -3, { k: 'main', i: -1 }); this.st.halls.forEach((h, i) => box3(HALL_AT(i), -3.6, { k: 'hall', i })); return best;
+  }
   pick(px, py) {
     const g = this.ground(px, py), v = this.view, ppm = this.h / (2 * Math.tan(this.cam.fov * Math.PI / 360) * this.eye.distanceTo(this.v.set(v.x, 0, v.z)));   // piksele na metr
     let best = null, bd = 1; const test = (x, y, z, r, hit) => { const [a, b, ok] = this.toScreen(x, y, z), d = Math.hypot(a - px, b - py) / r; if (ok && d < bd) { bd = d; best = hit; } }, size = (m, lo, hi) => Math.max(lo, Math.min(hi, m * ppm));
@@ -616,9 +621,9 @@ class Farm {
     if (this.st.trough < FEED.trough - .3) test(TROUGH.x, .2, TROUGH.z, size(.65, 14, 38), { k: 'trough' });   // pełne karmidło nie łapie palca
     if (this.st.incLevel) test(HATCHERY.x, .5, HATCHERY.z, size(.55, 12, 36), { k: 'inc' });
     if (!best) for (const b of this.birds.values()) if (!b.h.pet && b.bed !== 'in') test(b.x, .28 * (b.y + 1), b.z, size(.2, 5, 24), { k: 'bird', b });          // pogłaskana już dziś kura też nie
+    const barn = this.barnAt(g); if (barn && (!best || best.k === 'bird' || best.k === 'egg')) return barn;   // dach zasłania to, co za nim
     if (best || g) return best;   // na trawie nic innego nie przeszkadza
     if (this.st.ride && !this.st.trip) test(this.parkX(), .7, 5.3, size(1.6, 20, 60), { k: 'ride' }); if (this.st.crates) test(this.storeX(), .9, 4.7, size(1.3, 20, 60), { k: 'store' }); if (this.st.sorter) test(SORTER_AT.x, 1.5, SORTER_AT.z, size(3.6, 24, 120), { k: 'sorter' });
-    if (YARD.big) test(MAIN.x, 1.5, MAIN.z, size(5, 24, 120), { k: 'main' }); this.st.halls.forEach((h, i) => { const c = HALL_AT(i); test(c.x, 1.5, c.z, size(5, 24, 120), { k: 'hall' }); });
     return best;
   }
 
